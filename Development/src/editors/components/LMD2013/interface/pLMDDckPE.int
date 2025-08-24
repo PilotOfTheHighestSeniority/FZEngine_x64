@@ -1,0 +1,160 @@
+unit pLMDDckPE;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDDckPE unit (YB)
+-------------------
+Unit contains property editors needed in LMD DockingPack.
+
+Changes
+-------
+Release 4.0 (January 2009)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, SysUtils, Types, TypInfo, Graphics, ImgList, Controls,
+  Forms, ToolsAPI, DesignIntf {$IFDEF LMDCOMP9}, PaletteAPI,
+  ComponentDesigner{$ENDIF}, DesignEditors, DesignMenus, TreeIntf, VCLSprigs,
+  VCLEditors, LMDDckCst, LMDDckClass, LMDDckSite, LMDDckStyles, ExtCtrls;
+
+type
+  { ************************ TLMDDockSiteCompEditor ************************** }
+
+  TLMDDockSiteCompEditor = class(TDefaultEditor)
+  private
+    procedure GetParams(out ASite: TLMDDockSite; out AZone: TLMDDockZone);
+    function  FindEmptyChild(AZone: TLMDDockZone): TLMDDockZone;
+  public
+    function  GetVerbCount: Integer; override;
+    function  GetVerb(Index: Integer): string; override;
+    procedure PrepareItem(Index: Integer; const AItem: IMenuItem); override;
+    procedure ExecuteVerb(Index: Integer); override;
+  end;
+
+  {************************ TLMDDockStyleNameProperty *************************}
+
+  TLMDDockStyleNameProperty = class(TStringProperty)
+  public
+    function  GetAttributes: TPropertyAttributes; override;
+    procedure GetValues(Proc: TGetStrProc); override;
+  end;
+
+  {*********************** TLMDDockImageIndexProperty *************************}
+
+  TLMDDockImageIndexProperty = class(TIntegerProperty, ICustomPropertyListDrawing)
+  protected
+    function GetImages: TCustomImageList; virtual;
+    function GetImagesPropertyName: string; virtual;
+  protected
+    { ICustomPropertyListDrawing }
+
+    procedure ListMeasureWidth(const Value: string; ACanvas: TCanvas;
+                               var AWidth: Integer);
+    procedure ListMeasureHeight(const Value: string; ACanvas: TCanvas;
+                                var AHeight: Integer);
+    procedure ListDrawValue(const Value: string; ACanvas: TCanvas;
+                            const ARect: TRect; ASelected: Boolean);
+  public
+    function  GetAttributes: TPropertyAttributes; override;
+    procedure GetValues(Proc: TGetStrProc); override;
+  end;
+
+  {******************** TLMDHeaderButtonImageIndexProperty ********************}
+
+  TLMDHeaderButtonImageIndexProperty = class(TLMDDockImageIndexProperty)
+  protected
+    function GetImagesPropertyName: string; override;
+  end;
+
+  {*************************** TLMDDockPanelSprig *****************************}
+
+  TLMDDockPanelSprig = class(TWinControlSprig)
+  public
+    function DragOverTo(AParent: TSprig): Boolean; override;
+    function DragDropTo(AParent: TSprig): Boolean; override;
+  end;
+
+  {************************** TLMDNewDockPanelItem ****************************}
+
+  {$IFDEF LMDCOMP9}
+  TLMDNewDockPanelItem = class(TInterfacedObject, IOTABasePaletteItem,
+                               IOTAPaletteDragDropOp)
+  private
+    FPalette:      IOTAPaletteServices;
+    FHelpName:     string;
+    FHintText:     string;
+    FName:         string;
+    FVisible:      Boolean;
+    FEnabled:      Boolean;
+    FNewPanel:     TLMDDockPanel;
+    FNewPanelName: string;
+    FCurSite:      TLMDDockSite;
+
+    procedure CancelDrag;
+    function  TryGetSite(X, Y: Integer; out ASite: TLMDDockSite): Boolean;
+  protected
+    { IOTABasePaletteItem }
+
+    function  GetCanDelete: Boolean;
+    function  GetHelpName: string;
+    function  GetHintText: string;
+    function  GetIDString: string;
+    function  GetName: string;
+    function  GetVisible: Boolean;
+    function  GetEnabled: Boolean;
+    procedure SetHelpName(const Value: string);
+    procedure SetName(const Value: string);
+    procedure SetVisible(const Value: Boolean);
+    procedure SetEnabled(Value: Boolean);
+    procedure SetHintText(const Value: string);
+    procedure Execute;
+    procedure Delete;
+
+    { IOTAPaletteDragDropOp }
+
+    procedure DragOver(Target: IOTAPaletteDragAcceptor; X, Y: Integer;
+                       State: TPalDragState; var Accept: Boolean);
+    procedure DragDrop(Target: IOTAPaletteDragAcceptor; X, Y: Integer);
+  public
+    constructor Create(const APalette: IOTAPaletteServices);
+
+    class procedure Register(const APage: string);
+    class procedure Unregister;
+  end;
+  {$ENDIF}
+
+implementation
+
+end.

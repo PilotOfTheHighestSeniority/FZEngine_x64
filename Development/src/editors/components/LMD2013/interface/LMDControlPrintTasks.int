@@ -1,0 +1,204 @@
+unit LMDControlPrintTasks;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ControlPrintTasks unit (RS)
+-----------------------------------
+Contains print tasks for printing concrete VCL and LMD controls. These tasks are
+based on general text, tables, images etc. printing  functionality implemented
+in doc elements renderers, layour managers and basic print tasks
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses
+  Math, Classes, SysUtils, Controls, StdCtrls, ComCtrls, Grids, Windows, Printers,
+  Graphics, Dialogs, Types,
+  LMDTypes, LMDCustomComponent, LMDPrinter, LMDDocModel, LMDPrintablePage,
+  LMDCustomPrintTask, LMDDocElementRenderer, LMDPageLayout, LMDSimpleDocLayout,
+  LMDLayoutRenderPrintTask;
+
+type
+  TLMDCustomControlPrintTask = class(TLMDLayoutRenderPrintTask)
+  protected
+    procedure CreateLayoutManager; override;
+    procedure ConstructDocument; override;
+  published
+    property About;
+  end;
+
+  TLMDTabularControlPrintTask = class;
+ {******************* Object TLMDTableCellFormat *****************************}
+  TLMDControlCellFormat = class (TPersistent)
+  private
+    FTopBorderPen: TPen;
+    FBottomBorderPen: TPen;
+    FRightBorderPen: TPen;
+    FLeftBorderPen: TPen;
+    FTextFormat: TLMDTextAreaSettings;
+    FIsRTF: boolean;
+    FMarginBottom: Double;
+    FMarginTop: Double;
+    FMarginLeft: Double;
+    FMarginRight: Double;
+
+    FParent: TLMDTabularControlPrintTask;
+
+    procedure CheckMargin(Value: Double);
+
+    procedure SetBottomBorderPen(const Value: TPen);
+    procedure SetLeftBorderPen(const Value: TPen);
+    procedure SetRightBorderPen(const Value: TPen);
+    procedure SetTopBorderPen(const Value: TPen);
+    procedure SetTextFormat(const Value: TLMDTextAreaSettings);
+    procedure SetIsRTF(const Value: boolean);
+    procedure SetMarginBottom(const Value: Double);
+    procedure SetMarginLeft(const Value: Double);
+    procedure SetMarginRight(const Value: Double);
+    procedure SetMarginTop(const Value: Double);
+
+    function IsMarginBottomStored: Boolean;
+    function IsMarginLeftStored: Boolean;
+    function IsMarginRightStored: Boolean;
+    function IsMarginTopStored: Boolean;
+
+    procedure ReadMarginsZero(Reader: TReader);
+    procedure WriteMarginsZero(Writer: TWriter);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    constructor Create(AParent: TLMDTabularControlPrintTask);
+    destructor Destroy; override;
+
+    procedure Assign(Source: TPersistent); override;
+  published
+    property LeftBorderPen: TPen read FLeftBorderPen write SetLeftBorderPen;
+    property RightBorderPen: TPen read FRightBorderPen write SetRightBorderPen;
+    property TopBorderPen: TPen read FTopBorderPen write SetTopBorderPen;
+    property BottomBorderPen: TPen read FBottomBorderPen write SetBottomBorderPen;
+    property TextFormat: TLMDTextAreaSettings read FTextFormat write SetTextFormat;
+    property IsRTF: boolean read FIsRTF write SetIsRTF default false;
+
+    property MarginLeft: Double read FMarginLeft write SetMarginLeft
+                                stored IsMarginLeftStored;
+    property MarginRight: Double read FMarginRight write SetMarginRight
+                                 stored IsMarginRightStored;
+    property MarginTop: Double read FMarginTop write SetMarginTop
+                               stored IsMarginTopStored;
+    property MarginBottom: Double read FMarginBottom write SetMarginBottom
+                                  stored IsMarginBottomStored;
+  end;
+
+  TLMDCustomEditPrintTask = class(TLMDCustomControlPrintTask)
+  private
+    FTextFormatOptions: TLMDTextAreaSettings;
+    FEditControl: TCustomEdit;
+
+    procedure SetTextFormatOptions(const Value: TLMDTextAreaSettings);
+    procedure SetEditControl(const Value: TCustomEdit);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure CreateLayoutManager; override;
+    procedure ConstructDocument; override;
+    procedure GetControlText(ATargetStrings: TLMDStrings); virtual;
+    property  EditControl: TCustomEdit read FEditControl write SetEditControl;
+  public
+    constructor Create (AOwner: TComponent); override;
+    destructor Destroy; override;
+  published
+    property TextFormatOptions: TLMDTextAreaSettings read FTextFormatOptions write SetTextFormatOptions;
+  end;
+
+  TLMDEditPrintTask = class(TLMDCustomEditPrintTask)
+  published
+    property EditControl;
+  end;
+
+  TLMDTabularControlPrintTask = class(TLMDCustomControlPrintTask)
+  private
+    FFixedCellFormat: TLMDControlCellFormat;
+    FCellFormat: TLMDControlCellFormat;
+
+    procedure SetCellFormat(const Value: TLMDControlCellFormat);
+    procedure SetFixedCellFormat(const Value: TLMDControlCellFormat);
+
+    function GetDefaultMargin: Double;
+  protected
+    procedure CreateLayoutManager; override;
+    procedure AssignCellFormats(ADest: TLMDTableCellFormat;
+                                ASrc: TLMDControlCellFormat);
+
+    procedure OnUnitsChanged(AOldUnits, ANewUnits: TLMDMeasureUnits); override;
+  public
+    constructor Create (AOwner: TComponent); override;
+    destructor Destroy; override;
+  published
+    property CellFormat: TLMDControlCellFormat read FCellFormat write SetCellFormat;
+    property FixedCellFormat: TLMDControlCellFormat read FFixedCellFormat write SetFixedCellFormat;
+
+    property Units;
+    property RealUnits;
+  end;
+
+  TLMDStringGridPrintTask = class(TLMDTabularControlPrintTask)
+  private
+    FGrid: TStringGrid;
+    procedure SetGrid(const Value: TStringGrid);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure ConstructDocument; override;
+  public
+    destructor Destroy; override;
+  published
+    property Grid: TStringGrid read FGrid write SetGrid;
+  end;
+
+  TLMDListViewPrintTask = class(TLMDTabularControlPrintTask)
+  private
+    FListView: TListView;
+    procedure SetListView(const Value: TListView);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure ConstructDocument; override;
+  public
+    destructor Destroy; override;
+  published
+    property ListView: TListView read FListView write SetListView;
+  end;
+
+implementation
+
+end.

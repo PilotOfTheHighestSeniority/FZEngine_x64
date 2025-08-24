@@ -1,0 +1,202 @@
+﻿Сборка начата 09.12.2015 19:39:12.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\NVTT.vcxproj" в узле 4 (целевые объекты Build).
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /IH:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\include /IH:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src /IH:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src\nvcore /IH:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src\nvtt\squish /Zi /nologo /W3 /WX- /O2 /Ob2 /Oi /Ot /Oy /GT /GL /D WIN32 /D NDEBUG /D NVTT_EXPORTS /D _MBCS /D _MBCS /Gm- /EHsc /MD /GS /Gy /arch:SSE2 /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\NVTT.pdb" /Gd /TP /errorReport:prompt src\nvcore\Debug.cpp src\nvcore\Library.cpp src\nvcore\Memory.cpp src\nvcore\Radix.cpp src\nvcore\StrLib.cpp src\nvcore\TextReader.cpp src\nvcore\TextWriter.cpp src\nvcore\Tokenizer.cpp src\nvimage\BlockDXT.cpp src\nvimage\ColorBlock.cpp src\nvimage\ConeMap.cpp src\nvimage\DirectDrawSurface.cpp src\nvimage\Filter.cpp src\nvimage\FloatImage.cpp src\nvimage\HoleFilling.cpp src\nvimage\Image.cpp src\nvimage\ImageIO.cpp src\nvimage\NormalMap.cpp src\nvimage\NormalMipmap.cpp src\nvimage\Quantize.cpp src\nvmath\Basis.cpp src\nvmath\Montecarlo.cpp src\nvmath\Plane.cpp src\nvmath\Random.cpp src\nvmath\SphericalHarmonic.cpp src\nvmath\Triangle.cpp src\nvmath\TriBox.cpp src\nvtt\CompressDXT.cpp src\nvtt\CompressionOptions.cpp src\nvtt\Compressor.cpp src\nvtt\CompressRGB.cpp src\nvtt\cuda\CudaCompressDXT.cpp src\nvtt\cuda\CudaUtils.cpp src\nvtt\InputOptions.cpp src\nvtt\nvtt.cpp src\nvtt\nvtt_wrapper.cpp src\nvtt\OptimalCompressDXT.cpp src\nvtt\OutputOptions.cpp src\nvtt\QuickCompressDXT.cpp src\nvtt\squish\alpha.cpp src\nvtt\squish\clusterfit.cpp src\nvtt\squish\colourblock.cpp src\nvtt\squish\colourfit.cpp src\nvtt\squish\colourset.cpp src\nvtt\squish\fastclusterfit.cpp src\nvtt\squish\maths.cpp src\nvtt\squish\rangefit.cpp src\nvtt\squish\singlechannelfit.cpp src\nvtt\squish\singlecolourfit.cpp src\nvtt\squish\squish.cpp src\nvtt\squish\weightedclusterfit.cpp
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE2"
+         Debug.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\8.1\Include\um\dbghelp.h(1544): warning C4091: typedef : пропускается слева от "", когда ни одна переменная не объявлена
+     1>C:\Program Files (x86)\Windows Kits\8.1\Include\um\dbghelp.h(3190): warning C4091: typedef : пропускается слева от "", когда ни одна переменная не объявлена
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         Library.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Memory.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Radix.cpp
+         StrLib.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         TextReader.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         TextWriter.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Tokenizer.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         BlockDXT.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         ColorBlock.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         ConeMap.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         DirectDrawSurface.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         Filter.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>src\nvimage\Filter.cpp(53): warning C4244: return: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(165): warning C4244: =: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(175): warning C4244: =: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(190): warning C4244: =: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(200): warning C4244: =: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(214): warning C4244: =: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(236): warning C4244: =: преобразование "double" в "float", возможна потеря данных
+     1>src\nvimage\Filter.cpp(340): warning C4244: +=: преобразование "double" в "float", возможна потеря данных
+         FloatImage.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src\nvmath/Matrix.h(301): warning C4244: инициализация: преобразование "double" в "nv::scalar", возможна потеря данных
+     1>H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src\nvmath/Matrix.h(313): warning C4244: инициализация: преобразование "double" в "nv::scalar", возможна потеря данных
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         HoleFilling.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         Image.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         ImageIO.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         NormalMap.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         NormalMipmap.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         Quantize.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Компиляция...
+         Basis.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src\nvmath/Matrix.h(301): warning C4244: инициализация: преобразование "double" в "nv::scalar", возможна потеря данных
+     1>H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\src\nvmath/Matrix.h(313): warning C4244: инициализация: преобразование "double" в "nv::scalar", возможна потеря данных
+         Montecarlo.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Plane.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvmath\Matrix.h(301): warning C4244: инициализация: преобразование "double" в "nv::scalar", возможна потеря данных
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvmath\Matrix.h(313): warning C4244: инициализация: преобразование "double" в "nv::scalar", возможна потеря данных
+         Random.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         SphericalHarmonic.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Triangle.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         TriBox.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         CompressDXT.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         CompressionOptions.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         Compressor.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         CompressRGB.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         CudaCompressDXT.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         CudaUtils.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         InputOptions.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         nvtt.cpp
+         nvtt_wrapper.cpp
+         OptimalCompressDXT.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         OutputOptions.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1925): warning C4005: snprintf: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(21): note: см. предыдущее определение "snprintf"
+     1>C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1927): fatal error C1189: #error:  Macro definition of snprintf conflicts with Standard Library function declaration
+         QuickCompressDXT.cpp
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\stdarg.h(20): warning C4005: va_copy: изменение макроопределения
+         h:\project.notactual\another\callofpripyat\development\sdk\sources\nvtt\src\nvcore\DefsVcWin32.h(29): note: см. предыдущее определение "va_copy"
+         alpha.cpp
+         Компиляция...
+         clusterfit.cpp
+         colourblock.cpp
+         colourfit.cpp
+         colourset.cpp
+         fastclusterfit.cpp
+         maths.cpp
+         rangefit.cpp
+         singlechannelfit.cpp
+         singlecolourfit.cpp
+         squish.cpp
+         weightedclusterfit.cpp
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\NVTT\NVTT.vcxproj" завершена (целевые объекты Build) с ошибкой.
+
+Ошибка сборки.
+
+Затраченное время: 00:00:31.78

@@ -1,0 +1,76 @@
+unit LMDDynLIFOBuffer;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDynLIFOBuffer unit ()
+------------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, LMDBuffer;
+
+type
+  TLMDDynLIFOBuffer = class(TLMDBuffer)
+  private
+    FCircleMode : Boolean;
+    FCurrent,
+    FTop        : PLMDDynNode;
+
+  protected
+    procedure FirstNode (var node : Pointer); override;
+    procedure NextNode (var node : Pointer); override;
+    function GetItem(node : Pointer) : Pointer; override;
+//    function GetItemSize (node : PLMDDynNode) : Integer; override;
+    function EOFBuffer(node : Pointer):Boolean; override;
+    procedure clearItem (item : Pointer);
+    public
+    function IsEmpty: Boolean; override;
+    function IsFull: Boolean; override;
+    procedure Put (item : Pointer); override;
+    //get will extract the last inserted node, delete the node and returns a pointer to the item => the item has to be destroyed manually if it has to be destroyed!!
+    function Get : Pointer; override;
+    procedure Clear; override;
+
+    constructor Create(AOwner: TPersistent = nil); override;
+    destructor Destroy; override;
+  end;
+
+implementation
+
+end.

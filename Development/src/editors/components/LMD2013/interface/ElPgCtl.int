@@ -1,0 +1,954 @@
+unit ElPgCtl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElPgCtl unit
+------------
+
+Changes
+-------
+Release 7.1 (June 2009)
+- Fixed initial tabs refreshment (see BTS #711)
+
+Release 6.08 (June 2008)
+[+] TabMarginLeft, TabMarginRight properties added. Defines the space before and
+    after tabs area.
+
+Release 6.01 (March 2008)
+- TElPageControl: ShowAccelChar property added (bts 539)
+
+December 2007 (EK)
+
+[+] OnDrawTabsBackground: event was added to draw space behind tabs.
+    It has effect only if UseXPThemes is off.
+
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, SysUtils, Windows, Math, Messages, Consts, Graphics, Controls, Forms,
+  Menus, CommCtrl, ExtCtrls, ImgList, Types, Themes, UxTheme,
+
+  ElSndMap, ElPanel, ElImgFrm, ElStyleMan, ElVCLUtils, ElXPThemedControl,
+
+  LMDTypes, LMDSysIn, LMDProcs,
+  LMDThemes, LMDClass, LMDUnicode, LMDStrings, LMDObjectList, LMDUnicodeStrings, LMDGraph;
+
+const
+  PM_REFRESHACTIVEPAGE = WM_USER + 7434;
+
+type
+  TElTabStyle = (etsTabs, etsButtons, etsFlatButtons, etsNetTabs, etsFlatTabs, etsModernAngledTabs, etsAngledTabs, etsBitmapTabs);
+  TElTabPosition = (etpTop, etpBottom, etpRight, etpLeft);
+  TElTabDrawState = (edsBackground, edsEdges, edsContents);
+  TElPageScrollBtnState = (pbsNone, pbsLeftBtnOver, pbsLeftBtnDown, pbsLeftBtnHeld,
+                           pbsRightBtnOver, pbsRightBtnDown, pbsRightBtnHeld);
+  TElCloseBtnMode = (cbmNone, cbmActive, cbmAll);
+
+  TElPageControl = class;
+  TElTabSheet = class;
+  TElTab = class;
+
+  TElMeasureTabEvent = procedure(Sender: TObject; Canvas: TCanvas; Page: TElTabSheet; var Size: TSize) of object;
+
+  TElPaintTabEvent = procedure(Sender: TObject; Canvas: TCanvas; Page:
+    TElTabSheet; Rect: TRect; DrawStep: TElTabDrawState; var DefaultDrawing:
+    boolean) of object;
+
+  TElTabGetImageEvent = procedure(Sender: TObject; PageIndex: integer;
+    var ImageIndex: integer) of object;
+  TElTabChangingEvent = procedure(Sender: TObject; NewPage: TElTabSheet;
+    var AllowChange: Boolean) of object;
+  TElDrawTabsBackgroundEvent = procedure (Sender:TObject; Canvas: TCanvas; Rect:TRect) of object;
+
+  TElTabSheet = class(TCustomControl)
+  protected
+    FOnShow: TNotifyEvent;
+    FOnHide: TNotifyEvent;
+    FTabColor: TColor;
+    FPageControl: TElPageControl;
+    FImageIndex: integer;
+    FTabVisible: Boolean;
+    FCaption: TLMDString;
+    FTabEnabled: Boolean;
+    FTabMenu: TPopupMenu;
+{$IFDEF LMD_UNICODE}
+    FHint: TLMDString;
+{$ENDIF}
+    FUseTabColor: Boolean;
+    FUseFontForTabs: Boolean;
+    FCloseBtnEnabled: Boolean;
+    FTabShowing: Boolean;
+    FRect: TRect;
+    FComplete: boolean;
+    FLine: integer;
+    FShown: boolean;
+    FShowCloseButton: Boolean;
+    FCloseBtnRect: TRect;
+    FCloseBtnDown: boolean;
+    FCloseBtnOwer: boolean;
+    FStyleMgrLink: TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FCreating: Integer;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMShowingChanged(var Message: TMessage); message
+      CM_SHOWINGCHANGED;
+    procedure CMEnabledChanged(var Message: TMessage); message
+      CM_ENABLEDCHANGED;
+    procedure CMDialogChar(var Message: TCMDialogChar); message CM_DIALOGCHAR;
+
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkGnd); message WM_ERASEBKGND;
+    procedure WMNCCalcSize(var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure WMNCPaint(var Message: TWMNCPaint); message WM_NCPAINT;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message
+      WM_LBUTTONDBLCLK;
+    procedure SetTabShowing(Value: Boolean);
+    procedure UpdateTabShowing;
+    function GetPageIndex: Integer;
+    procedure SetPageIndex(Value: Integer);
+//    function GetBtnTheme: TLMDThemeMode;
+//    function GetScrollTheme: TLMDThemeMode;
+//    function GetCloseBtnTheme: TLMDThemeMode;
+//    function GetTabTheme: TLMDThemeMode;
+    function GetUseXPThemes: Boolean;
+    procedure SetShowCloseButton(Value: Boolean);
+
+    procedure TriggerShowEvent; virtual;
+    procedure TriggerHideEvent; virtual;
+    procedure SetTabColor(Value: TColor);
+    procedure SetPageControl(Value: TElPageControl);
+    procedure SetImageIndex(Value: integer);
+    procedure SetTabVisible(Value: Boolean);
+    procedure SetCaption(Value: TLMDString);
+    function GetCaption: TLMDString;
+    function GetTabIndex: Integer; virtual;
+
+    procedure SetTabEnabled(Value: Boolean);
+    procedure SetTabMenu(Value: TPopupMenu);
+    procedure CreateWnd; override;
+    procedure ReadState(Reader: TReader); override;
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure StyleMgrChange(Sender: TObject);
+    procedure UpdateStyle;
+    {$IFDEF LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$ENDIF}
+    procedure Notification(AComponent: TComponent; Operation: TOperation);override;
+
+    procedure SetUseTabColor(Value: Boolean);
+    function CloseButtonVisible: Boolean;
+    procedure SetUseFontForTabs(Value: Boolean);
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure SetCloseBtnEnabled(Value: Boolean);
+    function GetInheritedHint: string;
+    procedure BeginCreate;
+    procedure EndCreate;
+
+    property TabShowing: Boolean read FTabShowing;
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure DestroyHandle; {$ifdef LMDCOMP9}override;{$endif}
+    procedure SelectFirst;
+    function IsThemed: Boolean;
+    property TabIndex: Integer read GetTabIndex;
+//    property TabTheme: TLMDThemeMode read GetTabTheme;
+//    property BtnTheme: TLMDThemeMode read GetBtnTheme;
+//    property ScrollTheme: TLMDThemeMode read GetScrollTheme;
+//    property CloseBtnTheme: TLMDThemeMode read GetCloseBtnTheme;
+    property UseXPThemes: Boolean read GetUseXPThemes;
+  published
+    property TabColor: TColor read FTabColor write SetTabColor default
+      clBtnFace;
+
+    property OnShow: TNotifyEvent read FOnShow write FOnShow;
+    property OnHide: TNotifyEvent read FOnHide write FOnHide;
+
+    property PageControl: TElPageControl read FPageControl write SetPageControl;
+    property ImageIndex: integer read FImageIndex write SetImageIndex default
+      -1;
+    property TabVisible: Boolean read FTabVisible write SetTabVisible default
+      true;
+    property Caption: TLMDString read GetCaption write SetCaption;
+    property PageIndex: Integer read GetPageIndex write SetPageIndex stored
+      False;
+    property TabEnabled: Boolean read FTabEnabled write SetTabEnabled default
+      true;
+    property TabMenu: TPopupMenu read FTabMenu write SetTabMenu;
+    property UseTabColor: Boolean read FUseTabColor write SetUseTabColor default
+    false;
+    property ShowCloseButton: Boolean read FShowCloseButton write
+    SetShowCloseButton default false;
+{$IFDEF LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+{$ENDIF}
+    property UseFontForTabs: Boolean read FUseFontForTabs write SetUseFontForTabs
+    default true;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property CloseBtnEnabled: Boolean read FCloseBtnEnabled write
+    SetCloseBtnEnabled default true;
+
+    // inherited properties
+    property Color default clBtnFace;
+    property ParentColor default false;
+    property Visible;
+
+    property BorderWidth;
+    property Constraints;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentFont;
+    property Left stored false;
+    property Top stored false;
+    property Height stored False;
+    property Width stored False;
+
+    property OnContextPopup;
+
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnResize;
+
+    property OnStartDrag;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    {$IFDEF LMCCOMP14}
+    property OnGesture;
+    property Touch;
+    {$ENDIF}
+  end;
+
+  TElTabClass = class of TElTab;
+  TElTabSheetClass = class of TElTabSheet;
+
+  TElPageCloseQueryEvent = procedure(Sender: TObject; Page: TElTabSheet;
+    var CanClose: Boolean) of object;
+
+  TElPageControl = class(TElXPThemedControl)
+  protected
+    FTabMarginLeft, FTabMarginRight: integer;
+    FSize: TSize;
+    FDenyChanging: Boolean;
+    FBTab: TBitmap;
+    FActiveTab: TBitmap;
+    FCloseButton: TBitmap;
+
+    FTab: TElTab;
+//    FTabCaptions: TLMDStrings;
+    FRecalcTabPos: Boolean;
+    FLines: Integer;
+    FScrollLeftRect,
+      FScrollRightRect: TRect;
+    FTabsPos: TPoint;
+    FTabsSize: TSize;
+    FMemDC: HDC;
+    FScrollBtnState: TElPageScrollBtnState;
+    FSaveCapture: HWND;
+    FScrollTimer: TTimer;
+    FTabIndex: integer;
+    FHintCoords: TPoint;
+    FHintTimer: TTimer;
+    FHintWnd: THintWindow;
+    FNoDTAlert: Boolean;
+    FDragTab: TElTabSheet;
+    FDoStartDrag: integer;
+    FDragPos : TPoint;
+    FDraggablePages: boolean;
+
+    FActivateSound: TElSoundName;
+
+    FActivePage: TElTabSheet;
+    FActiveTabColor: TColor;
+    //FBackground: TBitmap;
+    //FBackgroundType: TLMDBackgroundType;
+    FDownTab: TElTabSheet;
+    FDrawFocus: Boolean;
+    FDummyCaption: string;
+    FFirstTab: TElTabSheet;
+    FNoSetFirstTab: boolean;
+    FFlat: Boolean;
+    FGradientEndColor: TColor;
+    FGradientStartColor: TColor;
+    FGradientSteps: Integer;
+    FHotTrack: Boolean;
+    FImageChangeLink: TChangeLink;
+    FImages: TCustomImageList;
+    FAImageChangeLink: TChangeLink;
+    FAlphaImages: TCustomImageList;
+
+    FImgForm: TElImageForm;
+    FImgFormChLink: TImgFormChangeLink;
+
+    FInactiveTabColor: TColor;
+    FMinTabHeight: Integer;
+    FMinTabWidth: Integer;
+    FMultiLine: Boolean;
+    FNewDockSheet: TElTabSheet;
+    FOnChange: TNotifyEvent;
+    FOnGetImageIndex: TElTabGetImageEvent;
+    FOnMeasureTab: TElMeasureTabEvent;
+    FOnChanging: TElTabChangingEvent;
+    FPages: TLMDObjectList;
+    FRaggedRight: Boolean;
+    FScrollOpposite: Boolean;
+    FShowBorder: Boolean;
+    FShowImages: Boolean;
+    FShowTabs: Boolean;
+
+    FSoundMap: TElSoundMap;
+
+    FStyle: TElTabStyle;
+    FTabHeight: DWORD;
+    FTabPosition: TElTabPosition;
+    FTabWidth: DWORD;
+    //FTmpBmp: TBitmap;
+    FTrackTab: TElTabSheet;
+    FUndockingPage: TElTabSheet;
+    FDockMouseDown: Boolean;
+    FDockMousePos: TPoint;
+
+    FTabBkColor: TColor;
+
+    FOnClosePageQuery: TElPageCloseQueryEvent;
+    FHotTrackFont: TFont;
+    FShowTabHints: Boolean;
+    FSavvyMode: Boolean;
+    FFlatTabBorderColor: TColor;
+    FTabBkColorNetStyle: TColor;
+    FVerticalSideCaptions: Boolean;
+    FActiveTabFont: TFont;
+    FUseActiveTabFont: Boolean;
+    FTabCursor: TCursor;
+    {$IFDEF LMD_UNICODE}
+    FHint: TLMDString;
+{$ENDIF}
+    FOnDrawTab: TElPaintTabEvent;
+    FOnDrawTabsBackground: TElDrawTabsBackgroundEvent;
+    FDefaultPage: TElTabSheet;
+    FCloseBtnMode: TElCloseBtnMode;
+    FCenterTabCaptions: Boolean;
+    FUpdateCount: Integer;
+    FUpdated: Integer;
+    FTabClass: TElTabClass;
+    FTabSheetClass: TElTabSheetClass;
+    FShowAccelChar: Boolean;
+
+    procedure BmpActiveTabChanged(Sender: TObject);
+    procedure BmpTabChanged(Sender: TObject);
+    procedure BmpCloseButtonChanged(Sender: TObject);
+    procedure SetShowAccelChar(Value: Boolean);
+    procedure Resize; override;
+    procedure SetTabMarginLeft(Value: integer);
+    procedure SetTabMarginRight(Value: integer);
+//    function GetThemedClassName: TLMDThemedItem; override;
+    function GetThemedElement: TThemedElement; override;
+    function CanChange(NewPage: TElTabSheet; FireOnChanging: Boolean = True): Boolean; virtual;
+    function CanScrollLeft: Boolean;
+    procedure Change; virtual;
+    procedure ChangeActivePage(Page: TElTabSheet); virtual;
+    procedure DoDrawTabs(ACanvas: TCanvas; Rect: TRect; DoDraw: boolean; var Size:
+        TSize); virtual;
+//    function GetBtnTheme: HTheme;
+//    function GetScrollTheme: HTheme;
+//    function GetTabTheme: HTheme;
+    function MeasureSheet(ACanvas: TCanvas; Sheet: TElTabSheet): TSize;
+
+    procedure DoThemeChanged; override;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message
+      WM_WINDOWPOSCHANGED;
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkGnd); message WM_ERASEBKGND;
+    procedure WMSize(var Msg: TWMSize); message WM_SIZE;
+
+    procedure WMSetCursor(var Message: TWMSetCursor); message WM_SETCURSOR;
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMLButtonDown(var Message: TWMLBUTTONDOWN); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Message: TWMLBUTTONUP); message WM_LBUTTONUP;
+    procedure WMRButtonUp(var Message: TWMRBUTTONUP); message WM_RBUTTONUP;
+    procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure CMShowingChanged(var Message: TMessage); message CM_SHOWINGCHANGED;
+    procedure CMDesignHitTest(var Message: TCMDesignHitTest); message CM_DESIGNHITTEST;
+    procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY;
+    procedure CMDockNotification(var Message: TCMDockNotification); message CM_DOCKNOTIFICATION;
+
+    procedure CMControlListChange(var Message: TMessage); message CM_CONTROLLISTCHANGE;
+    procedure CMFocusChanged(var Message: TMessage); message CM_FOCUSCHANGED;
+    procedure CMUnDockClient(var Message: TCMUnDockClient); message CM_UNDOCKCLIENT;
+    procedure CMDockClient(var Message: TCMDockClient); message CM_DOCKCLIENT;
+
+    procedure CMParentFontChanged(var Msg: TMessage); message CM_PARENTFONTCHANGED;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMSysColorChange(var Message: TMessage); message CM_SYSCOLORCHANGE;
+    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
+
+    procedure SelectFirstTab;
+    procedure CreateHandle; override;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure DockOver(Source: TDragDockObject; X, Y: Integer; State: TDragState; var Accept: Boolean); override;
+    procedure DoAddDockClient(Client: TControl; const ARect: TRect); override;
+    procedure DoRemoveDockClient(Client: TControl); override;
+
+    function GetActivePageIndex: Integer;
+
+    function GetDockClientFromMousePos(MousePos: TPoint): TControl;
+
+    function GetPageCount: Integer;
+
+    function GetPageFromDockClient(Client: TControl): TElTabSheet;
+
+    function GetPages(index: integer): TelTabSheet;
+
+    procedure GetSiteInfo(Client: TControl; var InfluenceRect: TRect; MousePos:
+      TPoint; var CanDock: Boolean); override;
+
+    function GetBitmapActiveTab: TBitmap;
+    function GetBitmapCloseBtn: TBitmap;
+    function GetBitmapTab: TBitmap;
+    procedure SetBitmapActiveTab(const Value: TBitmap);
+    procedure SetBitmapCloseBtn(const Value: TBitmap);
+    procedure SetBitmapTab(const Value: TBitmap);
+
+    function GetTabIndex: Integer;
+    // procedure ImageChange(Sender : TObject);
+    procedure ImageFormChange(Sender: TObject);
+    procedure ImageListChange(Sender: TObject);
+    procedure InsertPage(TabSheet: TElTabSheet); virtual;
+    procedure MakeTabVisible(ATabSheet: TElTabSheet);
+    procedure RebuildTabs(ResetFirstItem: boolean);
+    // procedure RedoTmpBmp;
+    procedure RemovePage(TabSheet: TElTabSheet); virtual;
+    procedure SetActivePage(Value: TElTabSheet);
+    procedure SetActivePageIndex(const Value: Integer);
+    procedure SetActiveTabColor(Value: TColor);
+    //procedure SetBackground(newValue: TBitmap);
+    //procedure SetBackgroundType(newValue: TLMDBackgroundType);
+    procedure SetChildOrder(Child: TComponent; Order: Integer); override;
+    procedure SetDrawFocus(Value: Boolean);
+    procedure SetFirstTab(Value: TElTabSheet);
+    function GetLastTab: TElTabSheet;
+    procedure SetFlat(newValue: Boolean);
+    //procedure SetGradientEndColor(newValue : TColor);
+    //procedure SetGradientStartColor(newValue : TColor);
+    //procedure SetGradientSteps(newValue : integer);
+    procedure SetHotTrack(newValue: Boolean);
+
+    procedure SetImageForm(newValue: TElImageForm);
+
+    procedure SetImages(newValue: TCustomImageList);
+    procedure SetAlphaImages(newValue: TCustomImageList);
+    procedure SetInactiveTabColor(Value: TColor);
+    procedure SetMinTabHeight(Value: Integer);
+    procedure SetMinTabWidth(Value: Integer);
+    procedure SetMultiLine(newValue: Boolean);
+    procedure SetRaggedRight(const Value: Boolean);
+    procedure SetScrollOpposite(const Value: Boolean);
+    procedure SetShowBorder(Value: Boolean);
+    procedure SetShowImages(newValue: Boolean);
+    procedure SetShowTabs(Value: Boolean);
+    procedure SetStyle(newValue: TElTabStyle);
+    procedure SetTabHeight(newValue: DWORD);
+    procedure SetTabIndex(const Value: integer);
+    procedure SetTabPosition(newValue: TElTabPosition);
+    procedure SetTabWidth(newValue: DWORD);
+    procedure ShowControl(AControl: TControl); override;
+    procedure UpdateActivePage; virtual;
+    procedure UpdateTab(TabSheet: TElTabSheet);
+    function CanScrollRight: Boolean;
+    procedure SetHotTrackFont(Value: TFont);
+    procedure HotTrackFontChange(Sender: TObject);
+    procedure Paint; override;
+    procedure SetScrollBtnState(Value: TElPageScrollBtnState);
+    procedure SetTrackTab(Value: TElTabSheet);
+    procedure OnScrollTimer(Sender: TObject);
+    procedure SetTabBkColor(Value: TColor);
+    function HasVisibleTabs: Boolean;
+    function DoHitTest(X, Y: integer; var Res: LRESULT): boolean;
+    procedure UpdateMultilineOrder;
+    procedure TriggerGetImageEvent(PageIndex: integer; var ImageIndex: integer);
+      virtual;
+    procedure TriggerMeasureTabEvent(Canvas: TCanvas; Page: TElTabSheet; var
+      Size: TSize); virtual;
+
+    procedure IFMRepaintChildren(var Message: TMessage); message
+      IFM_REPAINTCHILDREN;
+
+    procedure IFMEffectiveSize(var Message: TMessage); message
+      IFM_EFFECTIVESIZE;
+    procedure IFMCanPaintBkgnd(var Message: TMessage); message
+      IFM_CANPAINTBKGND;
+    procedure PMRefreshActivePage(var Message: TMessage); message PM_REFRESHACTIVEPAGE;
+    procedure OnHintTimer(Sender: TObject); virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetSavvyMode(Value: Boolean);
+    procedure SetFlatTabBorderColor(Value: TColor);
+    procedure SetTabBkColorNetStyle(Value: TColor);
+    procedure SetVerticalSideCaptions(Value: Boolean);
+    procedure SetDraggablePages(Value: boolean);
+    {$IFDEF LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$ENDIF}
+    procedure SetActiveTabFont(Value: TFont);
+    procedure SetUseActiveTabFont(Value: Boolean);
+    procedure ActiveTabFontChange(Sender: TObject);
+    procedure Loaded; override;
+    procedure TriggerDrawTabEvent(Canvas: TCanvas; Page: TElTabSheet; Rect:
+      TRect; DrawStep:
+      TElTabDrawState; var DefaultDrawing: boolean); virtual;
+    procedure SetCloseButtonMode(Value: TElCloseBtnMode);
+    procedure TriggerClosePageQueryEvent(Sheet: TElTabSheet; var CanClose:
+      boolean); virtual;
+    procedure ChangeScale(M, D: Integer); override;
+    procedure WndProc(var Message: TMessage); override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure SetCenterTabCaptions(Value: Boolean);
+    procedure ReadDrawFocus(Reader: TReader);
+    procedure AdjustClientRect(var Rect: TRect); override;
+    procedure IntMouseDown(XPos, YPos : integer);
+    procedure IntLButtonUp(XPos, YPos : integer);
+    procedure IntRButtonUp(XPos, YPos : integer);
+    procedure IntMouseMove(XPos, YPos : integer);
+    procedure IntKeyDown(var Key : Word);
+    procedure Realign;
+    procedure RecalcTabPositions;
+    function CalcTabAreaSize: TSize; virtual;
+    procedure DrawTabs(ACanvas: TCanvas; R: TRect; DoDraw: boolean; var Size: TSize);
+    function GetRotatedFont(Canvas: TCanvas; RotationAngle: integer): HFont;
+    procedure ReorderPages(MaxRows: integer);
+    procedure SetTabClass(Value: TElTabClass);
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure CMVisiblechanged(var Message: TMessage); message CM_VISIBLECHANGED;
+    property ScrollBtnState: TElPageScrollBtnState read FScrollBtnState write SetScrollBtnState;
+//    property TabTheme: HTheme read GetTabTheme;
+    property TabSheetClass: TElTabSheetClass read FTabSheetClass write FTabSheetClass;
+    function IsFontStored: boolean;
+    (*
+    property Background: TBitmap read FBackground write SetBackground;
+    property BackgroundType: TLMDBackgroundType read FBackgroundType write
+        SetBackgroundType default bgtColorFill;
+    property GradientEndColor: TColor read FGradientEndColor write
+        SetGradientEndColor;
+    property GradientStartColor: TColor read FGradientStartColor write
+        SetGradientStartColor;
+    property GradientSteps: Integer read FGradientSteps write SetGradientSteps default 16;
+    *)
+
+//  function GetBtnThemeHandle: HTheme;
+//  function GetScrollThemeHandle: HTheme;
+//  function GetCloseBtnThemeHandle: HTheme;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function FindNextPage(CurPage: TElTabSheet; GoForward, CheckTabVisible,
+      CheckTabEnabled: Boolean): TElTabSheet;
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    procedure SelectNextPage(GoForward: Boolean);
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
+    function TabFromPoint(Point: TPoint): TElTabSheet;
+    procedure UpdateTabs(Immediate: boolean);
+    function NewPage: TElTabSheet; virtual;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    property ActivePageIndex: Integer read GetActivePageIndex write SetActivePageIndex;
+    property FirstTab: TElTabSheet read FFirstTab write SetFirstTab;
+    property LastTab: TElTabSheet read GetLastTab;
+    property PageCount: Integer read GetPageCount;
+    property Pages[index: integer]: TElTabSheet read GetPages;
+    property TrackTab: TElTabSheet read FTrackTab write SetTrackTab;
+//    property BtnTheme: HTheme read GetBtnThemeHandle;
+//    property ScrollTheme: HTheme read GetScrollThemeHandle;
+//    property CloseBtnTheme: HTheme read GetCloseBtnThemeHandle;
+    property TabBkColorNetStyle: TColor read FTabBkColorNetStyle write
+      SetTabBkColorNetStyle nodefault;
+    property TabClass: TElTabClass read FTabClass write SetTabClass;
+  published
+
+    property ActivateSound: TElSoundName read FActivateSound write
+      FActivateSound;
+
+    property ActiveTabColor: TColor read FActiveTabColor write SetActiveTabColor default clBtnFace;
+    property Color default clBtnFace;
+    property ShowAccelChar: Boolean read FShowAccelChar write SetShowAccelChar default true;
+    property DrawFocusRect: Boolean read FDrawFocus write SetDrawFocus default false;
+    property Flat: Boolean read FFlat write SetFlat default false;
+    property HotTrack: Boolean read FHotTrack write SetHotTrack default true;
+
+    property ImageForm: TElImageForm read FImgForm write SetImageForm;
+
+    property Images: TCustomImageList read FImages write SetImages;
+    property AlphaForImages: TCustomImageList read FAlphaImages write SetAlphaImages;
+    property InactiveTabColor: TColor read FInactiveTabColor write SetInactiveTabColor default clBtnFace;
+    property MinTabHeight: Integer read FMinTabHeight write SetMinTabHeight default 40;
+    property MinTabWidth: Integer read FMinTabWidth write SetMinTabWidth default 40;
+    property Multiline: Boolean read FMultiLine write SetMultiLine default false;
+    property OnChanging: TElTabChangingEvent read FOnChanging write FOnChanging;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnGetImageIndex: TElTabGetImageEvent read FOnGetImageIndex write FOnGetImageIndex;
+    property OnMeasureTab: TElMeasureTabEvent read FOnMeasureTab write FOnMeasureTab;
+    property RaggedRight: Boolean read FRaggedRight write SetRaggedRight default false;
+    property ScrollOpposite: Boolean read FScrollOpposite write SetScrollOpposite
+      default false;
+    property ShowBorder: Boolean read FShowBorder write SetShowBorder default
+      true;
+    property ShowImages: Boolean read FShowImages write SetShowImages default
+      true;
+    property ShowTabs: Boolean read FShowTabs write SetShowTabs default true;
+
+    property SoundMap: TElSoundMap read FSoundMap write FSoundMap;
+
+    property BitmapTab: TBitmap read GetBitmapTab write SetBitmapTab;
+    property BitmapActiveTab: TBitmap read GetBitmapActiveTab write SetBitmapActiveTab;
+    property BitmapCloseButton: TBitmap read GetBitmapCloseBtn write SetBitmapCloseBtn;
+
+    property Style: TElTabStyle read FStyle write SetStyle default etsTabs;
+    property TabHeight: DWORD read FTabHeight write SetTabHeight default 0;
+    property TabIndex: Integer read GetTabIndex write SetTabIndex default -1;
+    property TabPosition: TElTabPosition read FTabPosition write SetTabPosition
+      default etpTop;
+    property TabWidth: DWORD read FTabWidth write SetTabWidth default 0;
+    property HotTrackFont: TFont read FHotTrackFont write SetHotTrackFont stored IsFontStored;
+    property TabBkColor: TColor read FTabBkColor write SetTabBkColor default
+    clBtnFace;
+    property ActivePage: TElTabSheet read FActivePage write SetActivePage;
+    property ShowTabHints: Boolean read FShowTabHints write FShowTabHints default
+    true;
+    property SavvyMode: Boolean read FSavvyMode write SetSavvyMode default
+      false;
+    property FlatTabBorderColor: TColor read FFlatTabBorderColor write
+      SetFlatTabBorderColor default clBtnShadow;
+    property VerticalSideCaptions: Boolean read FVerticalSideCaptions write
+    SetVerticalSideCaptions default true;
+    property DraggablePages: boolean read FDraggablePages write SetDraggablePages
+      default false;
+    property ActiveTabFont: TFont read FActiveTabFont write SetActiveTabFont;
+    property UseActiveTabFont: Boolean read FUseActiveTabFont write
+    SetUseActiveTabFont default false;
+    property TabCursor: TCursor read FTabCursor write FTabCursor default
+      crDefault;
+    property OnDrawTab: TElPaintTabEvent read FOnDrawTab write FOnDrawTab;
+    property DefaultPage: TElTabSheet read FDefaultPage write FDefaultPage;
+    property CloseButtonMode: TElCloseBtnMode read FCloseBtnMode write
+      SetCloseButtonMode default cbmNone;
+    property CenterTabCaptions: Boolean read FCenterTabCaptions write
+    SetCenterTabCaptions default false;
+    property OnDrawTabsBackground: TElDrawTabsBackgroundEvent read FOnDrawTabsBackground write
+    FOnDrawTabsBackground;
+
+{$IFDEF LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+{$ENDIF}
+    property TabMarginLeft: integer read FTabMarginLeft write SetTabMarginLeft default 0;
+    property TabMarginRight: integer read FTabMarginRight write SetTabMarginRight default 0;
+
+    property OnResize;
+
+    property OnClosePageQuery: TElPageCloseQueryEvent read FOnClosePageQuery
+      write FOnClosePageQuery;
+    property Align;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor default False;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property TabOrder;
+    property TabStop;
+    property ShowHint;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property OnDblClick;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnEnter;
+    property OnExit;
+
+    property OnContextPopup;
+
+    property Anchors;
+    property Constraints;
+    property DockSite;
+    property DockOrientation;
+    property DragKind;
+
+    property OnStartDock;
+    property OnUnDock;
+    property OnDockDrop;
+    property OnDockOver;
+    property OnEndDock;
+  end;
+
+  TElTab = class(TObject)
+  private
+    FOwner: TElPageControl;
+    procedure Draw(ACanvas: TCanvas; R: TRect; TabSheet: TElTabSheet);
+//    function GetBtnTheme: TLMDThemeMode;
+//    function GetScrollTheme: TLMDThemeMode;
+//    function GetTabTheme: TLMDThemeMode;
+//    function GetCloseBtnTheme: TLMDThemeMode;
+    function GetTabPosition: TElTabPosition;
+  protected
+    function GetOuterMargin: Integer; virtual;
+    function GetInnerMargin: Integer; virtual;
+    procedure DrawTabContents(Canvas: TCanvas; R: TRect; TabSheet: TElTabSheet); virtual;
+    procedure DrawSpace(Canvas: TCanvas; var cx, cy: integer; mx, my: integer); virtual;
+    function CanDrawTab(ActiveDraw: boolean): Boolean; virtual;
+    function GetAscend: Integer; virtual;
+    procedure AdjustDrawingSize(Active: boolean; var R: TRect); virtual;
+    procedure AdjustTabSize(var Size: TSize); virtual;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet: TElTabSheet); virtual;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); virtual;
+    procedure FillSpace(Canvas: TCanvas; Rect: TRect); virtual;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet); virtual;
+    procedure DrawButtons(Canvas: TCanvas; LeftRect, RightRect: TRect; CSL, CSR: boolean); virtual;
+    function GetRowMargin: Integer; virtual;
+
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet: TElTabSheet); virtual; abstract;
+    procedure DrawCloseButton(Canvas: TCanvas; var R: TRect; TabSheet: TElTabSheet); virtual;
+    procedure DrawThemedCloseButton(Canvas: TCanvas; var R: TRect; TabSheet: TElTabSheet); virtual;
+    function GetContentMargin: Integer; virtual;
+    procedure FixupTab(Canvas: TCanvas; R: TRect; TabSheet: TElTabSheet); virtual;
+    procedure AdjustFocusRect(var R: TRect); virtual;
+//    property TabTheme: HTheme read GetTabTheme;
+//    property BtnTheme: HTheme read GetBtnTheme;
+//    property ScrollTheme: HTheme read GetScrollTheme;
+//    property CloseBtnTheme: HTheme read GetCloseBtnTheme;
+    property TabPosition: TElTabPosition read GetTabPosition;
+  public
+    constructor Create(Owner: TElPageControl); virtual;
+    function IsThemed: Boolean;
+  end;
+
+  TElBitmapTab = class(TElTab)
+  private
+    FTab: TBitmap;
+    FActiveTab: TBitmap;
+    FCloseButton: TBitmap;
+  protected
+    function GetInnerMargin: Integer; override;
+    function GetContentMargin: Integer; override;
+    function GetOuterMargin: Integer; override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet: TElTabSheet); override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet); override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect;
+      TabSheet: TElTabSheet); override;
+    procedure DrawTab(Canvas: TCanvas; Active: Boolean; R: TRect);
+    procedure DrawCloseButton(Canvas: TCanvas; var R: TRect;
+      TabSheet: TElTabSheet); override;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); override;
+  public
+    constructor Create(Owner: TElPageControl); override;
+    destructor Destroy(); override;
+  end;
+
+  TElStdTab = class(TElTab)
+  private
+  protected
+    function GetOuterMargin: Integer; override;
+    function CanDrawTab(ActiveDraw: boolean): Boolean; override;
+    function GetAscend: Integer; override;
+    procedure AdjustDrawingSize(Active: boolean; var R: TRect); override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet:
+      TElTabSheet); override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+  public
+  end;
+
+  TElBtnTab = class(TElTab)
+  private
+  protected
+    function GetInnerMargin: Integer; override;
+    procedure DrawSpace(Canvas: TCanvas; var cx, cy: integer; mx, my: integer);
+      override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    function GetRowMargin: Integer; override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+  end;
+
+  TElFlatBtnTab = class(TElTab)
+  private
+  protected
+    function GetInnerMargin: Integer; override;
+    procedure DrawSpace(Canvas: TCanvas; var cx, cy: integer; mx, my: integer);
+      override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet:
+      TElTabSheet); override;
+    function GetRowMargin: Integer; override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+  end;
+
+  TElNetTab = class(TElTab)
+  private
+  protected
+    procedure AdjustTabSize(var Size: TSize); override;
+    function GetInnerMargin: Integer; override;
+    procedure DrawSpace(Canvas: TCanvas; var cx, cy: integer; mx, my: integer);
+      override;
+    function CanDrawTab(ActiveDraw: boolean): Boolean; override;
+    procedure AdjustDrawingSize(Active: boolean; var R: TRect); override;
+    function GetOuterMargin: Integer; override;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); override;
+    function GetAscend: Integer; override;
+    procedure FillSpace(Canvas: TCanvas; Rect: TRect); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet:
+      TElTabSheet); override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure DrawButtons(Canvas: TCanvas; LeftRect, RightRect: TRect; CSL, CSR:
+      boolean); override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+  end;
+
+  TEl2DFlatTab = class(TElTab)
+  private
+  protected
+    procedure AdjustDrawingSize(Active: boolean; var R: TRect); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet:
+      TElTabSheet); override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    function CanDrawTab(ActiveDraw: boolean): Boolean; override;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); override;
+    function GetAscend: Integer; override;
+    function GetInnerMargin: Integer; override;
+    function GetOuterMargin: Integer; override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+  end;
+
+  TElModernAngledTab = class(TElTab)
+  private
+    SaveDCState: Integer;
+  protected
+    function CanDrawTab(ActiveDraw: boolean): Boolean; override;
+    procedure DrawButtons(Canvas: TCanvas; LeftRect, RightRect: TRect; CSL, CSR: boolean); override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet:
+      TElTabSheet); override;
+    procedure AdjustDrawingSize(Active: boolean; var R: TRect); override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    function GetAscend: Integer; override;
+    function GetInnerMargin: Integer; override;
+    function GetOuterMargin: Integer; override;
+    function GetContentMargin: Integer; override;
+    procedure CreateTabPoints(R: TRect; var APoints: array of TPoint);
+    procedure FixupTab(Canvas: TCanvas; R: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure AdjustFocusRect(var R: TRect); override;
+  end;
+
+  TElAngledTab = class(TElTab)
+  private
+    SaveDCState: Integer;
+  protected
+    function CanDrawTab(ActiveDraw: boolean): Boolean; override;
+    procedure DrawTabEdges(Canvas: TCanvas; var R: TRect; TabSheet:
+      TElTabSheet);
+      override;
+    procedure DrawTabLine(Canvas: TCanvas; R: TRect); override;
+    procedure AdjustFillSize(After: boolean; var R: TRect; TabSheet:
+      TElTabSheet); override;
+    procedure AdjustDrawingSize(Active: boolean; var R: TRect); override;
+    procedure AdjustTabSize(var Size: TSize); override;
+    procedure FillTab(Canvas: TCanvas; Rect: TRect; TabSheet: TElTabSheet);
+      override;
+    function GetAscend: Integer; override;
+    function GetInnerMargin: Integer; override;
+    function GetOuterMargin: Integer; override;
+    function GetContentMargin: Integer; override;
+    procedure CreateTabPoints(R: TRect; var APoints: array of TPoint);
+    procedure FixupTab(Canvas: TCanvas; R: TRect; TabSheet: TElTabSheet);
+      override;
+    procedure AdjustFocusRect(var R: TRect); override;
+  end;
+
+procedure DrawXPTabEdges(ATabTheme: TLMDThemeMode; ADetails: TThemedElementDetails; Canvas: TCanvas; var R: TRect; ATabPosition: TElTabPosition);
+
+// procedure DrawXPTabEdges(ATabTheme: HTheme; iPartId, iStateId: Integer; Canvas: TCanvas; var R: TRect; ATabPosition: TElTabPosition);
+
+implementation
+
+end.

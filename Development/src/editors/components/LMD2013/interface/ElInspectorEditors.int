@@ -1,0 +1,204 @@
+unit ElInspectorEditors;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElInspectorEditors unit
+-----------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  Graphics,
+  Controls,
+  TypInfo,
+  Classes,
+  SysUtils,
+  Forms,
+  Dialogs,
+  LMDTypes,
+  LMDUtils,
+  ElTree,
+  ElEdits,
+  ElInspector,
+  ElSpin,
+  ElTreeInplaceEditors,
+  ElTreeStdEditors,
+  ElTreeColorCombo,
+  ElTreeDTPickEdit,
+  ElTreeComboBox,
+  ElTreeCurrEdit,
+  ElTreeMaskEdit,
+  ElTreeMemoComboEdit,
+  ElTreeMemoEdit,
+  ElTreeModalEdit,
+  ElTreeSpinEdit,
+  ElTreeBtnEdit,
+  ElClrCmb,
+  ElCapPropDlg,
+  ElPictPropDlg,
+  LMDUnicodeStrings,
+  LMDObjectList;
+
+type
+  TElInspectorProxy = class(TCustomElInspector)
+  end;
+
+  TElInspectorInplaceManager = class(TElTreeInplaceManager)
+  public
+    function GetSuitableEditor(AEditorClass: TClass): TElTreeInplaceEditor;
+  end;
+
+  TElHelperEditor = class(TObject)
+  private
+    FOwner: TElTreeInplaceEditor;
+    FRebuild: boolean;
+    Editor: TCustomElEdit;
+    OldEditorProc: TWndMethod;
+    procedure EditorWndProc(var Message : TMessage);
+  protected
+    procedure DoAfterOperation;
+    procedure DoBeforeOpeation;
+    procedure AssignValue;
+  public
+    constructor Create(AOwner: TElTreeInplaceEditor; const AEditor: TCustomElEdit);
+    destructor Destroy; override;
+  end;
+
+  // Inplace Editors for inspector
+  TElInspectorInplaceColorCombo = class(TElTreeInplaceColorCombo)
+  private
+    FElHelper: TElHelperEditor;
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    procedure TriggerChange(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  end;
+
+  TElInspectorInplaceComboBox = class(TElTreeInplaceComboBox)
+  private
+    FElHelper: TElHelperEditor;
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    procedure TriggerChange(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid : boolean); override;
+  end;
+
+  TElInspectorInplaceSpinEdit = class(TElTreeInplaceSpinEdit)
+  private
+    FElHelper: TElHelperEditor;
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid : boolean); override;
+  end;
+
+  TElInspectorInplaceFloatSpinEdit = class(TElTreeInplaceFloatSpinEdit)
+  private
+    FElHelper: TElHelperEditor;
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid : boolean); override;
+  end;
+
+  TElInspectorInplaceEdit = class(TElTreeInplaceEdit)
+  private
+    FElHelper: TElHelperEditor;
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  end;
+
+  TElInspectorInplaceButtonEdit = class(TElTreeInplaceButtonEdit)
+  private
+    FElHelper: TElHelperEditor;
+  protected
+    procedure BtnClick(Sender: TObject); virtual;
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid : boolean); override;
+  end;
+
+  TElInspectorInplaceStringsEdit = class(TElTreeInplaceButtonEdit)
+  protected
+    procedure BtnClick(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TElInspectorInplaceFontEdit = class(TElTreeInplaceButtonEdit)
+  protected
+    procedure BtnClick(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TElInspectorInplacePictureEdit = class(TElTreeInplaceButtonEdit)
+  protected
+    procedure BtnClick(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+var
+  ElRegisteredEditors: TElInspectorClassesList;
+
+implementation
+
+end.

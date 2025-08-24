@@ -1,0 +1,781 @@
+unit ElInspector;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElInspector unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Variants,
+  Windows,
+  Classes,
+  SysUtils,
+  Graphics,
+  Controls,
+  Messages,
+  Dialogs,
+  Forms,
+  StdCtrls,
+  ExtCtrls,
+  TypInfo,
+  LMDTypes,
+  LMDElConst,
+  ElEdits,
+  ElComponent,
+  ElPanel,
+  ElHTMLPanel,
+  ElTree,
+  ElTreeInplaceEditors,
+  LMDObjectList,
+  ElHeader,
+  ElStack,
+  ElSplit,
+  ElVCLUtils,
+  LMDGraph,
+  LMDUnicodeStrings;
+
+type
+  // Data link actions
+  TElInspectorAction = (iRebuildInspector);
+
+  // Forwards
+  TElEnumerator = class;
+  TElCategories = class;
+  TCustomElInspector = class;
+  TElInspectorItem = class;
+  TElInspectorData = class;
+  TElInspectorClassesList = class;
+  TElInspectorDataSource = class;
+
+  // Class reference
+  TElClassInplaceEditor = class of TElTreeInplaceEditor;
+  TElClassInspectorData = class of TElInspectorData;
+
+  // Events
+  TNeedTextForHelpPanel = procedure (Sender: TObject; var TextFor: TLMDString) of object;
+  TFilterItemEvent = procedure (Sender: TObject; AItem: TElInspectorData; var Accept: Boolean) of object;
+  TNeedDisplayName = procedure (Sender: TObject; AItem: TElInspectorData; var ADisplayName: TLMDString) of object;
+  TNeedCategory = procedure (Sender: TObject; AItem: TElInspectorData; var AIndex: Integer) of object;
+  TGetValuesList = procedure (AItem: TElInspectorItem; ASList: TLMDStrings) of object;
+  TValidateResult = procedure (Sender: TObject; AItem: TElInspectorData; var Accepted: Boolean) of object;
+
+  // Workarounds
+  TElComponentAccess = class(TComponent)
+  end;
+
+  TElTreeViewAccess = class(TElTreeView);
+
+  // Exceptions
+  EElInpectorError = class (Exception)
+  end;
+
+  // Classes
+  // Use this base as ancestor for you own property types.
+  TElInspectorData = class(TPersistent)
+  protected
+    FDisplayName: TLMDString;
+    FInspectorItem: TElInspectorItem;
+    function GetAsBoolean: Boolean; virtual;
+    function GetAsDateTime: TDateTime; virtual;
+    function GetAsFloat: Double; virtual;
+    function GetAsInt64: Int64; virtual;
+    function GetAsInteger: Integer; virtual;
+    function GetAsMethod: TMethod; virtual;
+    function GetAsObject: TObject; virtual;
+    function GetAsString: TLMDString; virtual; abstract;
+    function GetAsVariant: Variant; virtual;
+    function GetDisplayName: TLMDString; virtual;
+    function GetIsComplex: Boolean; virtual;
+    function GetIsDefault: Boolean; virtual;
+    function GetIsEnumerable: Boolean; virtual;
+    function GetIsReadOnly: Boolean; virtual;
+    function GetIsReference: Boolean; virtual;
+    function GetMaxValue: Integer; virtual;
+    function GetMinValue: Integer; virtual;
+    function GetName: TLMDString; virtual; abstract;
+    procedure SetAsBoolean(Value: Boolean); virtual;
+    procedure SetAsDateTime(Value: TDateTime); virtual;
+    procedure SetAsFloat(Value: Double); virtual;
+    procedure SetAsInt64(Value: Int64); virtual;
+    procedure SetAsInteger(Value: Integer); virtual;
+    procedure SetAsMethod(Value: TMethod); virtual;
+    procedure SetAsObject(Value: TObject); virtual;
+    procedure SetAsString(Value: TLMDString); virtual; abstract;
+    procedure SetAsVariant(Value: Variant); virtual;
+    procedure SetDisplayName(Value: TLMDString); virtual;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; virtual; abstract;
+    property AsBoolean: Boolean read GetAsBoolean write SetAsBoolean;
+    property AsDateTime: TDateTime read GetAsDateTime write SetAsDateTime;
+    property AsFloat: Double read GetAsFloat write SetAsFloat;
+    property AsInt64: Int64 read GetAsInt64 write SetAsInt64;
+    property AsInteger: Integer read GetAsInteger write SetAsInteger;
+    property AsMethod: TMethod read GetAsMethod write SetAsMethod;
+    property AsObject: TObject read GetAsObject write SetAsObject;
+    property AsString: TLMDString read GetAsString write SetAsString;
+    property AsVariant: Variant read GetAsVariant write SetAsVariant;
+    property DisplayName: TLMDString read GetDisplayName write SetDisplayName;
+    property InspectorItem: TElInspectorItem read FInspectorItem write FInspectorItem;
+    property IsComplex: Boolean read GetIsComplex;
+    property IsDefault: Boolean read GetIsDefault;
+    property IsReference: Boolean read GetIsReference;
+    property IsEnumerable: Boolean read GetIsEnumerable;
+    property IsReadOnly: Boolean read GetIsReadOnly;
+    property MaxValue: Integer read GetMaxValue;
+    property MinValue: Integer read GetMinValue;
+    property Name: TLMDString read GetName;
+    property Value: TLMDString read GetAsString write SetAsString;
+  end;
+
+  TElInspectorDataLink = class(TObject)
+  private
+    FInspector: TCustomElInspector;
+    FInspectorDataSource: TElInspectorDataSource;
+    procedure SetInspectorDataSource(Value: TElInspectorDataSource);
+  public
+    constructor Create(AInspector: TCustomElInspector);
+    destructor Destroy; override;
+    property InspectorDataSource: TElInspectorDataSource read FInspectorDataSource write SetInspectorDataSource;
+    property Inspector: TCustomElInspector read FInspector;
+    procedure NotifyInspector(Action: TElInspectorAction);
+  end;
+
+  TElInspectorDataSource = class(TElComponent)
+  protected
+    FInspectors : TLMDObjectList;
+    FNeedCategory: TNeedCategory;
+    function GetCategories: TElCategories; virtual; abstract;
+    function GetRegClass: TElInspectorClassesList; virtual; abstract;
+    procedure SetCategories(const Value: TElCategories); virtual; abstract;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function CreateEnumerator(Item: TElInspectorData): TElEnumerator; virtual; abstract;
+    procedure NotifyInspectors(Action: TElInspectorAction);
+    procedure ClearItemIndex; virtual; abstract;
+    procedure DestroyEnumerator(AEnum: TElEnumerator); virtual; abstract;
+    property Categories: TElCategories read GetCategories write SetCategories;
+    property RegisterList: TElInspectorClassesList read GetRegClass;
+    procedure RegisterDataLink(Value: TElInspectorDataLink);virtual;
+    procedure UnregisterDataLink(Value: TElInspectorDataLink);virtual;
+  end;
+
+  // Store data about editors and
+  TElInspectorRegister = class (TPersistent)
+  protected
+    FEditorClass: TElClassInplaceEditor;
+    FInspectorData: TElClassInspectorData;
+  public
+    constructor Create(const AClass: TElClassInplaceEditor; const AInspData: TElClassInspectorData);
+    property EditorClass: TElClassInplaceEditor read FEditorClass write FEditorClass;
+    property InspectorData: TElClassInspectorData read FInspectorData Write FInspectorData;
+  end;
+
+  TElInspectorClassesList = class(TLMDObjectList)
+  protected
+    function GetData(Index: Integer): TElClassInspectorData;
+    function GetEditor(Index: integer): TElClassInplaceEditor;
+    procedure SetData(Index: Integer; const Value: TElClassInspectorData);
+    procedure SetEditor(Index: integer; const Value: TElClassInplaceEditor);
+  public
+    function GetNeededData(const AItem: TElInspectorItem): TElInspectorRegister;
+    function GetNeededEditor(const AItem: TElInspectorItem): TElInspectorRegister; virtual; abstract;
+    procedure RegisterData(Value: TElInspectorRegister);
+    property Data[Index: Integer]: TElClassInspectorData read GetData write SetData;
+    property Editors[Index: integer]: TElClassInplaceEditor read GetEditor write SetEditor;
+  end;
+
+  // Classes
+  TElCategory = class (TCollectionItem)
+  protected
+    FCategoryItem: TElInspectorItem;
+    FName: TLMDString;
+    FTag: Integer;
+  public
+    property CategoryItem: TElInspectorItem read FCategoryItem write FCategoryItem default nil;
+  published
+    property Name: TLMDString read FName write FName;
+    property Tag: Integer read FTag write FTag;
+  end;
+
+  TElCategories = class(TCollection)
+  protected
+    function GetItems(index: integer): TElCategory;
+    procedure SetItems(index: integer; newValue: TElCategory);
+    procedure Update(Item: TCollectionItem); override;
+  public
+    function Add: TElCategory;
+    property Items[index: integer]: TElCategory read GetItems write SetItems; default;
+  end;
+
+  TElEnumerator = class(TPersistent)
+  protected
+    FOwner: TElInspectorDataSource;
+  public
+    function GetFirstItem: TElInspectorData; virtual; abstract;
+    function GetNextItem: TElInspectorData; virtual; abstract;
+    property Owner: TElInspectorDataSource read FOwner Write FOwner;
+  end;
+
+  // Visual styles for TElInspector
+  TElInspectorItemStyle = class(TPersistent)
+  protected
+    FColor: TColor;
+    FBkColor: TColor;
+    FFontStyles: TFontStyles;
+  published
+    property BkColor: TColor read FBkColor Write FBkColor;
+    property Color: TColor read FColor write FColor default clBlack;
+    property FontStyles: TFontStyles read FFontStyles write FFontStyles default [];
+  end;
+
+  (**
+  Style for inspector
+  *)
+  TElTreeOptions = class(TPersistent)
+  private
+    FItemIndent: Integer;
+    FBarStyle: Boolean;
+    FDrawFocusRect: Boolean;
+    FBkColor: TColor;
+    FHorzDivLinesColor: TColor;
+    FVertDivLinesColor: TColor;
+    FFocusedSelectColor: TColor;
+    FHideSelectColor: TColor;
+    FFocusedSelectTextColor: TColor;
+    FHideSelectTextColor: TColor;
+  published
+    property BarStyle: Boolean read FBarStyle Write FBarStyle;
+    property DrawFocusRect: Boolean read FDrawFocusRect Write FDrawFocusRect;
+    property HorzDivLinesColor: TColor read FHorzDivLinesColor Write FHorzDivLinesColor;
+    property VertDivLinesColor: TColor read FVertDivLinesColor Write FVertDivLinesColor;
+    property BkColor: TColor read FBkColor Write FBkColor;
+    property HideSelectColor: TColor read FHideSelectColor write FHideSelectColor default clBtnFace;
+    property FocusedSelectColor: TColor read FFocusedSelectColor write FFocusedSelectColor default clHighlight;
+    property HideSelectTextColor: TColor read FHideSelectTextColor write FHideSelectTextColor default LMDElHideSelectTextColor;
+    property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write FFocusedSelectTextColor default clHighlightText;
+    property ItemIndent: Integer read FItemIndent Write FItemIndent;
+  end;
+
+  TElInspectorStyle = class(TElComponent)
+  private
+    FElTreeOptions: TElTreeOptions;
+    FBackground: TColor;
+    FCategory: TElInspectorItemStyle;
+    FDefaultPropertyValue: TElInspectorItemStyle;
+    FEditBackground: TColor;
+    FEditValue: TElInspectorItemStyle;
+    FOwner: TCustomElInspector;
+    FPropertyName: TElInspectorItemStyle;
+    FPropertyValue: TElInspectorItemStyle;
+    FReadOnlyProperty: TElInspectorItemStyle;
+    FReferenceProperty: TElInspectorItemStyle;
+    FSubProperty: TElInspectorItemStyle;
+    FGutter: TElInspectorItemStyle;
+    FLines: TElInspectorItemStyle;
+    procedure SetGutter(const Value: TElInspectorItemStyle);
+    procedure SetLines(const Value: TElInspectorItemStyle);
+    procedure SetBackground(const Value: TColor);
+    procedure SetCategory(const Value: TElInspectorItemStyle);
+    procedure SetDefaultPropertyValue(const Value: TElInspectorItemStyle);
+    procedure SetEditBackground(const Value: TColor);
+    procedure SetEditValue(const Value: TElInspectorItemStyle);
+    procedure SetPropertyName(const Value: TElInspectorItemStyle);
+    procedure SetPropertyValue(const Value: TElInspectorItemStyle);
+    procedure SetReadOnlyProperty(const Value: TElInspectorItemStyle);
+    procedure SetReferenceProperty(const Value: TElInspectorItemStyle);
+    procedure SetSubProperty(const Value: TElInspectorItemStyle);
+  protected
+    // Draw functions
+    procedure DrawHorzLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect; const Width: Integer); virtual; abstract;
+    procedure DrawVertLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect); virtual; abstract;
+    procedure DrawGutter(ACanvas: TCanvas; Item: TElTreeItem; var R: TRect); virtual;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  published
+    property Background: TColor read FBackground write SetBackground;
+    property Category: TElInspectorItemStyle read FCategory write SetCategory;
+    property DefaultPropertyValue: TElInspectorItemStyle read FDefaultPropertyValue write SetDefaultPropertyValue;
+    property EditBackground: TColor read FEditBackground write SetEditBackground;
+    property EditValue: TElInspectorItemStyle read FEditValue write SetEditValue;
+    property PropertyName: TElInspectorItemStyle read FPropertyName write SetPropertyName;
+    property PropertyValue: TElInspectorItemStyle read FPropertyValue write SetPropertyValue;
+    property ReadOnlyProperty: TElInspectorItemStyle read FReadOnlyProperty write SetReadOnlyProperty;
+    property ReferenceProperty: TElInspectorItemStyle read FReferenceProperty write SetReferenceProperty;
+    property SubProperty: TElInspectorItemStyle read FSubProperty write SetSubProperty;
+    property Gutter: TElInspectorItemStyle read FGutter Write SetGutter;
+    property Lines: TElInspectorItemStyle read FLines Write SetLines;
+    property TreeOptions: TElTreeOptions read FElTreeOptions Write FElTreeOptions;
+  end;
+
+  TElInspectorStyleSidewinder = class(TElInspectorStyle)
+  protected
+    FGutterMarker: TBitmap;
+    // Draw functions
+    procedure DrawHorzLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect; const Width: integer); override;
+    procedure DrawVertLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect); override;
+    procedure DrawGutter(ACanvas: TCanvas; Item: TElTreeItem; var R: TRect); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  end;
+
+  TElInspectorStyleNET = class(TElInspectorStyle)
+  protected
+    // Draw functions
+    procedure DrawHorzLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect; const Width: integer); override;
+    procedure DrawVertLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect); override;
+    procedure DrawGutter(ACanvas: TCanvas; Item: TElTreeItem; var R: TRect); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TElInspectorStyleBorland = class (TElInspectorStyle)
+  protected
+    // Draw functions
+    procedure DrawHorzLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect; const Width: integer); override;
+    procedure DrawVertLine(ACanvas: TCanvas; Item: TElTreeItem; R: TRect); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  // Childs of ElTree classes
+  TElInspectorItem = class (TElTreeItem)
+  protected
+    FInspectorData: TElInspectorData;
+    FIsCategory: Boolean;
+  public
+    destructor Destroy; override;
+    property InspectorData: TElInspectorData read FInspectorData write FInspectorData;
+    property IsCategory: Boolean read FIsCategory write FIsCategory default false;
+  end;
+
+  TElInspectorTree = class(TElTreeView)
+  private
+    FResizeCol: Boolean;
+  protected
+    FLeftMargin: Integer;
+    FRightMargin: Integer;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure DrawHorzLine(ACanvas: TCanvas; Item: TElTreeItem; var R: TRect); override;
+    procedure DrawVertLine(ACanvas: TCanvas; Item: TElTreeItem; var R: TRect); override;
+    procedure DrawGutter(ACanvas: TCanvas; Item: TElTreeItem; var R: TRect); override;
+  public
+    constructor Create(Owner : TComponent); override;
+  end;
+
+  TCustomElInspector = class(TCustomElTree)
+  protected
+    FCategorized: Boolean;
+    FElInspectorDataLink: TElInspectorDataLink;
+    FElInspectorTree: TElInspectorTree;
+    FFiltered: Boolean;
+    FHelpPanel: TElHTMLPanel;
+    FRebuildedItem: TElInspectorItem;
+    FSplitter: TElSplitter;
+    FInspectorStyle: TElInspectorStyle;
+    FOldOnHeaderSectionResize: TElHeaderSectionEvent;
+    FOnFilterItem: TFilterItemEvent;
+    FOnNeedCategory: TNeedCategory;
+    FOnNeedDisplayName: TNeedDisplayName;
+    FOnNeedTextForHelpPanel: TNeedTextForHelpPanel;
+    FOnGetValuesList: TGetValuesList;
+    FOnValidateResult: TValidateResult;
+    FShowHeader: Boolean;
+    FShowHelpPanel: Boolean;
+    procedure ValidateEditorInput(Sender: TObject; var Accepted: boolean; var DefaultConversion: boolean);
+    procedure AlignPieces; override;
+    procedure ApplyStyleToItem(AItem: TElInspectorItem);
+    function CreateHelpPanel: TElHTMLPanel; virtual;
+    function CreateSplit: TElSplitter; virtual;
+    function CreateInplaceManager: TElTreeInplaceManager; override;
+    function CreateItems: TElTreeItems; override;
+    function CreateView: TElTreeView; override;
+    procedure DoEndEditItem(Item: TElTreeItem; Section: TElHeaderSection; Canceled: boolean); override;
+    function DoFilterItem(AItem: TElInspectorData): Boolean; virtual;
+    procedure DoItemCollapse(Item: TElTreeItem); override;
+    procedure DoItemExpand(Item: TElTreeItem); override;
+    function DoNeedCategory(AItem: TElInspectorData): Integer; virtual;
+    procedure DoNeedDisplayName(AItem: TElInspectorData); virtual;
+    procedure DoRebuildInspector(AStartItem: TElInspectorItem); virtual;
+    function GetCategory(AParent: TElInspectorItem; AItem: TElInspectorData): TElInspectorItem;
+    function GetRebuildedItem: TElInspectorItem;
+    procedure MouseDownTransfer(Sender : TObject; Button : TMouseButton; Shift: TShiftState; X : Integer; Y : Integer); override;
+    procedure SetCategorized(const Value: Boolean);
+    procedure SetDataSource(const Value: TElInspectorDataSource);
+    function GetDataSource: TElInspectorDataSource;
+    procedure SetFiltered(const Value: Boolean);
+    procedure SetInspectorStyle(const Value: TElInspectorStyle);
+    procedure SetShowHelpPanel(const Value: Boolean);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure TriggerInplaceEditorNeeded(Item: TElTreeItem; SectionIndex: Integer; SupposedFieldType : TElFieldType; var Editor: TElTreeInplaceEditor); override;
+    procedure TriggerItemSelectedChangeEvent(Item: TElTreeItem); override;
+    procedure TriggerNeedTextForHelpPanel(Sender: TObject); virtual;
+    procedure TriggerGetValuesList(AItem: TElInspectorItem; ASList: TLMDStrings); virtual;
+    procedure OnHeaderSectionResize(Header: TCustomElHeader; Section:TElHeaderSection);
+    procedure OnSplitPositionChanged(Sender: TObject);
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Resize; override;
+    procedure Rebuild(const AStartItem: TElInspectorItem); virtual;
+    procedure TriggerValidateResult(const AEditor: TElTreeInplaceEditor; const AItem: TElInspectorData; var Accepted: Boolean); virtual;
+  published
+    property Categorized: Boolean read FCategorized write SetCategorized default False;
+    property DataSource: TElInspectorDataSource read GetDataSource write SetDataSource;
+    property Filtered: Boolean read FFiltered write SetFiltered default false;
+    property InspectorStyle: TElInspectorStyle read FInspectorStyle write SetInspectorStyle;
+    property RebuildedItem: TElInspectorItem read GetRebuildedItem write FRebuildedItem;
+    property OnGetValuesList: TGetValuesList read FOnGetValuesList Write FOnGetValuesList;
+    property OnFilterItem: TFilterItemEvent read FOnFilterItem write FOnFilterItem;
+    property OnNeedCategory: TNeedCategory read FOnNeedCategory write FOnNeedCategory;
+    property OnNeedDisplayName: TNeedDisplayName read FOnNeedDisplayName write FOnNeedDisplayName;
+    property OnNeedTextForHelpPanel: TNeedTextForHelpPanel read FOnNeedTextForHelpPanel write FOnNeedTextForHelpPanel;
+    property OnValidateResult: TValidateResult read FOnValidateResult write FOnValidateResult;
+    property ShowHelpPanel: Boolean read FShowHelpPanel write SetShowHelpPanel;
+  end;
+
+  TElInspector = class(TCustomElInspector)
+  published
+    property ActiveBorderType;
+    property DragCursor;
+
+    property Align;
+    property AlwaysKeepFocus;
+    property AlwaysKeepSelection;
+    property AutoCollapse;
+    property AutoExpand;
+    property AutoLineHeight;
+    property AutoLookup;
+    property AutoResizeColumns;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+
+    property DefaultSectionWidth;
+
+    property AdjustMultilineHeight;
+    property Background;
+    property BackgroundType;
+
+    property BorderStyle;
+    property BorderSides;
+    property ChangeDelay;
+    property ChangeStateImage;
+    property CheckBoxGlyph;
+    property CheckBoxSize;
+    property Ctl3D;
+// here is fine
+    property Color;
+    property Cursor;
+    property CustomCheckboxes;
+    property CustomPlusMinus;
+    property DeselectChildrenOnCollapse;
+    property DblClickMode;
+    property DoInplaceEdit;
+    property DragAllowed;
+
+    property DragExpandDelay;
+    property DraggableSections;
+    property DrawFocusRect;
+    property DragImageMode;
+    property DragRectAcceptColor;
+    property DragRectDenyColor;
+    property DragScrollInterval;
+    property DragTrgDrawMode;
+    property DragType;
+
+    property Enabled;
+    property ExpandOnDragOver;
+    property ExplorerEditMode;
+    property FilteredVisibility;
+    property Flat;
+    property FlatFocusedScrollbars;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property ForcedScrollBars;
+    property Font stored IsFontStored;
+    property FullRowSelect;
+
+    property GradientStartColor;
+    property GradientEndColor;
+    property GradientSteps;
+
+    property HeaderActiveFilterColor;
+    property HeaderColor;
+    property HeaderHeight;
+    property HeaderHotTrack;
+    property HeaderInvertSortArrows;
+    property HeaderSections;
+    property HeaderFilterColor;
+    property HeaderFlat;
+    property HeaderFont;
+    property HeaderUseTreeFont;
+    property HeaderImages;
+    property AlphaForHeaderImages;
+
+    property HeaderWrapCaptions;
+
+    property HideFocusRect;
+    property HideHintOnTimer;
+    property HideHintOnMove;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HideSelection;
+    property HighlightAlphaLevel;
+    property HorizontalLines;
+    property HideHorzScrollBar;
+    property HideVertScrollBar;
+    property Hint;
+    property HintType;
+    property HorzDivLinesColor;
+    property HorzScrollBarStyles;
+    property IgnoreEnabled;
+    property HeaderImageForm;
+    property ImageForm;
+    property Images;
+    property Images2;
+    property AlphaForImages;
+    property AlphaForImages2;
+    property InactiveBorderType;
+    property IncrementalSearch;
+    property IncrementalSearchScope;
+    property IncrementalSearchTimeout;
+    property InplaceEditorDelay;
+    property ItemIndent;
+    property KeepSelectionWithinLevel;
+    property LeafPicture;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property LineHeight;
+    property LinesColor;
+    property LinesStyle;
+    property LineHintColor;
+    property LineHintMode default shmLong;
+    property LineHintTimeout;
+    property LineHintType;
+    property LockHeaderHeight;
+    property MainTextType;
+    property MainTreeColumn;
+    property MinusPicture;
+    property MoveColumnOnDrag;
+    property MoveFocusOnCollapse;
+    property MouseFrameSelect;
+    property MouseFrameVisible;
+    property MultiSelect;
+    property MultiSelectLevel;
+    property OwnerDrawByColumn default true;
+    property OwnerDrawMask;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PathSeparator;
+    property PlusMinusTransparent;
+    property PlusPicture;
+    property PopupMenu;
+    property QuickEditMode;
+
+    property RadioButtonGlyph;
+    property RightAlignedText;
+    property RightAlignedView;
+    property RightClickSelect;
+    property RowHotTrack;
+    property RowSelect;
+    property ScrollbarOpposite;
+    property HorzScrollTracking;
+    property VertScrollTracking;
+    property SelectColumn;
+    property ShowButtons;
+    property ShowColumns;
+    property ShowCheckBoxes;
+    property ShowEmptyImages;
+    property ShowEmptyImages2;
+    property ShowHint;
+    property ShowImages;
+    property ShowLeafButton;
+    property ShowLines;
+    property ShowRoot;
+    property ShowRootButtons;
+    property SelectionMode;
+    property SortDir;
+    property SortMode;
+    property SortSection;
+    property SortType;
+
+    property Storage;
+    property StoragePath;
+
+    property SortUseCase;
+    property StickyHeaderSections;
+    property StripedOddColor;
+    property StripedEvenColor;
+    property StripedItems;
+    property Items;
+
+    property TabOrder;
+    property TabStop;
+    property HotTrack;
+    property TrackColor;
+    property UnderlineTracked;
+    property UseCustomScrollBars;
+
+    property VertScrollBarStyles;
+    property VirtualityLevel;
+    property Visible;
+    property UseSystemHintColors;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property OnScroll;
+    property OnHeaderColumnClick;
+    property OnHeaderColumnDraw;
+    property OnHeaderColumnResize;
+    property OnHeaderColumnMove;
+    property OnHeaderLookup;
+    property OnHeaderLookupDone;
+    property OnHeaderResize;
+    property OnHeaderSectionExpand;
+    property OnHeaderSectionCollapse;
+    property OnHeaderSectionFilterCall;
+    property OnHeaderSectionAutoSize;
+    property OnHeaderSectionMeasure;
+    property OnHorzScrollDrawPart;
+    property OnHorzScrollHintNeeded;
+
+    property OnAfterSelectionChange;
+    property OnApplyVisFilter;
+    property OnChanging;
+    property OnDragTargetChange;
+    property OnItemChange;
+    property OnItemPreDraw;
+    property OnItemDraw;
+    property OnResize;
+
+    property OnTryEdit;
+    property OnInplaceEditorNeeded;
+
+    property OnEndEditItem;
+
+    property OnItemChecked;
+    property OnItemExpand;
+    property OnItemCollapse;
+    property OnItemExpanding;
+    property OnItemCollapsing;
+    property OnItemDeletion;
+    property OnItemFocused;
+    property OnShowLineHint;
+    property OnCompareItems;
+    property OnItemPicDraw;
+    property OnItemPicDraw2;
+    property OnItemPostDraw;
+    property OnHotTrack;
+    property OnMeasureItemPart;
+    property OnSortBegin;
+    property OnSortEnd;
+    property OnItemSave;
+    property OnItemLoad;
+    property OnItemSelectedChange;
+    property OnCellStyleSave;
+    property OnCellStyleLoad;
+    property OnVertScrollDrawPart;
+    property OnVertScrollHintNeeded;
+
+    property OnHTMLImageNeeded;
+    property OnLinkClick;
+    property LinkCursor;
+    property LinkColor;
+    property LinkStyle;
+
+    property OnVirtualPropsNeeded;
+    property OnVirtualTextNeeded;
+    property OnVirtualHintNeeded;
+    property OnVirtualValueNeeded;
+    property OnVirtualStyleNeeded;
+
+    property OnHeaderMouseDown;
+    property OnClick;
+    property OnEnter;
+    property OnExit;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnStartDrag;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+
+    property OnMouseWheel;
+    property OnMouseWheelDown;
+    property OnMouseWheelUp;
+
+    property OnStartDock;
+    property OnEndDock;
+
+    property OnContextPopup;
+
+    property OnOleTargetDrag;
+    property OnOleTargetDrop;
+    property OnOleDragStart;
+    property OnOleDragFinish;
+
+{$IFDEF HOTTRACK_CURSOR}
+    property TrackingCursor;
+{$ENDIF}
+  end;
+
+  THackElTreeItemStaticDataEx = class (TElTreeItemStaticDataEx)
+  end;
+
+  implementation
+
+end.

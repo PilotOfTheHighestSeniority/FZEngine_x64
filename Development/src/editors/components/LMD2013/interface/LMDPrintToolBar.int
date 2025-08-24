@@ -1,0 +1,144 @@
+unit LMDPrintToolBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrintToolBar unit (RM)
+-------------------------
+A predefined toolbar for use with Preview Panel (for printing tasks).
+
+Changes
+-------
+Release 1.05 (February 2008)
+[+] BorderWith property added
+
+Release 1.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, ComCtrls, Messages, SysUtils, Classes, Graphics, Controls,
+  StdCtrls, Buttons, ExtCtrls, Dialogs, Forms,
+  LMDCustomBevelPanel, LMDPrintPreviewPanel, LMDSHSpinEdit, intfLMDBase, LMDTypes;
+
+type
+  TLMDPrintToolBarItem=(// Printing / Setup
+                        tbPrint, tbPrintSetup, tbPageSettings, tbSave,
+                        // Dimensions
+                        tbZoom100, tbZoomTextWidth, tbWholePage, tbTwoPages,
+                        tbMultiPages, tbZoomOut, tbZoomIn,
+                        // Navigation
+                        tbPageFirst, tbPagePrev, tbPageNext, tbPageLast,
+                        // rest
+                        tbPageSpin, tbScaleCombo, tbClose);
+
+  TLMDPrintToolBarItems = set of TLMDPrintToolBarItem;
+
+const
+  def_LMDPrintToolBarItems=[tbPrint, tbPrintSetup, tbPageSettings, tbSave,
+                            tbZoom100, tbWholePage,
+                            tbTwoPages, tbMultiPages, tbZoomIn, tbZoomOut,
+                            tbPageFirst, tbPagePrev, tbPageNext, tbPageLast,
+                            tbPageSpin, tbScaleCombo,
+                            tbClose
+                            ];
+
+type
+  TLMDPrintToolBar = class(TPanel, ILMDComponent )
+  private
+    FAbout    : TLMDAboutVar;
+    FItems: TLMDPrintToolBarItems;
+    FChangeLink: TLMDPrintChangeLink;
+    FPreviewPanel: TLMDPrintPreviewPanel;
+    FFlat: Boolean;
+    FBtnList: TList;
+    FPageSpin: TLMDShSpinEdit;
+    FScaleCombo: TComboBox;
+
+    FComboCmdStart: Integer;
+    FComboCmdEnd: Integer;
+    FComboCmd: array of TLMDPrintToolBarItem;
+
+    FSaveDlg: TSaveDialog;
+
+    FImgList: TImageList;
+    FToolBar: TToolBar;
+
+    procedure SetPreviewPanel(AValue: TLMDPrintPreviewPanel);
+    procedure SetItems(AValue: TLMDPrintToolBarItems);
+    procedure SetFlat(AValue: Boolean);
+    procedure GetUpdateBar(Sender: TObject);
+    function  GetButton(AIndex: TLMDPrintToolBarItem): TToolButton;
+
+    procedure BuildScaleComboStrings;
+    procedure DoClick(Sender: TObject);
+    procedure DoScaleComboExit(Sender: TObject);
+    procedure DoScaleComboKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+
+    function ModeToComboIdx(AMode: LMDPrintPreviewPanel.TLMDPrintPreviewMode): Integer;
+  protected
+    procedure CreateHandle; override;
+    procedure GetChange(Sender: TObject);
+    procedure InitToolBar;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override ;
+    property  Buttons: TList read FBtnList;
+  public
+    constructor Create(AOwner: TComponent);override;
+    destructor  Destroy; override;
+    function getLMDPackage:TLMDPackageID;
+    procedure   UpdateBar;
+    property    ButtonKind[AIndex: TLMDPrintToolBarItem]: TToolButton read GetButton;
+  published
+    property About:TLMDAboutVar read FAbout write FAbout stored false;
+
+    // custom properties
+    property DisplayItems: TLMDPrintToolBarItems read FItems write SetItems
+                                                 default def_LMDPrintToolBarItems;
+    property Flat: Boolean read FFlat write SetFlat default True;
+    property PreviewPanel: TLMDPrintPreviewPanel read FPreviewPanel write SetPreviewPanel;
+
+    //
+    // standard properties
+    property Align;
+    property BorderWidth;
+    property Color;
+    property ParentColor;
+    property ShowHint;
+    property ParentShowHint;
+    property Visible;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,98 @@
+unit pLMDElXSectEdit;
+{$I lmdcmps.inc}
+{
+  ##############################################################################
+  # Author:             LMD Innovative ()
+  # Created:
+  # Description:
+  # State:              release
+  # Comments:
+  #---------------------------------- CHANGES ----------------------------------
+  # Author:
+  # Date:
+  # Description:
+  # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  # Author:
+  # Date:
+  # Description:
+  ##############################################################################
+}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms,
+  Dialogs, ElHeader, ElXHeader, StdCtrls, ExtCtrls, Menus, ElPanel,
+  ElGroupBox, ElCheckItemGrp, ElBtnEdit, ElCombos, ElEdits, ElCheckCtl,
+  ElXPThemedControl, ElBtnCtl, ElPopBtn, ElCGControl;
+
+type
+  TXSectEdit = class(TForm)
+    Label6 : TLabel;
+    GroupBox1: TGroupBox;
+    Label1: TLabel;
+    Label5: TLabel;
+    Label11: TLabel;
+    Label8: TLabel;
+    GroupBox2: TGroupBox;
+    Label2: TLabel;
+    Label3: TLabel;
+    Label7: TLabel;
+    Label9: TLabel;
+    Label10: TLabel;
+    GroupBox3: TGroupBox;
+    Panel1: TPanel;
+    Label4: TLabel;
+    Bevel1: TBevel;
+    ElPopupButton1: TElPopupButton;
+    ElPopupButton2: TElPopupButton;
+    VisCB: TElCheckBox;
+    ExpandableCB: TElCheckBox;
+    ExpandedCB: TElCheckBox;
+    FilterCB: TElCheckBox;
+    LookupCB: TElCheckBox;
+    ClickCB: TElCheckBox;
+    ClickSelCB: TElCheckBox;
+    ResizeCB: TElCheckBox;
+    PswCB: TElCheckBox;
+    EditCB: TElCheckBox;
+    AutosizeCB: TElCheckBox;
+    ShowSortMarkCB: TElCheckBox;
+    ImIndexEdit: TElEdit;
+    TextEB: TElEdit;
+    FieldEdit: TElEdit;
+    HintEdit: TElEdit;
+    WidthEB: TElEdit;
+    MinWidthEB: TElEdit;
+    MaxWidthEB: TElEdit;
+    StyleCombo: TElComboBox;
+    ColTypeCB: TElComboBox;
+    PopupCombo: TElComboBox;
+    ParentCombo: TElComboBox;
+    ImAlignRG: TElRadioGroup;
+    SortRG: TElRadioGroup;
+    AlignRG: TElRadioGroup;
+    LayoutRG: TElRadioGroup;
+    FontBtn: TElGraphicButton;
+    FontDialog1: TFontDialog;
+    procedure ExpandableCBClick(Sender : TObject);
+    procedure FilterCBClick(Sender : TObject);
+    procedure LookupCBClick(Sender : TObject);
+    procedure FontBtnClick(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+    Item : TElXHeaderSection;
+    Items : TElXHeaderSections;
+    Form : TCustomForm;
+    procedure SetData;
+    procedure GetData;
+  end;
+
+var
+  XSectEdit : TXSectEdit;
+
+implementation
+
+end.

@@ -1,0 +1,664 @@
+unit LMDDckStyleElems;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDckStyleElems unit (YB)
+--------------------------
+Visual Styles elements for LMD-DockingPack.
+
+Changes
+-------
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Variants, Graphics, SysUtils, GraphUtil, StrUtils,
+  Math, Controls, intfLMDBase, LMDUnicode, LMDTypes, LMDXML, LMDDckClass,
+  LMDDckCst, LMDDckStyles;
+
+type
+  TLMDPanelBtnKind  = (pbMenu, pbPin, pbMaximize, pbClose);
+  TLMDPanelBtnKinds = set of TLMDPanelBtnKind;
+
+  TLMDSiteBackElem = class(TLMDStyleElem)
+  private
+    FDragContent:     Boolean;
+    FAnimateDragRect: Boolean;
+    FAnimateHotSpots: Boolean;
+  public
+    function  GetBack(AIsFloating, AIdDoc: Boolean): TLMDElemState;
+    procedure GetAreas(const R: TRect; AIsFloating, AIdDoc: Boolean;
+                       out AContent: TRect);
+  published
+    property Normal: TLMDElemState index 0 read GetState;
+    property NormalContent: TLMDMargins index 0 read GetMargins;
+    property Floating: TLMDElemState index 1 read GetState;
+    property FloatingContent: TLMDMargins index 1 read GetMargins;
+    property Doc: TLMDElemState index 2 read GetState;
+    property DocContent: TLMDMargins index 2 read GetMargins;
+    property DragContent: Boolean read FDragContent write FDragContent;
+    property AnimateDragRect: Boolean read FAnimateDragRect write FAnimateDragRect;
+    property AnimateHotSpots: Boolean read FAnimateHotSpots write FAnimateHotSpots;
+  end;
+
+  TLMDPinAreaBase = class(TLMDStyleElem)
+  private
+    FSide:            TAlign;
+    FSpacerSize:      Integer;
+    FHotTextColor:    TColor;
+    FNormalTextColor: TColor;
+    FShowTabImage:    Boolean;
+  protected
+    property SpacerWidth: Integer read FSpacerSize write FSpacerSize;
+    property SpacerHeight: Integer read FSpacerSize write FSpacerSize;
+  public
+    function GetSize(AFont: TFont): Integer;
+    function GetSpacerSize: Integer;
+    function GetTab(AIsHot: Boolean): TLMDElemState;
+    function GetTextColor(AIsHot: Boolean): TColor;
+  published
+    property Background: TLMDElemState index 0 read GetState;
+    property Content: TLMDMargins index 0 read GetMargins;
+    property NormalTab: TLMDElemState index 1 read GetState;
+    property NormalTextColor: TColor read FNormalTextColor write FNormalTextColor;
+    property HotTab: TLMDElemState index 2 read GetState;
+    property HotTextColor: TColor read FHotTextColor write FHotTextColor;
+    property TabContent: TLMDMargins index 1 read GetMargins;
+    property ShowTabImage: Boolean read FShowTabImage write FShowTabImage;
+    property Spacer: TLMDElemState index 3 read GetState;
+  end;
+
+  TLMDLeftPinAreaElem = class(TLMDPinAreaBase)
+  published
+    property SpacerHeight;
+  end;
+
+  TLMDTopPinAreaElem = class(TLMDPinAreaBase)
+  published
+    property SpacerWidth;
+  end;
+
+  TLMDRightPinAreaElem = class(TLMDPinAreaBase)
+  published
+    property SpacerHeight;
+  end;
+
+  TLMDBottomPinAreaElem = class(TLMDPinAreaBase)
+  published
+    property SpacerWidth;
+  end;
+
+  TLMDPinPanelBase = class(TLMDStyleElem)
+  private
+    FSplitterSize: Integer;
+    FSide:         TAlign;
+  protected
+    property SplitterWidth: Integer read FSplitterSize write FSplitterSize;
+    property SplitterHeight: Integer read FSplitterSize write FSplitterSize;
+  public
+    procedure GetAreas(const R: TRect; out ASplitter, AContent: TRect);
+  published
+    property Background: TLMDElemState index 0 read GetState;
+    property Splitter: TLMDElemState index 1 read GetState;
+    property Content: TLMDMargins index 0 read GetMargins;
+  end;
+
+  TLMDLeftPinPanelElem = class(TLMDPinPanelBase)
+  published
+    property SplitterWidth;
+  end;
+
+  TLMDTopPinPanelElem = class(TLMDPinPanelBase)
+  published
+    property SplitterHeight;
+  end;
+
+  TLMDRightPinPanelElem = class(TLMDPinPanelBase)
+  published
+    property SplitterWidth;
+  end;
+
+  TLMDBottomPinPanelElem = class(TLMDPinPanelBase)
+  published
+    property SplitterHeight;
+  end;
+
+  TLMDSeqZoneBase = class(TLMDStyleElem)
+  private
+    FSplitterSize: Integer;
+  protected
+    property SplitterWidth: Integer read FSplitterSize write FSplitterSize;
+    property SplitterHeight: Integer read FSplitterSize write FSplitterSize;
+  public
+    function GetSplitterSize: Integer;
+  published
+    property Background: TLMDElemState index 0 read GetState;
+    property Content: TLMDMargins index 0 read GetMargins;
+    property Splitter: TLMDElemState index 1 read GetState;
+  end;
+
+  TLMDHorzZoneElem = class(TLMDSeqZoneBase)
+  published
+    property SplitterWidth;
+  end;
+
+  TLMDVertZoneElem = class(TLMDSeqZoneBase)
+  published
+    property SplitterHeight;
+  end;
+
+  TLMDZoneTabState  = (ztsNormal, ztsSelected, ztsHot);
+  TLMDTabedAreaPart = record
+    IsActive: Boolean;
+    Part:     (tapBack, tapTabArea, tapTab, tapSpacer);
+    TabState: TLMDZoneTabState;
+  end;
+
+  TLMDTabedAreaColor = record
+    IsActive: Boolean;
+    TabState: TLMDZoneTabState;
+  end;
+
+  TLMDTabedAreaBase = class(TLMDStyleElem)
+  private
+    FSpacerWidth:  Integer;
+    FShowTabImage: Boolean;
+  protected
+    function GetPart(const P: TLMDTabedAreaPart): TLMDElemState; virtual; abstract;
+    function GetColor(const C: TLMDTabedAreaColor): TColor; virtual; abstract;
+    function TabsAtTop: Boolean; virtual; abstract;
+  public
+    function  GetBack(AIsActive: Boolean): TLMDElemState;
+    function  GetTabArea(AIsActive: Boolean): TLMDElemState;
+    function  GetTab(AIsActive: Boolean; AState: TLMDZoneTabState): TLMDElemState;
+    function  GetTextColor(AIsActive: Boolean; AState: TLMDZoneTabState): TColor;
+    function  GetSpacer(AIsActive: Boolean): TLMDElemState;
+    procedure GetAreas(const R: TRect; AFont: TFont; out AContent,
+                       ATabArea: TRect);
+  published
+    property Content: TLMDMargins index 0 read GetMargins;
+    property ContentClip: TLMDMargins index 1 read GetMargins;
+    property TabAreaContent: TLMDMargins index 2 read GetMargins;
+    property TabContent: TLMDMargins index 3 read GetMargins;
+    property ShowTabImage: Boolean read FShowTabImage write FShowTabImage;
+    property SelectedMargins: TLMDMargins index 4 read GetMargins;
+    property SpacerWidth: Integer read FSpacerWidth write FSpacerWidth;
+  end;
+
+  TLMDTabBtnKind  = (tbClose, tbLeft, tbRight, tbMenu);
+  TLMDTabBtnKinds = set of TLMDTabBtnKind;
+
+  TLMDTabBtnAreas       = array[TLMDTabBtnKind] of TRect;
+  TLMDTabedAreaBtnState = set of (tbsAreaActive, tbsTabSelected,
+                                  tbsTabHot, tbsHot, tbsHotDown);
+
+  TLMDTabedAreaBtnBase = class(TLMDStyleElem)
+  private
+    FWidth:     Integer;
+    FHeight:    Integer;
+    FShowClose: Boolean;
+
+    function DoGetArea(const AParent: TRect; AWidth, AHeight: Integer;
+                       AMargins: TLMDMargins): TRect; overload;
+    function DoGetArea(const AParent: TRect; AMargins: TLMDMargins): TRect; overload;
+  public
+    function  ShowButtons: TLMDTabBtnKinds; virtual; abstract;
+    procedure GetCloseArea(const AParent: TRect; out AButton:
+                           TRect); virtual; abstract;
+    procedure GetGroupAreas(const AParent: TRect; AKinds: TLMDTabBtnKinds;
+                            out AButtons: TLMDTabBtnAreas;
+                            out AGroup: TRect); virtual; abstract;
+    function  GetStates(AKind: TLMDTabBtnKind; AState:
+                        TLMDTabedAreaBtnState): TLMDElemState; virtual; abstract;
+  published
+    property Width: Integer read FWidth write FWidth;
+    property Height: Integer read FHeight write FHeight;
+    property ShowClose: Boolean read FShowClose write FShowClose;
+  end;
+
+  TLMDTabZoneElem = class(TLMDTabedAreaBase)
+  private
+    FHotTextColor:      TColor;
+    FNormalTextColor:   TColor;
+    FSelectedTextColor: TColor;
+  protected
+    function GetPart(const P: TLMDTabedAreaPart): TLMDElemState; override;
+    function GetColor(const C: TLMDTabedAreaColor): TColor; override;
+    function TabsAtTop: Boolean; override;
+  published
+    property Background: TLMDElemState index 0 read GetState;
+    property TabArea: TLMDElemState index 1 read GetState;
+    property NormalTab: TLMDElemState index 2 read GetState;
+    property NormalTextColor: TColor read FNormalTextColor write FNormalTextColor;
+    property HotTab: TLMDElemState index 3 read GetState;
+    property HotTextColor: TColor read FHotTextColor write FHotTextColor;
+    property SelectedTab: TLMDElemState index 4 read GetState;
+    property SelectedTextColor: TColor read FSelectedTextColor write FSelectedTextColor;
+    property Spacer: TLMDElemState index 5 read GetState;
+  end;
+
+  TLMDTabZoneButtonElem = class(TLMDTabedAreaBtnBase)
+  public
+    function  ShowButtons: TLMDTabBtnKinds; override;
+    procedure GetCloseArea(const AParent: TRect; out AButton: TRect); override;
+    procedure GetGroupAreas(const AParent: TRect; AKinds: TLMDTabBtnKinds;
+                            out AButtons: TLMDTabBtnAreas; out AGroup: TRect); override;
+    function  GetStates(AKind: TLMDTabBtnKind; AState:
+                        TLMDTabedAreaBtnState): TLMDElemState; override;
+  published
+    property NormalClose: TLMDElemState index 0 read GetState;
+    property SelectedClose: TLMDElemState index 1 read GetState;
+    property TabHotClose: TLMDElemState index 2 read GetState;
+    property HotClose: TLMDElemState index 3 read GetState;
+    property DownClose: TLMDElemState index 4 read GetState;
+    property CloseMargins: TLMDMargins index 0 read GetMargins;
+  end;
+
+  TLMDDocsZoneElem = class(TLMDTabedAreaBase)
+  private
+    FHotTextColor:              TColor;
+    FActiveSelectedTextColor:   TColor;
+    FNormalTextColor:           TColor;
+    FInactiveSelectedTextColor: TColor;
+  protected
+    function GetPart(const P: TLMDTabedAreaPart): TLMDElemState; override;
+    function GetColor(const C: TLMDTabedAreaColor): TColor; override;
+    function TabsAtTop: Boolean; override;
+  published
+    property InactiveBack: TLMDElemState index 0 read GetState;
+    property ActiveBack: TLMDElemState index 1 read GetState;
+    property InactiveTabArea: TLMDElemState index 2 read GetState;
+    property ActiveTabArea: TLMDElemState index 3 read GetState;
+    property NormalTab: TLMDElemState index 4 read GetState;
+    property NormalTextColor: TColor read FNormalTextColor write FNormalTextColor;
+    property HotTab: TLMDElemState index 5 read GetState;
+    property HotTextColor: TColor read FHotTextColor write FHotTextColor;
+    property InactiveSelectedTab: TLMDElemState index 6 read GetState;
+    property InactiveSelectedTextColor: TColor read FInactiveSelectedTextColor write FInactiveSelectedTextColor;
+    property ActiveSelectedTab: TLMDElemState index 7 read GetState;
+    property ActiveSelectedTextColor: TColor read FActiveSelectedTextColor write FActiveSelectedTextColor;
+    property Spacer: TLMDElemState index 8 read GetState;
+  end;
+
+  TLMDDocsZoneButtonElem = class(TLMDTabedAreaBtnBase)
+  public
+    function  ShowButtons: TLMDTabBtnKinds; override;
+    procedure GetCloseArea(const AParent: TRect; out AButton: TRect); override;
+    procedure GetGroupAreas(const AParent: TRect; AKinds: TLMDTabBtnKinds;
+                            out AButtons: TLMDTabBtnAreas; out AGroup: TRect); override;
+    function  GetStates(AKind: TLMDTabBtnKind; AState:
+                        TLMDTabedAreaBtnState): TLMDElemState; override;
+  published
+    property InactiveClose: TLMDElemState index 0 read GetState;
+    property InactiveSelectedClose: TLMDElemState index 1 read GetState;
+    property ActiveClose: TLMDElemState index 2 read GetState;
+    property ActiveSelectedClose: TLMDElemState index 3 read GetState;
+    property TabHotClose: TLMDElemState index 4 read GetState;
+    property HotClose: TLMDElemState index 5 read GetState;
+    property DownClose: TLMDElemState index 6 read GetState;
+    property CloseMargins: TLMDMargins index 0 read GetMargins;
+    property InactiveLeft: TLMDElemState index 7 read GetState;
+    property ActiveLeft: TLMDElemState index 8 read GetState;
+    property HotLeft: TLMDElemState index 9 read GetState;
+    property DownLeft: TLMDElemState index 10 read GetState;
+    property InactiveRight: TLMDElemState index 11 read GetState;
+    property ActiveRight: TLMDElemState index 12 read GetState;
+    property HotRight: TLMDElemState index 13 read GetState;
+    property DownRight: TLMDElemState index 14 read GetState;
+    property InactiveMenu: TLMDElemState index 15 read GetState;
+    property ActiveMenu: TLMDElemState index 16 read GetState;
+    property HotMenu: TLMDElemState index 17 read GetState;
+    property DownMenu: TLMDElemState index 18 read GetState;
+    property GroupContent: TLMDMargins index 1 read GetMargins;
+  end;
+
+  TLMDPanelZoneElem = class(TLMDStyleElem)
+  published
+    property Background: TLMDElemState index 0 read GetState;
+    property Content: TLMDMargins index 0 read GetMargins;
+  end;
+
+  TLMDEmptyZoneElem = class(TLMDStyleElem)
+  published
+    property Background: TLMDElemState index 0 read GetState;
+  end;
+
+  TLMDVertAlign     = (vaTop, vaCenter, vaBottom);
+  TLMDFrameBtnState = set of (fbsActive, fbsPinned, fbsMaximized);
+
+  TLMDButtonsData = record
+    Kinds:   TLMDPanelBtnKinds;
+    Group:   TRect;
+    Buttons: array[TLMDPanelBtnKind] of TRect;
+    Spacers: array[TLMDPanelBtnKind] of TRect;
+    Hot:     TLMDPanelBtnKind;
+    HotDown: Boolean;
+  end;
+
+  TLMDFrameBtnBase = class(TLMDStyleElem)
+  private
+    FWidth:          Integer;
+    FHeight:         Integer;
+    FSpacerWidth:    Integer;
+    FGroupVertAlign: TLMDVertAlign;
+  public
+    procedure GetAreas(const AParent: TRect; AKinds: TLMDPanelBtnKinds;
+                       var AData: TLMDButtonsData);
+    function  GetStates(AKind: TLMDPanelBtnKind; const AData: TLMDButtonsData;
+                        AState: TLMDFrameBtnState): TLMDElemState;
+    procedure Draw(ACanvas: TCanvas; const AData: TLMDButtonsData;
+                   AState: TLMDFrameBtnState);
+  published
+    property GroupBack: TLMDElemState index 0 read GetState;
+    property GroupVertAlign: TLMDVertAlign read FGroupVertAlign write FGroupVertAlign;
+    property GroupContent: TLMDMargins index 0 read GetMargins;
+    property InactiveMenu: TLMDElemState index 1 read GetState;
+    property ActiveMenu: TLMDElemState index 2 read GetState;
+    property HotMenu: TLMDElemState index 3 read GetState;
+    property DownMenu: TLMDElemState index 4 read GetState;
+    property InactivePin: TLMDElemState index 5 read GetState;
+    property ActivePin: TLMDElemState index 6 read GetState;
+    property HotPin: TLMDElemState index 7 read GetState;
+    property DownPin: TLMDElemState index 8 read GetState;
+    property InactiveUnpin: TLMDElemState index 9 read GetState;
+    property ActiveUnpin: TLMDElemState index 10 read GetState;
+    property HotUnpin: TLMDElemState index 11 read GetState;
+    property DownUnpin: TLMDElemState index 12 read GetState;
+    property InactiveMaximize: TLMDElemState index 13 read GetState;
+    property ActiveMaximize: TLMDElemState index 14 read GetState;
+    property HotMaximize: TLMDElemState index 15 read GetState;
+    property DownMaximize: TLMDElemState index 16 read GetState;
+    property InactiveRestore: TLMDElemState index 17 read GetState;
+    property ActiveRestore: TLMDElemState index 18 read GetState;
+    property HotRestore: TLMDElemState index 19 read GetState;
+    property DownRestore: TLMDElemState index 20 read GetState;
+    property InactiveClose: TLMDElemState index 21 read GetState;
+    property ActiveClose: TLMDElemState index 22 read GetState;
+    property HotClose: TLMDElemState index 23 read GetState;
+    property DownClose: TLMDElemState index 24 read GetState;
+    property Width: Integer read FWidth write FWidth;
+    property Height: Integer read FHeight write FHeight;
+    property Margins: TLMDMargins index 1 read GetMargins;
+    property Spacer: TLMDElemState index 25 read GetState;
+    property SpacerWidth: Integer read FSpacerWidth write FSpacerWidth;
+  end;
+
+  TLMDPanelButtonElem = class(TLMDFrameBtnBase);
+
+  TLMDPanelElem = class(TLMDStyleElem)
+  private
+    FInactiveTextColor: TColor;
+    FActiveTextColor:   TColor;
+    FShowHeaderImage:   Boolean;
+    FDefaultColor:      TColor;
+  public
+    procedure GetAreas(const R: TRect; AShowCaption: Boolean;
+                       AFont: TFont; out ACaption, AContent: TRect);
+    function  GetCaption(AIsActive: Boolean): TLMDElemState;
+    function  GetTextColor(AIsActive: Boolean): TColor;
+    function  GetFiller(AIsActive: Boolean): TLMDElemState;
+  published
+    property InactiveCaption: TLMDElemState index 0 read GetState;
+    property InactiveTextColor: TColor read FInactiveTextColor write FInactiveTextColor;
+    property InactiveFiller: TLMDElemState index 1 read GetState;
+    property ActiveCaption: TLMDElemState index 2 read GetState;
+    property ActiveTextColor: TColor read FActiveTextColor write FActiveTextColor;
+    property ActiveFiller: TLMDElemState index 3 read GetState;
+    property CaptionContent: TLMDMargins index 0 read GetMargins;
+    property FillerMargins: TLMDMargins index 1 read GetMargins;
+    property ShowHeaderImage: Boolean read FShowHeaderImage write FShowHeaderImage;
+    property DefaultColor: TColor read FDefaultColor write FDefaultColor;
+  end;
+
+  TLMDFloatBorderKind = (fbNormal, fbTool, fbCustom);
+  TLMDFloatFrameBase  = class(TLMDStyleElem)
+  private
+    FInactiveTextColor: TColor;
+    FActiveTextColor:   TColor;
+    FShowHeaderImage:   Boolean;
+    FBorderKind:        TLMDFloatBorderKind;
+  public
+    function  HasCaption: Boolean; virtual;
+    procedure GetAreas(const R: TRect; AFont: TFont; out
+                       ACaption, AFrameContent: TRect);
+    function  GetFrame(AIsActive: Boolean): TLMDElemState;
+    function  GetCaption(AIsActive: Boolean): TLMDElemState;
+    function  GetTextColor(AIsActive: Boolean): TColor;
+    function  GetFiller(AIsActive: Boolean): TLMDElemState;
+  protected
+    property CaptionMargins: TLMDMargins index 0 read GetMargins;
+    property InactiveCaption: TLMDElemState index 0 read GetState;
+    property InactiveTextColor: TColor read FInactiveTextColor write FInactiveTextColor;
+    property InactiveFiller: TLMDElemState index 1 read GetState;
+    property ActiveCaption: TLMDElemState index 2 read GetState;
+    property ActiveTextColor: TColor read FActiveTextColor write FActiveTextColor;
+    property ActiveFiller: TLMDElemState index 3 read GetState;
+    property CaptionContent: TLMDMargins index 1 read GetMargins;
+    property FillerMargins: TLMDMargins index 2 read GetMargins;
+    property ShowHeaderImage: Boolean read FShowHeaderImage write FShowHeaderImage;
+  published
+    property InactiveFrame: TLMDElemState index 4 read GetState;
+    property ActiveFrame: TLMDElemState index 5 read GetState;
+    property FrameContent: TLMDMargins index 3 read GetMargins;
+    property BorderKind: TLMDFloatBorderKind read FBorderKind write FBorderKind;
+    property WindowRegion: TLMDElemState index 6 read GetState;
+  end;
+
+  TLMDCaptionFrameBase = class(TLMDFloatFrameBase)
+  public
+    function  HasCaption: Boolean; override;
+  published
+    property CaptionMargins;
+    property InactiveCaption;
+    property InactiveTextColor;
+    property InactiveFiller;
+    property ActiveCaption;
+    property ActiveTextColor;
+    property ActiveFiller;
+    property CaptionContent;
+    property FillerMargins;
+    property ShowHeaderImage;
+  end;
+
+  TLMDPanelFormElem        = class(TLMDFloatFrameBase);
+
+  TLMDGroupFormButtonElem  = class(TLMDFrameBtnBase);
+  TLMDGroupFormElem        = class(TLMDCaptionFrameBase);
+
+  TLMDDocFormButtonElem    = class(TLMDFrameBtnBase);
+  TLMDDocFormElem          = class(TLMDCaptionFrameBase);
+
+  TLMDHotSpotKind   = (hsLeft, hsTop, hsRight, hsBottom, hsCenter);
+  TLMDHotSpotKinds  = set of TLMDHotSpotKind;
+  TLMDActiveArea    = (hsaSiteLeft, hsaSiteTop, hsaSiteRight, hsaSiteBottom,
+                       hsaZoneLeft, hsaZoneTop, hsaZoneRight, hsaZoneBottom,
+                       hsaDocsLeft, hsaDocsTop, hsaDocsRight, hsaDocsBottom,
+                       hsaTabs, hsaSplitters, hsaTabAreas);
+  TLMDActiveAreas   = set of TLMDActiveArea;
+  TLMDHotSpotLayout = array[hsaSiteLeft..hsaTabs] of TRect;
+
+  TLMDHotspotBase = class(TLMDStyleElem)
+  private
+    FWidth:  Integer;
+    FHeight: Integer;
+  public
+    procedure GetAreas(out ALayout: TLMDHotSpotLayout); virtual; abstract;
+    function  GetActiveArea(AEnabled: Boolean; AArea: TLMDActiveArea;
+                            out AState: TLMDElemState): Boolean; virtual; abstract;
+  published
+    property Width: Integer read FWidth write FWidth;
+    property Height: Integer read FHeight write FHeight;
+    property Background: TLMDElemState index 0 read GetState;
+  end;
+
+  TLMDSideHotspotBase = class(TLMDHotspotBase)
+  private
+    FSide:    TAlign;
+    procedure InitSide;
+  public
+    procedure GetAreas(out ALayout: TLMDHotSpotLayout); override;
+    function  GetActiveArea(AEnabled: Boolean; AArea: TLMDActiveArea;
+                            out AState: TLMDElemState): Boolean; override;
+  published
+    property Enabled: TLMDElemState index 1 read GetState;
+    property Disabled: TLMDElemState index 2 read GetState;
+  end;
+
+  TLMDLeftHotspotElem   = class(TLMDSideHotspotBase);
+  TLMDTopHotspotElem    = class(TLMDSideHotspotBase);
+  TLMDRightHotspotElem  = class(TLMDSideHotspotBase);
+  TLMDBottomHotspotElem = class(TLMDSideHotspotBase);
+
+  TLMDCrossHotspotBase = class(TLMDHotspotBase)
+  public
+    procedure GetAreas(out ALayout: TLMDHotSpotLayout); override;
+    function  GetActiveArea(AEnabled: Boolean; AArea: TLMDActiveArea;
+                            out AState: TLMDElemState): Boolean; override;
+  published
+    property EnabledLeft: TLMDElemState index 1 read GetState;
+    property DisabledLeft: TLMDElemState index 2 read GetState;
+    property LeftMargins: TLMDMargins index 0 read GetMargins;
+    property EnabledTop: TLMDElemState index 3 read GetState;
+    property DisabledTop: TLMDElemState index 4 read GetState;
+    property TopMargins: TLMDMargins index 1 read GetMargins;
+    property EnabledRight: TLMDElemState index 5 read GetState;
+    property DisabledRight: TLMDElemState index 6 read GetState;
+    property RightMargins: TLMDMargins index 2 read GetMargins;
+    property EnabledBottom: TLMDElemState index 7 read GetState;
+    property DisabledBottom: TLMDElemState index 8 read GetState;
+    property BottomMargins: TLMDMargins index 3 read GetMargins;
+    property EnabledLeftDoc: TLMDElemState index 9 read GetState;
+    property DisabledLeftDoc: TLMDElemState index 10 read GetState;
+    property LeftDocMargins: TLMDMargins index 4 read GetMargins;
+    property EnabledTopDoc: TLMDElemState index 11 read GetState;
+    property DisabledTopDoc: TLMDElemState index 12 read GetState;
+    property TopDocMargins: TLMDMargins index 5 read GetMargins;
+    property EnabledRightDoc: TLMDElemState index 13 read GetState;
+    property DisabledRightDoc: TLMDElemState index 14 read GetState;
+    property RightDocMargins: TLMDMargins index 6 read GetMargins;
+    property EnabledBottomDoc: TLMDElemState index 15 read GetState;
+    property DisabledBottomDoc: TLMDElemState index 16 read GetState;
+    property BottomDocMargins: TLMDMargins index 7 read GetMargins;
+    property EnabledTabs: TLMDElemState index 17 read GetState;
+    property DisabledTabs: TLMDElemState index 18 read GetState;
+    property TabsMargins: TLMDMargins index 8 read GetMargins;
+  end;
+
+  TLMDSmallCrossElem = class(TLMDCrossHotspotBase);
+  TLMDBigCrossElem   = class(TLMDCrossHotspotBase);
+
+  TLMDFloatFormKind = (ffPanel, ffGroup, ffDoc);
+
+  TLMDDockElems = class(TLMDElemSet)
+  private
+    FSiteBack:         TLMDSiteBackElem;
+    FPanel:            TLMDPanelElem;
+    FPanelButton:      TLMDPanelButtonElem;
+    FBottomPinArea:    TLMDBottomPinAreaElem;
+    FTopPinArea:       TLMDTopPinAreaElem;
+    FLeftPinArea:      TLMDLeftPinAreaElem;
+    FRightPinArea:     TLMDRightPinAreaElem;
+    FBottomPinPanel:   TLMDBottomPinPanelElem;
+    FTopPinPanel:      TLMDTopPinPanelElem;
+    FLeftPinPanel:     TLMDLeftPinPanelElem;
+    FRightPinPanel:    TLMDRightPinPanelElem;
+    FVertZone:         TLMDVertZoneElem;
+    FHorzZone:         TLMDHorzZoneElem;
+    FTabZone:          TLMDTabZoneElem;
+    FTabZoneButton:    TLMDTabZoneButtonElem;
+    FDocsZone:         TLMDDocsZoneElem;
+    FDocsZoneButton:   TLMDDocsZoneButtonElem;
+    FPanelZone:        TLMDPanelZoneElem;
+    FEmptyZone:        TLMDEmptyZoneElem;
+    FDocForm:          TLMDDocFormElem;
+    FPanelForm:        TLMDPanelFormElem;
+    FGroupForm:        TLMDGroupFormElem;
+    FGroupFormButton:  TLMDGroupFormButtonElem;
+    FDocFormButton:    TLMDDocFormButtonElem;
+    FBottomHotspot:    TLMDBottomHotspotElem;
+    FSmallCross:       TLMDSmallCrossElem;
+    FBigCross:         TLMDBigCrossElem;
+    FTopHotspot:       TLMDTopHotspotElem;
+    FLeftHotspot:      TLMDLeftHotspotElem;
+    FRightHotspot:     TLMDRightHotspotElem;
+  public
+    function GetPinArea(ASide: TAlign): TLMDPinAreaBase;
+    function GetPinPanel(ASide: TAlign): TLMDPinPanelBase;
+    function GetSeqZone(AIsVert: Boolean): TLMDSeqZoneBase;
+    function GetTabedArea(AIsDocHost: Boolean): TLMDTabedAreaBase;
+    function GetTabedAreaButton(AIsDocHost: Boolean): TLMDTabedAreaBtnBase;
+    function GetHotSpot(AKind: TLMDHotSpotKind; ANeedBigCross:
+                        Boolean): TLMDHotspotBase;
+    function GetForm(AKind: TLMDFloatFormKind): TLMDFloatFrameBase;
+    function GetFormButton(AKind: TLMDFloatFormKind): TLMDFrameBtnBase;
+  published
+    property SiteBack: TLMDSiteBackElem read FSiteBack write FSiteBack;
+    property LeftPinArea: TLMDLeftPinAreaElem read FLeftPinArea write FLeftPinArea;
+    property TopPinArea: TLMDTopPinAreaElem read FTopPinArea write FTopPinArea;
+    property RightPinArea: TLMDRightPinAreaElem read FRightPinArea write FRightPinArea;
+    property BottomPinArea: TLMDBottomPinAreaElem read FBottomPinArea write FBottomPinArea;
+    property LeftPinPanel: TLMDLeftPinPanelElem read FLeftPinPanel write FLeftPinPanel;
+    property TopPinPanel: TLMDTopPinPanelElem read FTopPinPanel write FTopPinPanel;
+    property RightPinPanel: TLMDRightPinPanelElem read FRightPinPanel write FRightPinPanel;
+    property BottomPinPanel: TLMDBottomPinPanelElem read FBottomPinPanel write FBottomPinPanel;
+    property HorzZone: TLMDHorzZoneElem read FHorzZone write FHorzZone;
+    property VertZone: TLMDVertZoneElem read FVertZone write FVertZone;
+    property TabZone: TLMDTabZoneElem read FTabZone write FTabZone;
+    property TabZoneButton: TLMDTabZoneButtonElem read FTabZoneButton write FTabZoneButton;
+    property DocsZone: TLMDDocsZoneElem read FDocsZone write FDocsZone;
+    property DocsZoneButton: TLMDDocsZoneButtonElem read FDocsZoneButton write FDocsZoneButton;
+    property PanelZone: TLMDPanelZoneElem read FPanelZone write FPanelZone;
+    property EmptyZone: TLMDEmptyZoneElem read FEmptyZone write FEmptyZone;
+    property Panel: TLMDPanelElem read FPanel write FPanel;
+    property PanelButton: TLMDPanelButtonElem read FPanelButton write FPanelButton;
+    property PanelForm: TLMDPanelFormElem read FPanelForm write FPanelForm;
+    property GroupForm: TLMDGroupFormElem read FGroupForm write FGroupForm;
+    property GroupFormButton: TLMDGroupFormButtonElem read FGroupFormButton write FGroupFormButton;
+    property DocForm: TLMDDocFormElem read FDocForm write FDocForm;
+    property DocFormButton: TLMDDocFormButtonElem read FDocFormButton write FDocFormButton;
+    property LeftHotspot: TLMDLeftHotspotElem read FLeftHotspot write FLeftHotspot;
+    property TopHotspot: TLMDTopHotspotElem read FTopHotspot write FTopHotspot;
+    property RightHotspot: TLMDRightHotspotElem read FRightHotspot write FRightHotspot;
+    property BottomHotspot: TLMDBottomHotspotElem read FBottomHotspot write FBottomHotspot;
+    property SmallCross: TLMDSmallCrossElem read FSmallCross write FSmallCross;
+    property BigCross: TLMDBigCrossElem read FBigCross write FBigCross;
+  end;
+
+const
+  pbNone  = TLMDPanelBtnKind(-1);
+  tbNone  = TLMDTabBtnKind(-1);
+  hsaNone = TLMDActiveArea(-1);
+
+implementation
+
+end.

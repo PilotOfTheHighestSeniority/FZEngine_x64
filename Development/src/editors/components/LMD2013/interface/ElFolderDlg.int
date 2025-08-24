@@ -1,0 +1,132 @@
+unit ElFolderDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElFolderDlg unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Forms, Controls, SysUtils, Classes, Messages, ActiveX,
+  Types, MultiMon, ShlObj, StdCtrls, Dialogs, Menus, ElPopBtn,
+  ElShellUtils, ElVCLUtils, LMDTypes, intfLMDBase, LMDUnicode, LMDSysIn;
+
+type
+
+  TBrowseForFolderOption = (bfoFileSysDirsOnly, bfoDontGoBelowDomain,
+      bfoStatusText, bfoFileSysAncestors, bfoBrowseForComputer,
+       bfBrowseForPrinter, bfoBrowseIncludeFiles, bfoShowPath, bfoNewDialogStyle, bfoAllowEdit);
+
+  TBrowseForFolderOptions = set of TBrowseForFolderOption;
+
+  TFolderDialogPosition = (fdpDefault, fdpScreenCenter, fdpDesktopCenter, fdpMainFormCenter, fdpOwnerFormCenter);
+
+  TElFolderDialog = class (TCommonDialog, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FXDefWndProc: Pointer;
+    ObjInstance : Pointer;
+    FBrowseInfoW: TBrowseInfoW;
+    FBrowseInfo: TBrowseInfoA;
+    FCustBtn: TElPopupButton;
+    FCustomButtonCaption: TLMDString;
+    FDialogTitle: TLMDString;
+    FDisplayNameAnsi: array[0..MAX_PATH] of AnsiChar;
+    FDisplayNameUni: array[0..MAX_PATH] of WideChar;
+    FFolderUni: WideString;
+    FFolderAnsi: AnsiString;
+    FFolderPIDL: PItemIDList;
+    FHandle: Integer;
+    FOnChange: TNotifyEvent;
+    FOnCustomButtonClick: TNotifyEvent;
+    FOptions: TBrowseForFolderOptions;
+    FParent: TWinControl;
+    FRootFolder: TShellFolders;
+    FShowCustomButton: Boolean;
+    JustInit : boolean;
+    OriginalSelect : boolean;
+    FVisible: Boolean;
+    function GetFolder: TLMDString;
+    function GetParent: TWinControl;
+    procedure SetFolder(const Value: TLMDString);
+    procedure SetParent(Value: TWinControl);
+    procedure SetRootFolder(Value: TShellFolders);
+    procedure SetWindowToMonitor(Handle : HWND);
+  protected
+    FCustomRootFolder: TLMDString;
+    FStatusText: TLMDString;
+    FPrompt: TLMDString;
+    FPosition: TFolderDialogPosition;
+    function  Perform(Msg: Cardinal; WParam, LParam: Longint): LongInt;
+    procedure SetStatusText(const Value: TLMDString);
+    public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure DefaultHandler(var Message); override;
+    // ToDo Alex  --> virtual in base class, must be (senseful) overriden
+  function Execute: Boolean; override;
+  function ExecuteModal: Boolean;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure SetSelectionPIDL(PIDL : PItemIDList);
+    procedure WinInitialized(Param : Integer);
+    procedure WinSelChanged(Param : Integer);
+    function getLMDPackage:TLMDPackageID;
+    property Handle: Integer read FHandle;
+    property SelectionPIDL : PItemIDList read FFolderPIDL;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Parent: TWinControl read GetParent write SetParent stored false;
+    property DialogTitle: TLMDString read FDialogTitle write FDialogTitle;
+    property CustomButtonCaption: TLMDString read FCustomButtonCaption write FCustomButtonCaption;
+    property Folder: TLMDString read GetFolder write SetFolder;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnCustomButtonClick: TNotifyEvent read FOnCustomButtonClick write FOnCustomButtonClick;
+    property Options: TBrowseForFolderOptions read FOptions write FOptions default [];
+    property RootFolder: TShellFolders read FRootFolder write SetRootFolder default sfoDesktopExpanded;
+    property ShowCustomButton: Boolean read FShowCustomButton write FShowCustomButton default false;
+    property CustomRootFolder: TLMDString read FCustomRootFolder write FCustomRootFolder;
+    property StatusText: TLMDString read FStatusText write SetStatusText;
+    property Prompt: TLMDString read FPrompt write FPrompt;
+    property Position: TFolderDialogPosition read FPosition write FPosition default fdpDefault;
+  end;
+
+implementation
+
+end.

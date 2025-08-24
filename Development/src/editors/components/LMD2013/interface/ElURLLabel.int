@@ -1,0 +1,139 @@
+unit ElURLLabel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElURLLabel unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, ElVCLUtils, Windows, Messages, Controls, Graphics, ExtCtrls,
+  Forms, Types,
+  {$ifdef LMD_UNICODE}
+  LMDUtils,
+  {$endif}
+  ElCLabel, ShellAPI, Menus;
+
+type
+  TElURLLabel = class(TCustomElLabel)
+  private
+    FShowURLInHint : Boolean;
+    FVisited : Boolean;
+    FVisitedColor : TColor;
+//    FPopupMenu : TPopupMenu;
+    FURI : string;
+    FHyperLinkColour, FOldColour : TColor; //mc
+    FHyperLinkStyle, FOldStyle : TFontStyles; //mc
+
+    {$ifdef LMD_UNICODE}
+    {$endif}
+    procedure SetHyperLinkStyle(const Value : TFontStyles); //mc
+    procedure SetHyperLinkColour(const Value : TColor); //mc
+    procedure SetVisitedColor(newValue : TColor);
+    procedure SetVisited(newValue : boolean);
+    // vcl message handlers                                             //mc
+    procedure CMMouseEnter(var Msg : TMessage); message cm_MouseEnter; //mc
+    procedure CMMouseLeave(var Msg : TMessage); message cm_MouseLeave; //mc
+    procedure CMDialogChar(var Message: TCMDialogChar); message CM_DIALOGCHAR;
+  protected
+    { Protected declarations }
+    function GetPopupMenu : TPopupMenu; override;
+    procedure OnOpen(Sender : TObject);
+    procedure OnCopy(Sender : TObject);
+
+    {$ifdef LMD_UNICODE}
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+
+  public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    procedure Click; override;
+    procedure GotoURL;
+    procedure CopyURL;
+    //destructor Destroy; override;
+  published
+    property URL : string read FURI write FURI;
+    property VisitedColor : TColor read FVisitedColor write SetVisitedColor default clBlue;
+    property Visited : boolean read FVisited write SetVisited default False;
+    property HyperLinkColor : TColor read FHyperLinkColour write SetHyperLinkColour default clBlue; //mc
+    property HyperLinkStyle : TFontStyles read FHyperLinkStyle write SetHyperLinkStyle; //mc
+    property ShowURLInHint : Boolean read FShowURLInHint write FShowURLInHint default True;
+
+    property Align;
+    property Alignment;
+
+    property Anchors;
+    property Action;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property DragKind;
+
+    property AutoSize;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property FocusControl;
+    property Font;
+    property ShowHint;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowAccelChar;
+    property Transparent;
+    property Layout;
+    property Visible;
+    property WordWrap;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDrag;
+  end;
+
+implementation
+
+end.

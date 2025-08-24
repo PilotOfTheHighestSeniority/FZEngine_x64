@@ -1,0 +1,272 @@
+unit ElIni;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElIni unit
+----------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+ Types,
+  Windows,
+  Registry,
+  Graphics,
+  SysUtils,
+  Classes,
+
+  ElCRC32,
+  ElRegUtils,
+  ElComponent,
+  ElTools,
+  ElVCLUtils, // ElMemoryManager
+
+  LMDProcs,
+  LMDTypes,
+  LMDDebugUnit,
+  LMDSysIn,
+  LMDStrings,
+  LMDFiles,
+  {$ifdef LMD_UNICODE}
+  LMDUnicode,
+  LMDUnicodeStrings,
+  {$endif}
+  LMDObjectList;
+
+type
+
+  TElValueType = (evtUnknown, evtBoolean, evtInt, evtString, evtMultiString,
+      evtBinary, evtDouble{, evtColor});
+
+  TElValueData = record
+    case ValueType : TElValueType of
+      evtUnknown : ();
+      evtBoolean : (BoolValue : boolean);
+      evtInt : (IntValue : integer);
+      evtString : (StrValue : pchar);
+      evtMultiString : (MStrValue : TStringList);
+      evtBinary : (DataValue : pointer; DataLength: integer);
+      evtDouble : (DoubleValue : double);
+      //evtColor  : (ColorValue : TColor);
+  end;
+
+  PELValueData = ^TElValueData;
+  {:
+  }
+  EElIniError = class (Exception)
+  end;
+
+  {:
+  }
+  TElIniEntry = class (TObject)
+  private
+    //FDestroyed: Boolean;
+    FChildren: TLMDObjectList;
+    FIsKey: Boolean;
+    FParent: TElIniEntry;
+    FValueData: TElValueData;
+    FValueName: string;
+    FNameHash : LongInt;
+    function GetSubCount: Integer;
+    procedure OnValueDelete(Sender : TObject; var Data : pointer);
+    procedure SetParent(Value: TElIniEntry);
+  protected
+    constructor Create;
+    function GetValue(Name : string): TElIniEntry;
+    procedure SetValueName(const Value: string);
+    property Parent: TElIniEntry read FParent write SetParent;
+  public
+    destructor Destroy; override;
+    procedure Invalidate;
+    property IsKey: Boolean read FIsKey;
+    property SubCount: Integer read GetSubCount;
+    property ValueName: string read FValueName write SetValueName;
+  end;
+
+  TElIniFile = class(TElComponent)
+  private
+    FOnBeforeLoad : TNotifyEvent;
+    FOnAfterSave  : TNotifyEvent;
+    FOnBeforeSave : TNotifyEvent;
+    FOnAfterLoad  : TNotifyEvent;
+    FBinaryMode: Boolean;
+    FComment: String;
+    FCurEntry: TElIniEntry;
+    FCurrentKey: String;
+    FDelimiter: Char;
+    FDivChar: Char;
+    FLazyWrite: Boolean;
+    FModified: Boolean;
+    FPath: TLMDString;
+    FRegistry: TRegistry;
+    FRegRoot : HKEY;
+    FUseRegistry: Boolean;
+    FRoot: TElIniEntry;
+    FSimple: Boolean;
+    FWarningMessage: String;
+    function GetRegRoot: TRegRootType;
+    procedure SetCurrentKey(const newValue: String);
+    procedure SetDelimiter(newValue: Char);
+    procedure SetLazyWrite(newValue: Boolean);
+    procedure SetPath(newValue: TLMDString);
+    procedure SetSimple(newValue: Boolean);
+    procedure SetRegRoot(newValue: TRegRootType);
+    procedure SetUseRegistry(newValue: Boolean);
+    procedure IntLoadKey(SL : TStringList; CurLine : integer);
+    procedure IntLoadBinKey(F : TStream);
+    procedure IntSaveKey(F : TStream; KeyName : string; KeyEntry : TElIniEntry);
+    procedure IntSaveBinKey(F : TStream; KeyName : string; KeyEntry : TElIniEntry);
+  protected
+    FTrimSpaces: Boolean;
+    function GetValueEntry(Key : string; ValueName : string): TElIniEntry;
+        virtual;
+    procedure ParseLine(S : string; var Name, Value : string; var HasName :
+        boolean); virtual;
+    procedure TriggerBeforeSaveEvent; virtual;
+    procedure TriggerAfterLoadEvent; virtual;
+    procedure TriggerBeforeLoadEvent; virtual;
+    procedure TriggerAfterSaveEvent; virtual;
+    public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    function Clear: Boolean;
+    function ClearKey(Key : string): Boolean; virtual;
+    function CreateValue(Key, ValueName : string): TElIniEntry;
+    function Delete(Key, ValueName : string): Boolean;
+    function EnumSubKeys(Key : string; Strings : TStrings): Boolean;
+    function EnumValues(Key : string; Strings : TStrings): Boolean;
+    function FullKey(Key : string): String;
+    function GetValueType(Key, ValueName : string): TElValueType;
+    function KeyExists(Key : string): Boolean;
+    procedure LoadFromStream(Stream : TStream{$IFDEF LMDCOMP12}; Encoding: TEncoding = nil{$ENDIF});
+    procedure SaveToStream(Stream : TStream{$IFDEF LMDCOMP12}; Encoding: TEncoding = nil{$ENDIF});
+    function Load: Boolean;
+    procedure Loaded; override;
+    function MoveEntry(Key, ValueName, NewKey : string): Boolean;
+    function OpenKey(Key : string; CanCreate : boolean): Boolean;
+    function OwnKey(Key : string): String;
+    function ParentKey(Key : string): String;
+    function ReadBinary(Key : string; ValueName : string; var Buffer; var
+        BufferLen : integer): Boolean;
+    function ReadBool(Key : string; ValueName : string; DefValue : boolean; var
+        Value : boolean): Boolean;
+    function ReadDouble(Key : string; ValueName : string; DefValue : Double; var
+        Value : Double): Boolean;
+    function ReadInteger(Key : string; ValueName : string; DefValue : integer;
+        var Value : integer): Boolean;
+    function ReadMultiString(Key : string; ValueName : string; Strings :
+        TStrings): Boolean; overload;
+    {$ifndef LMD_NATIVEUNICODE}
+    {$ifdef LMD_UNICODE}
+    function ReadMultiString(Key : string; ValueName : string; Strings :
+        TLMDStrings): Boolean; overload;
+    {$endif}
+    {$endif}
+    function ReadObject(Key : string; AnObject : TPersistent): Boolean;
+    function ReadString(Key : string; ValueName : string; DefValue : string;
+        var Value : string): Boolean;
+    {$ifdef LMD_UNICODE}
+    function ReadWideString(Key : string; ValueName : string;
+      DefValue : WideString; var Value: WideString): Boolean;
+    {$endif}
+    function ReadColor(Key : string; ValueName : string; DefValue : TColor;
+        var Value : TColor): Boolean;
+    function ReadRect(Key : string; ValueName : string; DefValue : TRect;
+        var Value : TRect): Boolean;
+    function RenameKey(Key, NewName : string): Boolean; virtual;
+    function RenameValue(Key, ValueName, NewName : string): Boolean; virtual;
+    function Save: Boolean;
+    procedure SetValueType(Key, ValueName : string; NewType : TElValueType);
+        virtual;
+    function SubKeysCount(Key : string): Integer;
+    function ValueExists(Key : string; ValueName : string): Boolean;
+    function ValuesCount(Key : string): Integer;
+    function WriteBinary(Key : string; ValueName : string; var Buffer;
+        BufferLen : integer): Boolean;
+    function WriteBool(Key : string; ValueName : string; Value : boolean):
+        Boolean;
+    function WriteDouble(Key : string; ValueName : string; Value : Double):
+        Boolean;
+    function WriteInteger(Key : string; ValueName : string; Value : integer):
+        Boolean;
+    function WriteMultiString(Key : string; ValueName : string; Strings :
+        TStrings): Boolean;  overload;
+    {$IFNDEF LMD_NATIVEUNICODE}
+    {$ifdef LMD_UNICODE}
+    function WriteMultiString(Key : string; ValueName : string; Strings :
+        TLMDStrings): Boolean;  overload;
+    {$endif}
+    {$endif}
+    function WriteObject(Key : string; AnObject : TPersistent): Boolean;
+    function WriteString(Key : string; ValueName : string; Value : string):
+        Boolean;
+    {$ifdef LMD_UNICODE}
+    function WriteWideString(Key : string; ValueName : string;
+      Value : WideString): Boolean;
+    {$endif}
+    function WriteColor(Key : string; ValueName : string; Value : TColor):
+        Boolean;
+    function WriteRect(Key : string; ValueName : string; Value : TRect):
+        Boolean;
+    function CopyValue(Key, ValueName: string; DestKey : string): Boolean;
+    property CurrentKey: String read FCurrentKey write SetCurrentKey;
+    property Modified: Boolean read FModified;
+  published
+    property BinaryMode : Boolean read FBinaryMode write FBinaryMode;
+    property Comment: String read FComment write FComment;
+    property Delimiter: Char read FDelimiter write SetDelimiter;
+    property DivChar: Char read FDivChar write FDivChar default '=';
+    property LazyWrite: Boolean read FLazyWrite write SetLazyWrite default True;
+    property Path: TLMDString read FPath write SetPath;
+    property Simple: Boolean read FSimple write SetSimple default False;
+    property RegRoot: TRegRootType read GetRegRoot write SetRegRoot;
+    property UseRegistry: Boolean read FUseRegistry write SetUseRegistry default False;
+    property WarningMessage: String read FWarningMessage write FWarningMessage;
+    property OnBeforeSave: TNotifyEvent read FOnBeforeSave write FOnBeforeSave;
+    property OnAfterLoad: TNotifyEvent read FOnAfterLoad write FOnAfterLoad;
+    property OnBeforeLoad: TNotifyEvent read FOnBeforeLoad write FOnBeforeLoad;
+    property OnAfterSave: TNotifyEvent read FOnAfterSave write FOnAfterSave;
+    property TrimSpaces: Boolean read FTrimSpaces write FTrimSpaces;
+  end;
+
+  function Data2Str(Buffer: pointer; BufLen: integer): string;
+  function Str2Data(S: string; var Buffer: pointer; var BufLen: integer): boolean;
+
+  implementation
+
+end.

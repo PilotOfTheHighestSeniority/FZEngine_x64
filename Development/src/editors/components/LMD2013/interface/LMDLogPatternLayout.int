@@ -1,0 +1,79 @@
+unit LMDLogPatternLayout;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDLogFilePatternLayout unit (AH)
+---------------------------------
+Patterned layout to write text logs with File transport
+Available macros in pattern:
+%datetime - Datetime of message
+%session - Name of session
+%level - Level of session
+%processid - Process ID
+%threadid - Thread ID
+%application - Name of Application
+%host - Name of computer which is source of message
+%user - Name of user from message
+%title - Title of message
+
+Changes
+-------
+Release 1.0 (1st quarter 2008)
+ - Standalone release
+
+###############################################################################}
+
+interface
+uses
+  LMDLogLayoutTransport, Classes, SysUtils, LMDStrings, LMDLogMessage, LMDTypes, LMDLogFileTransport;
+
+type
+  TLMDLogPatternLayout = class(TLMDLogCustomTextLayout)
+  private
+    FPattern: TLMDString;
+    FIndent: Boolean;
+  protected
+    procedure SetParameters(const AStr: TLMDMemoryStrings); override;
+    function GetParameters: WideString; override;
+    function ApplyPattern(const AMessage: TLMDLogMessage): TLMDString;
+  public
+    class function GetName: WideString; override;
+    function GetMessageAsText(const AMessage: TLMDLogMessage): TLMDString; override;
+    function GetHeaderAsText: TLMDString; override;
+    function GetFooterAsText: TLMDString; override;
+
+    property Pattern: TLMDString read FPattern write FPattern;
+    property Indent: Boolean read FIndent write FIndent;
+  end;
+
+implementation
+
+end.

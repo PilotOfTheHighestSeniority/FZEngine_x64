@@ -1,0 +1,154 @@
+unit pLMDElMenuDsgn;
+{$I lmdcmps.inc}
+{$J+}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElMenuDsgn unit
+-------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+{-$O-,D+,L+}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Dialogs,
+  Menus,
+  StdCtrls,
+  LMDTypes,
+  ElMenus,
+  LMDUtils,
+  ElXPThemedControl,
+  ElTree,
+  ImgList,
+  {$ifdef LMD_UNICODE}
+  LMDUnicodeStrings,
+  {$endif}
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  ExtCtrls, ElTreeStdEditors, ElComponent, ElTreeInplaceEditors
+  ;
+
+type
+  TElDesignMenu = class(TForm)
+    GroupBox1: TGroupBox;
+    MenuEdit: TElTree;
+    Panel2: TPanel;
+    NewSubItemBtn: TButton;
+    NewItemBtn: TButton;
+    DeleteItemBtn: TButton;
+    Load: TButton;
+    Save: TButton;
+    Bevel1: TBevel;
+    OpenMenuDlg: TOpenDialog;
+    SaveMenuDlg: TSaveDialog;
+    Bevel2: TBevel;
+    MoveUp: TButton;
+    MoveDown: TButton;
+    LevelUp: TButton;
+    LevelDown: TButton;
+    MenuInplaceEditor: TElTreeInplaceEdit;
+    Bevel3: TBevel;
+    Font: TButton;
+    FontDialog: TFontDialog;
+    procedure NewItemBtnClick(Sender: TObject);
+    procedure NewSubItemBtnClick(Sender: TObject);
+    procedure DeleteItemBtnClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure MenuEditItemFocused(Sender: TObject);
+    procedure SaveClick(Sender: TObject);
+    procedure MoveUpClick(Sender: TObject);
+    procedure MoveDownClick(Sender: TObject);
+    procedure LevelUpClick(Sender: TObject);
+    procedure LevelDownClick(Sender: TObject);
+    procedure LoadClick(Sender: TObject);
+    procedure MenuEditStartDrag(Sender: TObject;
+      var DragObject: TDragObject);
+    procedure MenuEditDragOver(Sender, Source: TObject; X, Y: Integer;
+      State: TDragState; var Accept: Boolean);
+    procedure MenuEditDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure MenuInplaceEditorAfterOperation(Sender: TObject;
+      var Accepted, DefaultConversion: Boolean);
+    procedure FontClick(Sender: TObject);
+    procedure MenuEditItemSelectedChange(Sender: TObject;
+      Item: TElTreeItem);
+  private
+    FMenu: TMenu;
+    FDragItem: TElTreeItem;
+    FElMenuItem: TElMenuItem;
+    procedure SetElMenu(const Value: TMenu);
+    procedure MenuChanged(Sender: TObject; Source: TElMenuItem; Rebuild: Boolean);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    AComp: TComponent;
+    ADesigner:
+                 IDesigner
+                 ;
+
+    destructor Destroy; override;
+    property Menu : TMenu read FMenu write SetElMenu;
+  end;
+
+type
+  TElMenuEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+  TElMenuItemsProperty = class(TClassProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+    function GetValue : string; override;
+  end;
+
+var
+
+  ElDesignMenu : TElDesignMenu = nil;
+
+implementation
+
+end.

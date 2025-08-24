@@ -1,0 +1,460 @@
+unit LMDPrinter;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrinter unit (RS)
+-----------------------------------
+Port of ElPrinter for shared printing support in LMD-2007
+
+Notes
+-----
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Printers, Graphics, Classes, SysUtils, Math, WinSpool, Dialogs,
+  Types, Contnrs, ComCtrls, Forms,
+  LMDCustomComponent, LMDTypes, LMDObject;
+
+type
+    //Exceptions for the higher-level PrintPack-related errors
+    ELMDPrintPackError = class(Exception);
+
+    TLMDPrinterBase = class;
+    TLMDPrinter = class;
+
+    //Helper class for TLMDPrinter etc.
+    TLMDDoubleRect = record
+      Left, Top, Right, Bottom: Double;
+    end;
+
+    {-------------------- TLMDPageMargins ---------------------------------------}
+    TLMDPageMargins = class(TPersistent)
+    private
+      FLeft:    Double;
+      FTop:     Double;
+      FBottom:  Double;
+      FRight:   Double;
+
+      FPrinter: TLMDPrinterBase;
+
+      function  GetAsRect: TLMDDoubleRect;
+      procedure SetAsRect(AValue: TLMDDoubleRect);
+      procedure CheckMarginsRect(AValue: TLMDDoubleRect);
+
+      procedure Reset;
+
+      function IsMarginBottomStored: Boolean;
+      function IsMarginLeftStored: Boolean;
+      function IsMarginRightStored: Boolean;
+      function IsMarginTopStored: Boolean;
+
+      procedure SetBottom(const Value: Double);
+      procedure SetLeft(const Value: Double);
+      procedure SetRight(const Value: Double);
+      procedure SetTop(const Value: Double);
+
+      procedure ReadMarginsZero(Reader: TReader);
+      procedure WriteMarginsZero(Writer: TWriter);
+    protected
+      procedure DefineProperties(Filer: TFiler); override;
+
+    public
+      constructor Create(APrinter: TLMDPrinterBase);
+      procedure   Assign(AValue: TPersistent); override;
+      property    MarginRect: TLMDDoubleRect read GetAsRect write SetAsRect;
+    published
+      property Left:   Double read FLeft  write SetLeft
+                              stored IsMarginLeftStored;
+      property Right:  Double read FRight  write SetRight
+                              stored IsMarginRightStored;
+      property Top:    Double read FTop    write SetTop
+                              stored IsMarginTopStored;
+      property Bottom: Double read FBottom write SetBottom
+                              stored IsMarginBottomStored;
+    end;
+
+    TLMDPageTemplateBlock = class(TPersistent)
+    private
+      FPrinter: TLMDPrinterBase;
+
+      FVars: TLMDStrings;
+
+      FFakeForm: TForm;
+      FSaveRichEdit: TRichEdit;
+      FRichEdit: TRichEdit;
+      FVisible: Boolean;
+
+      FTemplProxy: TStrings;
+
+      procedure Reset;
+      procedure SetTemplate(const ATemplate: TStrings);
+      function  GetTemplate: TStrings;
+
+      function PixToTwips(APix: Integer; AHoriz: Boolean): Integer;
+      procedure ExpandTemplates;
+
+      function CalkHeight(ACanvas: TCanvas;
+                          AMaxRect: TRect): Integer;
+
+      procedure DrawTo(ACanvas: TCanvas; ARect: TRect);
+      procedure SetVisible(const Value: Boolean);
+      procedure SetVars(const Value: TLMDStrings);
+
+      property Variables: TLMDStrings read FVars write SetVars;
+    public
+      constructor Create(APrinter: TLMDPrinterBase);
+      destructor Destroy; override;
+
+      procedure Assign(AValue: TPersistent); override;
+      procedure AssignLines(AValue: TStrings);
+      procedure AssignLinesTo(AValue: TStrings);
+
+      property  Printer: TLMDPrinterBase read FPrinter;
+    published
+      property Visible: Boolean read FVisible write SetVisible default True;
+      property Template: TStrings read GetTemplate write SetTemplate;
+    end;
+
+    TLMDPrintOperationRange = (orSelection, orAll);
+
+    TLMDPrintRendererBase = class
+    public
+      procedure PreparePages(APageWidth, APageHeight: Integer;
+                             ACanvas: TCanvas); virtual; abstract;
+      procedure FinalizePages; virtual; abstract;
+      function  GetPagesCount(ARange: TLMDPrintOperationRange): Integer; virtual; abstract;
+      procedure DrawPage(ARange: TLMDPrintOperationRange; ANum: Integer;
+                         APoint: TPoint; ACanvas: TCanvas); virtual; abstract;
+    end;
+
+    TLMDPrinterInfo = record
+      Orientation: TPrinterOrientation;
+      PageWidthFullUnits:   Double;
+      PageHeightFullUnits:  Double;
+
+      MinMarginsUnits:  TLMDDoubleRect;
+
+      PageWidthFullPixels:   Integer;
+      PageHeightFullPixels:  Integer;
+
+      MinMarginsPixels:  TRect;
+
+      PixPerUnitX: Double;
+      PixPerUnitY: Double;
+
+      SystemUnits: TLMDMeasureUnits;
+    end;
+
+    TLMDPrinterChangeKind = (pcUnits, pcPrintableArea, pcPrinterSettings);
+    TLMDPrinterChangeKinds = set of TLMDPrinterChangeKind;
+
+    TLMDPrinterListener = class
+    public
+      procedure Refresh(AChanges: TLMDPrinterChangeKinds); virtual; abstract;
+    end;
+
+    TLMDPrinterHelper = class
+    protected
+      procedure SetPageMargins(const AValue: TLMDDoubleRect); virtual; abstract;
+      function  GetPageMargins: TLMDDoubleRect; virtual; abstract;
+    public
+      procedure AddListener(ALst: TLMDPrinterListener); virtual; abstract;
+      procedure RemoveListener(ALst: TLMDPrinterListener); virtual; abstract;
+
+      procedure ExecPrintSetupDlg;  virtual; abstract;
+      procedure ExecPageSetupDlg;  virtual; abstract;
+      procedure ExecPrintDlg;  virtual; abstract;
+
+      function GetPrinter: TLMDPrinterBase; virtual; abstract;
+
+      property Margins: TLMDDoubleRect  read GetPageMargins write SetPageMargins;
+
+      procedure PrintPages(ARange: TLMDPrintOperationRange;
+                           AStart, ACount: Integer); virtual; abstract;
+
+      function GetPagesCount(ARange: TLMDPrintOperationRange): Integer; virtual;
+                                                                     abstract;
+
+      procedure DrawPage(ARange: TLMDPrintOperationRange; APage: Integer;
+                         ACanvas: TCanvas; ARect: TRect); virtual; abstract;
+
+      procedure SavePage(ARange: TLMDPrintOperationRange; APage: Integer;
+                         AFileName: TLMDString); virtual; abstract;
+    end;
+
+    {******************* Object TLMDPrinter ***********************************}
+    TLMDPrinterBase = class(TLMDCustomComponent)
+    protected
+      FSysPrinter:  TPrinter;
+      FPrinterInfo:  TLMDPrinterInfo;
+
+      FRealUnits: TLMDMeasureUnits;
+      FUnits:     TLMDMeasureUnits;
+
+      FTitle: TLMDString;
+      // --
+
+      FPrintableWidthUnits:  Double;
+      FPrintableHeightUnits: Double;
+
+      FPrintableWidthPixels:  Integer;
+      FPrintableHeightPixels: Integer;
+
+      FListeners:   Contnrs.TObjectList;
+      // ---
+
+      FChanges: TLMDPrinterChangeKinds;
+
+      function  IsPrinterValid: Boolean;
+
+      procedure CheckPrinterValid;
+      procedure CheckActive;
+      procedure CheckNotActive;
+      procedure CheckUnits(AUnits: TLMDMeasureUnits);
+      procedure CheckUpdating;
+      procedure CheckNotUpdating;
+      procedure RaiseNotImplemented;
+
+      function  CalkRealUnits(AUnits, ASystemUnits: TLMDMeasureUnits): TLMDMeasureUnits;
+
+      procedure SetUnits(const AValue: TLMDMeasureUnits);
+
+      procedure SetTitle(const ATitle: TLMDString);
+
+      function  GetMinMarginsPixels: TRect;
+      function  GetMinMarginsUnits: TLMDDoubleRect;
+
+      function GetOrientation: TPrinterOrientation;
+
+      function  GetPixPerUnitX: Double;
+      function  GetPixPerUnitY: Double;
+
+      function  GetPrintInfoPixels(const AIndex: Integer): Integer;
+      function  GetPrintInfoUnits(const AIndex: Integer): Double;
+
+      function GetDefaultMarginRect: TLMDDoubleRect;
+
+      procedure AddSettingsChanges(AChanges: TLMDPrinterChangeKinds);
+
+      procedure FireSettingsChanged;
+      procedure FireBeforePage;
+      procedure FireAfterPage;
+
+      //
+      procedure UpdatePrinterInfo;
+      procedure PrinterSettingsChanged(AChanges: TLMDPrinterChangeKinds);
+      procedure RecalkPrintable;
+
+      //Base class calls it when physical printer has been changed
+      procedure ResetOnPrinterChanges(AChanges: TLMDPrinterChangeKinds); virtual;
+      //Ancestor calls it when some of its parts has changed
+      procedure PrintableSettingsChanged; virtual;
+      function  GetPageMargins: TLMDDoubleRect; virtual;
+
+    protected
+      procedure Change; override;
+    public
+      constructor Create(AOwner :TComponent); override;
+      destructor  Destroy; override;
+
+      ///
+      ///  Printer info
+      ///
+      // returns current units (e.g. in AutoMode)
+
+      function  GetDefaultPrinterInfo(AUnits: TLMDMeasureUnits): TLMDPrinterInfo;
+      function  GetPrinterInfo(AUnits: TLMDMeasureUnits): TLMDPrinterInfo;
+      function  GetSysPrinter: TPrinter;
+
+      property RealUnits:   TLMDMeasureUnits read FRealUnits;
+
+      property PageWidthFullUnits:  Double index 0 read GetPrintInfoUnits;
+      property PageHeightFullUnits: Double index 1 read GetPrintInfoUnits;
+
+      property PageWidthPrintableUnits:  Double index 2 read GetPrintInfoUnits;
+      property PageHeightPrintableUnits: Double index 3 read GetPrintInfoUnits;
+
+      property MinMarginsUnits: TLMDDoubleRect read GetMinMarginsUnits;
+
+      property PageWidthFullPixels:  Integer index 0 read GetPrintInfoPixels;
+      property PageHeightFullPixels: Integer index 1 read GetPrintInfoPixels;
+
+      property PageWidthPrintablePixels:  Integer index 2 read GetPrintInfoPixels;
+      property PageHeightPrintablePixels: Integer index 3 read GetPrintInfoPixels;
+
+      property MinMarginsPixels: TRect read GetMinMarginsPixels;
+
+      property PixPerUnitX: Double read GetPixPerUnitX;
+      property PixPerUnitY: Double read GetPixPerUnitY;
+
+      property Orientation: TPrinterOrientation read GetOrientation;
+
+      ///
+      ///  Conversion
+      ///
+
+      function  UnitsToPixelsRect(ARect: TLMDDoubleRect): TRect;
+      function  PixelsToUnitsRect(ARect: TRect): TLMDDoubleRect;
+
+      function  UnitsToPixelsX(AUnits: Double): Integer;
+      function  PixelsToUnitsX(APixels: Integer): Double;
+
+      function  UnitsToPixelsY(AUnits: Double): Integer;
+      function  PixelsToUnitsY(APixels: Integer): Double;
+
+      function  UnitsToUnits(AWhatUnitsFrom, AWhatUnitsTo: TLMDMeasureUnits;
+                             AUnits: Double): Double;
+
+      function  UnitsToUnitsRect(AWhatUnitsFrom, AWhatUnitsTo: TLMDMeasureUnits;
+                                 AUnits: TLMDDoubleRect): TLMDDoubleRect;
+
+      ///
+      /// Other
+      ///
+      procedure AddListener(ALst: TLMDPrinterListener);
+      procedure RemoveListener(ALst: TLMDPrinterListener);
+
+      ///
+      ///  Low-level
+      ///
+
+      //Caller must free hDevMode and hDevNames after using those
+      procedure SetPrinter(hDevMode: HGLOBAL; hDevNames: HGLOBAL);
+
+      //Caller must free hDevMode and hDevNames after using those
+      procedure GetPrinter(var hDevMode: HGLOBAL; var hDevNames: HGLOBAL);
+    published
+      property About;
+
+      property Units:   TLMDMeasureUnits  read FUnits write SetUnits
+                                          default unMillimeters;
+
+      property Title: TLMDString read FTitle write SetTitle;
+
+      property OnChange;
+    end;
+
+    TLMDPrinter = class(TLMDPrinterBase)
+    private
+      FPageMargins: TLMDPageMargins;
+      FHeader:      TLMDPageTemplateBlock;
+      FFooter:      TLMDPageTemplateBlock;
+
+      FHelper:      TLMDPrinterHelper;
+
+      FPagesPrepared: Boolean;
+      FDocStarted: Boolean;
+      FPagesCount: Integer;
+      FSelectedPagesCount: Integer;
+      FContentRect: TRect;
+      FRenderer: TLMDPrintRendererBase;
+      FMetafile: TMetafile;
+
+      FCurrentPage: Integer;
+      FHeadH, FFootH: Integer;
+      FFrameRect: TRect;
+      FOldUnits: TLMDMeasureUnits;
+
+      FOldSysPrinter: TPrinter;
+
+      procedure CheckPagesPrepared;
+      procedure CheckPagesNotPrepared;
+      procedure CheckDocStarted;
+      procedure CheckDocFinished;
+      procedure CheckPagesRange(AOpRange: TLMDPrintOperationRange;
+                                AStart, ACount: Integer);
+
+      procedure SetPageMargins(const AValue: TLMDPageMargins);
+      procedure SetFooter(const AValue: TLMDPageTemplateBlock);
+      procedure SetHeader(const AValue: TLMDPageTemplateBlock);
+      procedure FillVars(ATemplate: TLMDPageTemplateBlock);
+      procedure PreparePrintVars;
+      procedure FreePrintVars;
+
+    protected
+      procedure ResetOnPrinterChanges(AChanges: TLMDPrinterChangeKinds); override;
+      procedure PrintableSettingsChanged; override;
+
+      function  GetPageMargins: TLMDDoubleRect; override;
+    public
+      constructor Create(AOwner :TComponent); override;
+      destructor  Destroy; override;
+
+      ////
+      procedure PreparePages(ARenderer: TLMDPrintRendererBase);
+      procedure FinalizePages;
+
+      procedure BeginDoc;
+      procedure EndDoc;
+
+      procedure PrintPages(ARange: TLMDPrintOperationRange;
+                           AStart, ACount: Integer);
+
+      ////
+      function  GetPagesCount(ARange: TLMDPrintOperationRange): Integer;
+      procedure DrawPage(ARange: TLMDPrintOperationRange; APage: Integer;
+                         ACanvas: TCanvas; ARect: TRect);
+      procedure SavePage(ARange: TLMDPrintOperationRange; APage: Integer;
+                         AFileName: TLMDString);
+
+      ///
+      /// dialogs
+      ///
+      procedure ExecPreviewDlg;
+      function  ExecPrintSetupDlg: Boolean;
+      function  ExecPageSetupDlg: Boolean;
+      function  ExecPrintDlg: Boolean;
+
+      property PrinterHelper: TLMDPrinterHelper read FHelper;
+    published
+      property Margins: TLMDPageMargins   read FPageMargins write SetPageMargins;
+
+      property Header:  TLMDPageTemplateBlock read FHeader write SetHeader;
+
+      property Footer:  TLMDPageTemplateBlock read FFooter write SetFooter;
+    end;
+
+    function LMDPrintIsMetricLocale: Boolean;
+
+    procedure LMDPrintCheckMarginsRect(AMargins: TLMDDoubleRect;
+                                       APrinter: TLMDPrinterBase);
+
+function LMDDoubleRect(ALeft, ARight, ATop, ABottom: Double): TLMDDoubleRect;
+implementation
+
+end.

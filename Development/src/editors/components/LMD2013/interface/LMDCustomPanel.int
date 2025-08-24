@@ -1,0 +1,74 @@
+unit LMDCustomPanel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDCustomPanel unit (RM)
+-----------------------
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Classes, Graphics,
+  LMDCustomControl;
+
+type
+  {-------------------TLMDCustomPanel------------------------------------------}
+  TLMDCustomPanel = class(TLMDCustomControl)
+  private
+    FLocked  : Boolean;
+    procedure WMMOVE(var Message: TWMMOVE); message WM_MOVE;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+  protected
+    property Color default clBtnFace;
+    property Locked:Boolean read FLocked write FLocked default False;
+    property ParentColor default False;
+
+  public
+    constructor Create(aOwner: TComponent); override;
+    destructor Destroy; override;
+
+    {supporting transparency}
+    function BackBitmapCheck: Boolean; override;
+    function BackBitmap: TBitmap; override;
+    function BackMapPoint(const aValue: TPoint): TPoint; override;
+    function BackDrawArea(Canvas: TCanvas; const dest: TRect; const src: TPoint; flags: Word=0): Boolean;override;
+  end;
+
+implementation
+
+end.

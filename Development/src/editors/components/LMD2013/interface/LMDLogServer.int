@@ -1,0 +1,107 @@
+unit LMDLogServer;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDLogServer unit (AH)
+----------------------
+Common ancestor for Log messages collectors
+
+Changes
+-------
+Release 1.0 (1st quarter 2008)
+ - Standalone release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Windows, SysUtils, Messages, LMDTypes, LMDZLib, LMDFiles, LMDObjectList, LMDThreads,
+  LMDLogMessage;
+
+const
+  CHeaderMarker: array[0..5] of byte = ($4C, $4D, $44, $4C, $4F, $47); // *.lgl file marker
+
+type
+  TLMDLogCollector = class(TPersistent)
+  private
+    FMessageList: TLMDObjectList;
+    FOnControlMessageReceive: TLMDLogMessageNotify;
+    FOnWatchMessageReceive: TLMDLogMessageNotify;
+    FOnFlowMessageReceive: TLMDLogMessageNotify;
+    FOnDataMessageReceive: TLMDLogMessageNotify;
+    FLogged: Boolean;
+    FOnLoadingProgress: TLMDLogCollectorProgress;
+    FCriticalSection: TLMDCriticalSection;
+    FNewMessageNotify: TLMDLogMessageNotify;
+    FIgnorePackets: Boolean;
+    FOnLoaded: TNotifyEvent;
+    FIsLoading: Boolean;
+    function GetIsEmpty: boolean;
+  protected
+    FModified: Boolean;
+    procedure DispatchMessage(const ALogMsg: TLMDLogMessage); virtual;
+    procedure TriggerLoadingProgress(ACount, ACurrent: Integer); virtual;
+    procedure TriggerReceiveDataMessage(ALogMessage: TLMDLogMessage); virtual;
+    procedure TriggerReceiveWatchMessage(ALogMessage: TLMDLogMessage); virtual;
+    procedure TriggerReceiveFlowMessage(ALogMessage: TLMDLogMessage); virtual;
+    procedure TriggerReceiveControlMessage(ALogMessage: TLMDLogMessage); virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    class function GetName: WideString; virtual;
+    procedure LoadFromFile(AFileName: TLMDString);
+    procedure LoadFromStream(AStream: TStream);
+    procedure SaveToFile(AFileName: TLMDString);
+    procedure SaveToStream(AStream: TStream);
+    procedure ReloadQueue;
+    procedure RemoveLogMessage(AMessage: TLMDLogMessage);
+    procedure InsertAfterLogMessage(AAfter, ALogMessage: TLMDLogMessage);
+    procedure InsertBeforeLogMessage(ABefore, ALogMessage: TLMDLogMessage);
+    procedure Clear;
+    property Modified: Boolean read FModified;
+    property IsLoading: Boolean read FIsLoading;
+    property IgnorePackets: Boolean read FIgnorePackets write FIgnorePackets;
+    property MessageList: TLMDObjectList read FMessageList;
+    property Logged: Boolean read FLogged write FLogged;
+    property IsEmpty: boolean read GetIsEmpty;
+    property OnLoadingProgress: TLMDLogCollectorProgress read FOnLoadingProgress write FOnLoadingProgress;
+    property OnDataMessageReceive: TLMDLogMessageNotify read FOnDataMessageReceive write FOnDataMessageReceive;
+    property OnWatchMessageReceive: TLMDLogMessageNotify read FOnWatchMessageReceive write FOnWatchMessageReceive;
+    property OnFlowMessageReceive: TLMDLogMessageNotify read FOnFlowMessageReceive write FOnFlowMessageReceive;
+    property OnControlMessageReceive: TLMDLogMessageNotify read FOnControlMessageReceive write FOnControlMessageReceive;
+    property OnNewMessage: TLMDLogMessageNotify read FNewMessageNotify write FNewMessageNotify;
+    property OnLoaded: TNotifyEvent read FOnLoaded write FOnLoaded;
+  end;
+
+implementation
+
+end.

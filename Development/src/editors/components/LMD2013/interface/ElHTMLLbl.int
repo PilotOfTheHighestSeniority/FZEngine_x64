@@ -1,0 +1,207 @@
+unit ElHTMLLbl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHTMLLbl unit
+--------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Graphics, Controls, StdCtrls, Forms, Menus, Classes,
+  SysUtils, Types,
+
+  LMDHTMLUnit,
+  LMDTypes,
+  LMDProcs,
+  LMDGraphUtils,
+  LMDUtils,
+  LMDThemes,
+
+  ElVCLUtils,
+  ElCLabel,
+  ElXPThemedControl,
+  ElHTMLContainer;
+
+type
+
+  TElHTMLLabel = class(TCustomElLabel)
+  private
+    FAlreadyInSetBounds: Boolean;
+    // Container support ElPack 5
+    FContainer:TElHTMLContainer;
+    FIndex:Integer;
+    FChangeLink:TElHTMLChangeLink;
+    FCheck:Boolean;
+    // ----------------
+    FCursor : TCursor;
+    FRender : TLMDHTMLRender;
+    FIsHTML : Boolean;
+    FOnLinkClick : TElHTMLLinkClickEvent;
+    FOnImageNeeded : TElHTMLImageNeededEvent;
+    FOnImageNeededEx: TLMDHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+    FLinkColor: TColor;
+    FLinkPopupMenu: TPopupMenu;
+    FLinkStyle: TFontStyles;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    procedure DoCaptionChange(Sender: TObject);
+    procedure SetCursor(newValue : TCursor);
+    procedure SetLinkPopupMenu(newValue : TPopupMenu);
+    procedure SetContainer(aValue: TElHTMLContainer);
+    procedure SetIndex(aValue: Integer);
+    procedure SetIsHTML(newValue : Boolean);
+    procedure SetLinkColor(newValue : TColor);
+    procedure SetLinkStyle(newValue : TFontStyles);
+    procedure SetWordWrap(newValue : Boolean);
+    function GetPlainText: TLMDString;
+    function GetCaptionText: TLMDString;
+    function GetWordWrap : Boolean;
+
+    procedure CMTextChanged(var Msg : TMessage); message CM_TEXTCHANGED;
+    procedure CMFontChanged(var Msg : TMessage); message CM_FONTCHANGED;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure WMRButtonUp(var Message: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+
+  protected
+    procedure AdjustBounds;override;
+    function CalcTextRect: TRect;
+    procedure Click; override;
+    procedure DoDrawText(var Rect: TRect; Flags: Longint);override;
+    procedure DoLinkPopup(MousePos : TPoint);
+    // RM
+    function  GetEmpty:Boolean;
+    function  LinkEmpty:Boolean;
+    // --
+    function GetTextRect : TRect;
+    procedure Loaded; override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    procedure SetAutoSize(newValue : Boolean); override;
+    procedure SetName(const Value: TComponentName); override;
+    procedure TriggerLinkClickEvent(HRef : TLMDString); virtual;
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image : TBitmap);
+    procedure TriggerImageNeededExEvent(Sender : TObject; Src : TLMDString; Image : TPicture);
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString);        
+    procedure TriggerRenderChange(Sender : TObject);
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean);
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+    public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Paint; override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
+    property TextRect : TRect read GetTextRect;
+    property PlainText: TLMDString read GetPlainText;
+  published
+    // RM
+    property Container:TElHTMLContainer read FContainer write SetContainer;
+    property ContainerIndex:Integer read FIndex write SetIndex default 0;
+    property CheckContainerLinks:Boolean read FCheck write FCheck default true;
+    // ----
+
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property Cursor   : TCursor read FCursor write SetCursor default crDefault;  { Published }
+    property IsHTML   : Boolean read FIsHTML write SetIsHTML default true;  { Published }
+    property WordWrap : Boolean read GetWordWrap write SetWordWrap  default False;  { Published }
+    property LinkColor: TColor read FLinkColor write SetLinkColor default clBlue;
+    property LinkPopupMenu: TPopupMenu read FLinkPopupMenu write SetLinkPopupMenu;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default def_LMDLinkStyle;
+
+    property OnLinkClick : TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnImageNeeded : TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnImageNeededEx : TLMDHTMLImageNeededEvent read FOnImageNeededEx write FOnImageNeededEx;
+    property OnVariableNeeded : TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+    property OnTagFound : TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+
+    property EndEllipsis;
+
+    property Align;
+    property Alignment;
+    property AutoSize;
+    property Anchors;
+    property BiDiMode;
+    property Color nodefault;
+    property Constraints;
+    property DragKind;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property FocusControl;
+    property Font;
+    property ParentBiDiMode;
+
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property Transparent;
+    property Layout;
+    property Visible;
+    property ShowAccelChar;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnEndDock;
+    property OnStartDock;
+
+    property OnStartDrag;
+  end;  { TElHTMLLabel }
+
+implementation
+
+end.

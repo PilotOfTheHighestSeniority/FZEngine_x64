@@ -1,0 +1,80 @@
+unit LMDPrintTemplateEditDlg;
+{$I lmdcmps.inc}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms,
+  Dialogs, StdActns, ImgList, ComCtrls, StdCtrls, ActnList,
+  ToolWin, LMDPrinter, LMDTypes, Menus, ExtCtrls
+  ;
+
+type
+  TLMDTemplateEditDialog = class(TForm)
+    RichEdit: TRichEdit;
+    ToolBar1: TToolBar;
+    ActionList1: TActionList;
+    ToolButton1: TToolButton;
+    ToolButton2: TToolButton;
+    ToolButton3: TToolButton;
+    ImageList1: TImageList;
+    ToolButton4: TToolButton;
+    btnBold: TToolButton;
+    actUndo: TAction;
+    btnItalic: TToolButton;
+    ToolButton7: TToolButton;
+    actFileOpen: TAction;
+    actFileSaveAs: TAction;
+    actBold: TAction;
+    actItalic: TAction;
+    actUnderline: TAction;
+    btnUndeline: TToolButton;
+    ToolButton9: TToolButton;
+    actAlignLeft: TAction;
+    actAlignCenter: TAction;
+    actAlignRight: TAction;
+    btnLeft: TToolButton;
+    btnCenter: TToolButton;
+    btnRight: TToolButton;
+    ToolButton13: TToolButton;
+    btnFont: TToolButton;
+    actFontEdit: TAction;
+    OpenDialog: TOpenDialog;
+    SaveDialog: TSaveDialog;
+    FontDialog: TFontDialog;
+    ToolButton15: TToolButton;
+    TemplatesPopup: TPopupMenu;
+    Panel1: TPanel;
+    btnOk: TButton;
+    btnCancel: TButton;
+    procedure FormCreate(Sender: TObject);
+    procedure actRichUpdate(Sender: TObject);
+    procedure actUndoExecute(Sender: TObject);
+    procedure actFileOpenExecute(Sender: TObject);
+    procedure actFileSaveAsExecute(Sender: TObject);
+    procedure actBoldExecute(Sender: TObject);
+    procedure actItalicExecute(Sender: TObject);
+    procedure actUnderlineExecute(Sender: TObject);
+    procedure actAlignLeftExecute(Sender: TObject);
+    procedure actAlignCenterExecute(Sender: TObject);
+    procedure actAlignRightExecute(Sender: TObject);
+    procedure actFontEditExecute(Sender: TObject);
+    procedure RichEditSelectionChange(Sender: TObject);
+    procedure RichEditKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+  private
+    procedure TemplOnClick(Sender: TObject);
+    procedure UpdateStatus;
+  public
+    { Public declarations }
+  end;
+
+var
+  LMDTemplateEditDialog: TLMDTemplateEditDialog;
+
+  function LMDPrintExecTemplateDlg(ACaption:  TLMDString;
+                                   ATemplateLines: TStrings): Boolean;
+
+implementation
+
+end.

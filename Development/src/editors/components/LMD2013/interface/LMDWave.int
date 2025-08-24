@@ -1,0 +1,161 @@
+unit LMDWave;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDWave unit ()
+---------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Classes, Messages, MMSystem,
+  LMDObject;
+
+type
+
+  {TLMDWave}
+  ELMDInvalidWave = class(Exception);
+  ELMDErrorCheckingWave = class(Exception);
+
+  TLMDWaveFormat=(wfUnknown, wfPCM);
+  TLMDChannelMode=(cmUnknown, cmMono, cmStereo);
+
+  TLMDWaveInfo=record
+    Size:LongInt;
+    SampleRate:LongInt;
+    Channels:TLMDChannelMode;
+    Format:TLMDWaveFormat;
+    BitsCount:Word;
+  end;
+
+  (*$HPPEMIT 'namespace Lmdwave' *)
+  (*$HPPEMIT '{' *)
+  (*$HPPEMIT '#pragma option push -b-' *)
+  (*$HPPEMIT 'enum TLMDSndPlayMode { sdSync, sdAsync, sdLoop };' *)
+  (*$HPPEMIT '#pragma option pop' *)
+  (*$HPPEMIT 'class DELPHICLASS TLMDCustomWave;' *)
+  (*$HPPEMIT 'class PASCALIMPLEMENTATION TLMDCustomWave : public Lmdobject::TLMDObject ' *)
+  (*$HPPEMIT '{' *)
+  (*$HPPEMIT '	typedef Lmdobject::TLMDObject inherited;' *)
+  (*$HPPEMIT 'protected:' *)
+  (*$HPPEMIT '	virtual bool __fastcall PlaySoundExt(TLMDSndPlayMode aValue) = 0 ;' *)
+  (*$HPPEMIT 'public:' *)
+  (*$HPPEMIT '	bool __fastcall PlaySound(TLMDSndPlayMode aValue);' *)
+  (*$HPPEMIT 'protected:' *)
+  (*$HPPEMIT '	#pragma option push -w-inl' *)
+  (*$HPPEMIT '	/* TLMDObject.Create */ inline __fastcall virtual TLMDCustomWave(Classes::TPersistent* Owner) : Lmdobject::TLMDObject(' *)
+  (*$HPPEMIT '		Owner) { }' *)
+  (*$HPPEMIT '	#pragma option pop' *)
+  (*$HPPEMIT 'public:' *)
+  (*$HPPEMIT '	#pragma option push -w-inl' *)
+  (*$HPPEMIT '	/* TPersistent.Destroy */ inline __fastcall virtual ~TLMDCustomWave(void) { }' *)
+  (*$HPPEMIT '	#pragma option pop' *)
+  (*$HPPEMIT '};' *)
+  (*$HPPEMIT '};' *)
+
+  {$EXTERNALSYM TLMDSndPlayMode}
+  TLMDSndPlayMode=(sdSync, sdAsync, sdLoop);
+
+  {$EXTERNALSYM TLMDCustomWave}
+  {------------------- Object TLMDCustomWave ----------------------------------}
+  TLMDCustomWave = class(TLMDObject)
+  public
+    function  PlaySoundExt(aValue:TLMDSndPlayMode):Boolean;virtual;abstract;
+    function  PlaySound(aValue:TLMDSndPlayMode):Boolean;
+  end;
+
+  {------------------------ Object TLMDWave -----------------------------------}
+  TLMDWave = class(TLMDCustomWave)
+  private
+    FMemoryWave:TMemoryStream;
+    {function  CheckIfWave(Stream:TStream):Boolean;}
+    function  GetBits:Word;
+    function  GetEmpty:Boolean;
+    function  GetInfo:TLMDWaveInfo;
+    function  GetChannelMode:TLMDChannelMode;
+    function  GetFormat:TLMDWaveFormat;
+    function  GetSampleRate:LongInt;
+    function  GetSize:LongInt;
+    Procedure NewWave(Stream:TMemoryStream);
+    procedure ReadStream(size:Longint; Stream:TStream);
+    procedure WriteStream(Stream:TStream; WriteSize:Boolean);
+  protected
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure ReadData(Stream:TStream);virtual;
+    procedure WriteData(Stream:TStream);virtual;
+  public
+    constructor Create(Owner:TPersistent=nil);override;
+    constructor CreateFromFile(const FileName:String);virtual;
+    destructor Destroy;override;
+    procedure Assign(Source: TPersistent); override;
+    Procedure FreeWave;
+    procedure LoadCompressedFromStream(Stream: TStream);
+    procedure LoadFromFile(const Filename: string);virtual;
+    procedure LoadFromStream(Stream:TStream);virtual;
+    procedure LoadFromStreamEx(Stream:TStream);
+
+    function  Play:Boolean;
+    function  PlaySoundExt(aValue:TLMDSndPlayMode):Boolean;override;
+    procedure SaveToFile(const Filename: string);virtual;
+    procedure SaveCompressedToStream(Stream: TStream);
+    procedure SaveToStream(Stream:TStream);virtual;
+    procedure SaveToStreamEx(Stream:TStream);
+    Procedure Stop;
+
+    property Bits:Word read GetBits;
+    property ChannelMode:TLMDChannelMode read GetChannelMode;
+    property Empty:Boolean read GetEmpty;
+    property Format:TLMDWaveFormat read GetFormat;
+    property Info:TLMDWaveInfo read GetInfo;
+    Property MemoryWave:TMemoryStream read FMemoryWave;
+    property SampleRate:Longint read GetSampleRate;
+    property Size:LongInt read GetSize;
+  end;
+
+  {------------------ Helper Routines -----------------------------------------}
+  {WaveInfos}
+  Function LMDGetWaveFileInfo(const FileName:TFileName; var info:TLMDWaveInfo):Boolean;
+  Function LMDGetWaveStreamInfo(Stream:TStream; var info:TLMDWaveInfo):Boolean;
+
+  {Wave output}
+  {------------------------------------------------------------------------------}
+  function LMDMMWavePossible:Boolean;
+
+implementation
+
+end.

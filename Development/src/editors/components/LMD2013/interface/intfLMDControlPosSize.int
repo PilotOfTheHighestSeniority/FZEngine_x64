@@ -1,0 +1,77 @@
+unit intfLMDControlPosSize;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+intfLMDControlPosSize unit (RM)
+-------------------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Graphics, Controls, Forms,
+  intfLMDBase;
+
+type
+
+  ILMDControlPosSize = interface
+     ['{EE3AFF62-E73A-41F2-B04D-D24710377EBD}']
+     function get_AllowMoving: Boolean;
+     procedure set_AllowMoving(const aValue: Boolean);
+     function get_AllowSizing: Boolean;
+     procedure set_AllowSizing(const aValue: Boolean);
+     function get_ControlLocked: Boolean;
+     procedure set_ControlLocked(const aValue: Boolean);
+     function GetMoveRect:TRect;
+     procedure set_OnMove(const aValue:TNotifyEvent);
+     function get_OnMove:TNotifyEvent;
+     property AllowMoving:Boolean read get_AllowMoving write set_AllowMoving;
+     property AllowSizing:Boolean read get_AllowSizing write set_AllowSizing;
+     property ControlLocked:Boolean read get_ControlLocked write set_ControlLocked;
+     property OnMove:TNotifyEvent read get_OnMove write set_OnMove;
+   end;
+
+  //helpers
+  function LMDControlSizingHitTest(Handle:HWND; cPos:TPoint; CRect:Trect; bs:Byte):LongWord;
+
+  // set ControlLocked property for all controls on aParen form
+  procedure LMDSetCtlLocked(aParent: TCustomForm; Value:Boolean);overload;
+  procedure LMDSetCtlLocked(aParent: TWinControl; Value:Boolean);overload;
+
+implementation
+
+end.

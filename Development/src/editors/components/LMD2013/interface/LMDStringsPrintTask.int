@@ -1,0 +1,77 @@
+unit LMDStringsPrintTask;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDStringsPrintTask unit (RS)
+-----------------------------------
+Base class for all the Print Tasks of printing support package for printing Strings-based controls
+(VCL and LMD Edit and Memo controls etc.).
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses Math, Classes, SysUtils, ComCtrls,
+    Windows, Printers, Graphics, Dialogs, Types,
+    LMDTypes, LMDCustomComponent, LMDPrinter, LMDDocModel, LMDPrintablePage,
+    LMDCustomPrintTask, LMDPageLayout, LMDSimpleDocLayout,
+    LMDLayoutRenderPrintTask, LMDDocElementRenderer;
+
+type
+
+  TLMDStringsPrintTask = class(TLMDLayoutRenderPrintTask)
+  private
+    FFormatOptions: TLMDTextAreaSettings;
+    FLines: TLMDStrings;
+
+    procedure SetFormatOptions(const Value: TLMDTextAreaSettings);
+    procedure SetLines(const Value: TLMDStrings);
+  protected
+    procedure CreateLayoutManager; override;
+    procedure ConstructDocument; override;
+  public
+    constructor Create (AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure LoadFromRtf(AEdit: TRichEdit);
+  published
+    property About;
+    property Lines: TLMDStrings read FLines write SetLines;
+    property FormatOptions: TLMDTextAreaSettings read FFormatOptions write SetFormatOptions;
+  end;
+
+implementation
+
+end.

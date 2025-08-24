@@ -1,0 +1,137 @@
+unit LMDInsMenuEditor;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsMenuEditor unit (RS)
+--------------------------
+Menu component editor (ported from LMDElPack package).
+
+Changes
+-------
+Release 4.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  Menus, StdCtrls, ExtCtrls, ComCtrls, LMDUnicode, LMDTypes, LMDInsPropInsp,
+  LMDInsEditorWnds;
+
+type
+  TLMDMenuEditorDialog = class(TForm)
+    GroupBox1: TGroupBox;
+    Panel2: TPanel;
+    NewSubItemBtn: TButton;
+    NewItemBtn: TButton;
+    DeleteItemBtn: TButton;
+    OpenMenuDlg: TOpenDialog;
+    SaveMenuDlg: TSaveDialog;
+    Bevel2: TBevel;
+    MoveUp: TButton;
+    MoveDown: TButton;
+    LevelUp: TButton;
+    LevelDown: TButton;
+    MenuEdit: TTreeView;
+    Timer1: TTimer;
+    procedure NewItemBtnClick(Sender: TObject);
+    procedure NewSubItemBtnClick(Sender: TObject);
+    procedure DeleteItemBtnClick(Sender: TObject);
+    procedure MoveUpClick(Sender: TObject);
+    procedure MoveDownClick(Sender: TObject);
+    procedure LevelUpClick(Sender: TObject);
+    procedure LevelDownClick(Sender: TObject);
+    procedure MenuEditStartDrag(Sender: TObject;
+      var DragObject: TDragObject);
+    procedure MenuEditDragOver(Sender, Source: TObject; X, Y: Integer;
+      State: TDragState; var Accept: Boolean);
+    procedure MenuEditDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure Timer1Timer(Sender: TObject);
+    procedure MenuEditEdited(Sender: TObject; Node: TTreeNode;
+      var S: String);
+    procedure MenuEditChange(Sender: TObject; Node: TTreeNode);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure FormDestroy(Sender: TObject);
+  private
+    FMenu:         TMenu;
+    FRootMenuItem: TMenuItem;
+    FDragItem:     TTreeNode;
+    FMenuItem:     TMenuItem;
+    FCallbacks:    TLMDEditorWindowCallbacks;
+
+    procedure CallbacksCommand(Sender: TObject;
+                               ACommand: TLMDEditorWndCommand);
+
+    procedure SetMenu(const Value: TMenu);
+    procedure MenuChanged(Sender: TObject; Source: TMenuItem;
+                          Rebuild: Boolean);
+    procedure UpdateSelection;
+    procedure UpdateStayOnTop;
+  protected
+    procedure Notification(AComponent: TComponent;
+                           Operation: TOperation); override;
+  public
+    property Menu : TMenu read FMenu write SetMenu;
+
+    class procedure OpenEditor(ACallbacks: TLMDEditorWindowCallbacks;
+                               AValue: TMenuItem);
+  end;
+
+  TLMDDragObject = class (TDragControlObject)
+  protected
+    function GetDragCursor(Accepted: Boolean;
+                           X, Y: Integer): TCursor; override;
+  end;
+
+procedure InsertItems(var AMenu: TMenu; MainItem: TMenuItem; Index: Integer;
+                      Items: array of TMenuItem);
+procedure InsertMenuItems(var AMenu: TMenu; Index: Integer;
+                          Items: array of TMenuItem);
+
+function  GetOwnerForm(Component: TComponent): TForm;
+function  StripHotKey(const Text: TLMDString): TLMDString;
+
+function  FindTreeNodeByMenuItem(StartNode: TTreeNode;
+                                 item: TMenuItem): TTreeNode; overload;
+function  FindTreeNodeByMenuItem(TreeView: TTreeView;
+                                 item: TMenuItem): TTreeNode; overload;
+procedure MoveTreeNodeTo(Node, DestinationNode: TTreeNode; index: integer);
+function  TreeNodeIsUnder(UnderNode, AboveNode: TTreeNode): boolean;
+
+procedure UpdateTreeNodesFromMenu(Menu: TMenu; TreeView: TTreeView); overload;
+procedure UpdateTreeNodesFromMenu(MenuItem: TMenuItem; TreeView: TTreeView;
+                                  ParentNode: TTreeNode); overload;
+
+implementation
+
+end.

@@ -1,0 +1,625 @@
+unit ElSideBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElSideBar unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  Graphics,
+  Controls,
+  StdCtrls,
+  Forms,
+  ExtCtrls,
+  Menus,
+  CommCtrl,
+  Types,
+  SysUtils,
+  Classes,
+  Math,
+  Themes, UxTheme,
+  ImgList,
+
+  LMDTypes,
+  LMDGraphUtils,
+  LMDProcs,
+  LMDThemes,
+  LMDClass,
+  LMDGraph,
+  {$ifdef LMD_UNICODE}
+  LMDUtils,
+  {$endif}
+
+  ElPanel,
+  ElVCLUtils,
+  ElSndMap,
+  ElIni;
+
+type
+  TElSideBarSection = class;
+  TElSideBarSections = class;
+  TElSideBar = class;
+  TElSideBarItems = class;
+  TElSideBarItem  = class;
+
+  TElSideBarPart = (sbpSection, sbpItemImage, sbpItemText, sbpUpScroll, sbpDownScroll, sbpInside);
+  TElSideBarIconLocation = (ilLeft, ilTop);
+
+  TElSideBarContainerPanel = class(TElPanel)
+  protected
+    procedure WMEraseBkGnd(var Msg : TWMEraseBkGnd); message WM_EraseBkgnd;
+
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHitTest;
+    procedure CreateParams(var Params : TCreateParams); override;
+
+  public
+    constructor Create(AOwner : TComponent); override;
+  published
+    property Left stored False;
+    property Top stored False;
+    property Width stored False;
+    property Height stored False;
+    property Align stored False;
+    property BevelOuter stored False;
+    property MouseCapture stored False;
+    property Visible stored False;
+    property DockOrientation stored False;
+    property DoubleBuffered stored False;
+  end;
+
+  TElSideBarCItem = class(TCollectionItem)
+  private
+    FBar : TElSideBar;
+    FVisible : Boolean;
+    FEnabled : Boolean;
+    FImageIndex : Integer;
+    FCaption: TLMDString;
+    FTag : Integer;
+    FHint: TLMDString;
+    FTextRect  : TRect;
+    FBoundRect : TRect;
+    FPartial   : boolean;
+    procedure SetVisible(newValue : Boolean);
+    procedure SetEnabled(newValue : Boolean);
+    procedure SetImageIndex(newValue : Integer);
+    procedure SetCaption(newValue: TLMDString);
+  protected
+    function GetOwner : TPersistent; override;
+    function GetDisplayName: string; override;
+  public
+    Active,
+    Hidden,
+    Disabled  : boolean; // Don't matter. Used only by design-time editor
+
+    Data      : Pointer; // User-defined data.
+
+    constructor Create(Collection : TCollection); override;
+    procedure Assign(Source : TPersistent); override;
+    function GetBar: TElSideBar;
+  published
+    property Index;
+    property Tag : Integer read FTag write FTag default 0;  { Published }
+    property Hint: TLMDString read FHint write FHint;
+    property Visible : Boolean read FVisible write SetVisible default true;  { Published }
+    property Enabled : Boolean read FEnabled write SetEnabled default true;  { Published }
+    property ImageIndex : Integer read FImageIndex write SetImageIndex default -1;   { Published }
+    property Caption: TLMDString read FCaption write SetCaption;
+  end;
+
+  TElSideBarItem = class(TElSideBarCItem)
+  public
+    constructor Create(Collection : TCollection); override;
+    destructor Destroy; override;
+  end;
+
+{$warnings off}
+  TElSideBarItems = class(TCollection)
+  private
+    FSection : TElSideBarSection;
+    function GetItems(index : integer) : TElSideBarItem;
+    procedure SetItems(index: integer; newValue : TElSideBarItem);
+  protected
+    function GetOwner : TPersistent; override;
+    procedure Update(Item : TCollectionItem); override;
+  public
+    function Add : TElSideBarItem;
+    constructor Create(Section : TElSideBarSection);
+    property Items[index : integer] : TElSideBarItem read GetItems write SetItems; default; { Public }
+  end;
+{$warnings on}
+
+  TElSideBarSection = class(TElSideBarCItem)
+  private
+    FContainsControls : Boolean;
+    FItems    : TElSideBarItems;
+    FSections : TElSideBarSections;
+//    FBar      : TElSideBar;
+    FPanel    : TElSideBarContainerPanel;
+    FInactive : boolean;
+    procedure SetItems(newValue : TElSideBarItems);
+    procedure SetContainsControls(newValue : Boolean);
+    procedure AllocatePanel;
+    function VisItemCount: integer;
+  public
+    constructor Create(Collection : TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source : TPersistent); override;
+
+    property Panel : TElSideBarContainerPanel read FPanel;
+  published
+    property Inactive : boolean read FInactive write FInactive default False;
+    property Items : TElSideBarItems read FItems write SetItems;  { Published }
+    property ContainsControls : Boolean read FContainsControls write SetContainsControls default False;  { Published }
+  end;
+
+{$warnings off}
+{$hints off}
+  TElSideBarSections = class(TCollection)
+  private
+    FBar : TElSideBar;
+    function GetItems(index : integer) : TElSideBarSection;
+    procedure SetItems(index : integer; newValue : TElSideBarSection);
+  protected
+    function GetOwner : TPersistent; override;
+  public
+    constructor Create(Bar : TElSideBar);
+    function Add : TElSideBarSection;
+    procedure Update(Item : TCollectionItem); override;
+    property Items[index : integer] : TElSideBarSection read GetItems write SetItems; default; { Published }
+  end;
+{$hints on}
+{$warnings on}
+
+  TElSideBar = class (TCustomElPanel)
+  private
+    FOldHeight: Integer;
+    FVisibleSections : Boolean;
+    FItemsFont: TFont;
+    FFlatSections: Boolean;
+    FFlatItems: Boolean;
+    FFlatActiveItem: boolean;
+    FFlat : Boolean;
+    FUpdateCount : Integer;
+
+    FSoundMap : TElSoundMap;
+
+    FSectionImages : TCustomImageList;
+    FSectionHotImages : TCustomImageList;
+    FSectionDisabledImages : TCustomImageList;
+    FItemDisabledImages : TCustomImageList;
+    FItemImages: TCustomImageList;
+    FItemHotImages : TCustomImageList;
+
+    FAlphaSectionImages : TCustomImageList;
+    FAlphaSectionHotImages : TCustomImageList;
+    FAlphaSectionDisabledImages : TCustomImageList;
+    FAlphaItemDisabledImages : TCustomImageList;
+    FAlphaItemImages: TCustomImageList;
+    FAlphaItemHotImages : TCustomImageList;
+    FSectionTracking : Boolean;
+    FItemTracking : Boolean;
+    FUnderlineTracked : Boolean;
+    FMouseOver : Boolean;
+    FSections  : TElSideBarSections;
+
+    FVisUpBtn,
+    FVisDownBtn: boolean;
+    FUpBtnPressed,
+    FDownBtnPressed: boolean;
+    FSaveUpBtnPressed,
+    FSaveDownBtnPressed: boolean;
+
+    FActiveSectionStyle: TFontStyles;
+    FActiveItemStyle: TFontStyles;
+
+    FTrackSectionFontColor,
+    FTrackSectionBkColor,
+    FTrackItemFontColor,
+    FTrackItemBkColor : TColor;
+
+    FSaveCapture   : HWND;
+    FPressed       : boolean;
+    //Scrolling
+    FAutoScroll    : boolean;
+{    FScrollPos,
+    FScrollFrom,
+    FScrollTo : integer;
+}
+    Registered    : boolean;
+    //current selections
+    FTopItem      : TElSideBarItem;
+    FSection      : TElSideBarSection;
+    FItem         : TElSideBarItem;
+    FTrackSection : TElSideBarSection;
+    FTrackItem    : TElSideBarItem;
+    FDownSection  : TElSideBarSection;
+    FDownItem     : TElSideBarItem;
+    FSaveDownSection : TElSideBarSection;
+    FSaveDownItem    : TElSideBarItem;
+
+    FSImagesLink  : TChangeLink;
+    FIImagesLink  : TChangeLink;
+    FSDImagesLink : TChangeLink;
+    FIDImagesLink : TChangeLink;
+    FSHImagesLink : TChangeLink;
+    FIHImagesLink : TChangeLink;
+    FASImagesLink  : TChangeLink;
+    FAIImagesLink  : TChangeLink;
+    FASDImagesLink : TChangeLink;
+    FAIDImagesLink : TChangeLink;
+    FASHImagesLink : TChangeLink;
+    FAIHImagesLink : TChangeLink;
+
+    FItemsPopup,
+    FSectionsPopup: TPopupMenu;
+
+    FSectionHeight : Integer;
+    FSectionsColor: TColor;
+    FWordWrap     : Boolean;
+    FSpacing      : Integer;
+    FTopSpacing   : Integer;
+    FScrollDelay  : Integer;
+    //FScrolling    : boolean;
+    FScrollTimer  : TTimer;
+    FItemChangeSound : TElSoundName;
+    FSectionChangeSound : TElSoundName;
+    FItemSize : Integer;
+    FRightAlignedBar : Boolean;
+
+    FOnItemChange : TNotifyEvent;
+    FOnSectionChange : TNotifyEvent;
+
+    FActiveBorderType : TElFlatBorderType;
+    FInactiveBorderType : TElFlatBorderType;
+
+    FAutoSelectItem : Boolean;
+    FDelayItem      : TElSideBarItem;
+    FHintItem       : TElSideBarCItem;
+
+    FChangeDelay    : Integer;
+    FDelayTimer     : TTimer;
+    FKeepSelection: Boolean;
+    FBorderSides: TLMDBorderSides;
+    FIconLocation: TElSideBarIconLocation;
+    FScrollButtonColor: TColor;
+    FArrowColor: TColor;
+    procedure SetActiveBorderType(newValue : TElFlatBorderType);
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType);
+    procedure SetSectionHeight(newValue : Integer);
+    procedure SetSections(newValue : TElSideBarSections);
+    function GetSectionIndex : integer;
+    procedure SetSectionIndex(newValue : Integer);
+    function GetItemIndex : integer;
+    procedure SetItemIndex(newValue : Integer);
+    procedure SetSectionsColor(newValue : TColor);
+    procedure SetWordWrap(newValue : Boolean);
+    procedure SetSpacing(newValue : Integer);
+    procedure SetTopSpacing(newValue : Integer);
+    procedure SetScrollDelay(newValue : Integer);
+    procedure SetSectionTracking(newValue : Boolean);
+    procedure SetItemTracking(newValue : Boolean);
+    procedure SetUnderlineTracked(newValue : Boolean);
+
+    procedure SetSoundMap(newValue : TElSoundMap);
+
+    procedure SetSectionImages(newValue : TCustomImageList);
+    procedure SetSectionHotImages(newValue : TCustomImageList);
+    procedure SetSectionDisabledImages(newValue : TCustomImageList);
+    procedure SetItemDisabledImages(newValue : TCustomImageList);
+    procedure SetItemImages(newValue : TCustomImageList);
+    procedure SetItemHotImages(newValue : TCustomImageList);
+    procedure SetAlphaSectionImages(newValue : TCustomImageList);
+    procedure SetAlphaSectionHotImages(newValue : TCustomImageList);
+    procedure SetAlphaSectionDisabledImages(newValue : TCustomImageList);
+    procedure SetAlphaItemDisabledImages(newValue : TCustomImageList);
+    procedure SetAlphaItemImages(newValue : TCustomImageList);
+    procedure SetAlphaItemHotImages(newValue : TCustomImageList);
+    procedure WMKeyDown(var Message: TWMKey); message WM_KEYDOWN;
+    procedure WMPaint(var Msg : TWMPaint); message WM_PAINT;
+    procedure WMNCPaint(var Msg : TWMNCPaint); message WM_NCPAINT;
+    procedure CMMouseEnter(var Msg : TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure CMEnter(var Msg : TCMEnter); message CM_ENTER;
+    procedure CMExit(var Msg : TCMExit); message CM_EXIT;
+    procedure WMMouseMove(var Msg : TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMLButtonUp(var Msg : TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMLButtonDown(var Msg : TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure WMSize(var Msg : TWMSize); message WM_SIZE;
+    procedure WMGetMinMaxInfo(var Msg : TWMGetMinMaxInfo); message WM_GETMINMAXINFO;
+    procedure CMHintShow(var Msg: TCMHintShow); message CM_HINTSHOW;
+    procedure CMDialogChar(var Msg: TCMDialogChar); message CM_DIALOGCHAR;
+    procedure WMGetDlgCode(var Msg: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure SetFlat(newValue : Boolean);
+    procedure DrawFlatBorder;
+    procedure ItemRemoved(Sender : TObject; Item : TCollectionItem);
+    procedure ItemAdded(Sender : TObject; Item : TCollectionItem);
+    procedure SectionRemoved(Sender : TObject; Item : TCollectionItem);
+    procedure SectionAdded(Sender : TObject; Item : TCollectionItem);
+    procedure SetFlatSections(newValue: Boolean);
+    procedure SetFlatItems(newValue: Boolean);
+    procedure SetItemsFont(newValue: TFont);
+    function GetSectionsFont: TFont;
+    procedure SetSectionsFont(newValue: TFont);
+    procedure SectionsFontChanged(Sender: TObject);
+    procedure ItemsFontChanged(Sender: TObject);
+    procedure SetVisibleSections(newValue : Boolean);
+    procedure ImagesChanged(Sender : TObject);
+    procedure SetItemSize(newValue : Integer);
+    procedure SetRightAlignedBar(newValue : Boolean);
+    procedure OnScrollTimer(Sender : TObject);
+    procedure SetSectionsPopupMenu(newValue : TPopupMenu);
+    procedure SetItemsPopupMenu(newValue : TPopupMenu);
+    function GetTopIndex : Integer;
+    procedure SetTopIndex(newValue : Integer);
+    procedure UpdateTracks;
+    procedure SetActiveSectionStyle(newValue: TFontStyles);
+    procedure SetActiveItemStyle(newValue: TFontStyles);
+    procedure SetTrackSectionFontColor(Value : TColor);
+    procedure SetTrackSectionBkColor(Value : TColor);
+    procedure SetTrackItemFontColor(Value : TColor);
+    procedure SetTrackItemBkColor(Value : TColor);
+    procedure SetFlatActiveItem(Value : boolean);
+    procedure SetKeepSelection(Value: Boolean);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure SetIconLocation(Value: TElSideBarIconLocation);
+    function IsTopIndexStored: Boolean;
+    procedure SetArrowColor(newValue: TColor);
+  protected
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FTransparentItems: Boolean;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+    procedure IntKeyDown  (var Key : Word; ShiftState : TShiftState);
+    procedure IntMouseDown(Button : TMouseButton; XPos, YPos : SmallInt);
+    procedure IntMouseUp  (Button : TMouseButton; XPos, YPos : SmallInt);
+    procedure IntMouseMove(XPos, YPos : SmallInt);
+    procedure IntMouseWheel(WheelDelta: Integer; MousePos: TPoint);
+    function  IntHintShow(var HintInfo : THintInfo): Boolean;
+
+    procedure CMControlChange(var Msg : TCMControlChange); message CM_CONTROLCHANGE;
+
+    procedure ConstrainedResize(var MinWidth, MinHeight, MaxWidth, MaxHeight: Integer); override;
+
+    procedure UpdateSectionPanels;
+    procedure TriggerItemChangeEvent; virtual;
+    procedure TriggerSectionChangeEvent; virtual;
+    function GetPopupMenu : TPopupMenu; override;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure CreateParams(var Params : TCreateParams); override;
+    function  GetSectionHeight : integer;
+    function  GetItemHeight : integer;
+    function  GetSectionRect(Section : TElSideBarSection) : TRect;
+    function  GetItemsRect : TRect;
+    function  GetTopSectionsRect : TRect;
+    function  GetBottomSectionsRect : TRect;
+    procedure UpdateSection(Section : TElSideBarSection);
+    procedure UpdateTopSections;
+    procedure UpdateBottomSections;
+    procedure UpdateItems;
+    procedure UpdateAllSections;
+    procedure UpdateBar;
+    procedure UpdateFrame; // Updates flat frame
+    function GetMinHeight : integer; virtual;
+    procedure CreateWnd; override;
+    {$IFNDEF LMDCOMP12}
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    {$ENDIF}
+    function GetChildOwner: TComponent; override;
+    procedure Loaded; override;
+    procedure Paint; override;
+    procedure ShowControl(AControl: TControl); override;
+    procedure AlignControls(AControl: TControl; var Rect: TRect); override;
+    procedure OnDelayTimer(Sender : TObject);
+    procedure StartDelayTimer(Item : TElSideBarItem);
+    procedure StopDelayTimer;
+    procedure DestroyWnd; override;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    // function GetThemedClassName: TLMDThemedItem; override;
+    function GetBackgroundClientRect: TRect; override;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure SetScrollButtonColor(Value: TColor);
+    procedure SetTransparentItems(Value: Boolean);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure UpdateChildControl;
+    {$IFDEF LMDCOMP12}
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    {$ELSE}
+    {$ENDIF}
+
+    procedure ScrollUp;
+    procedure ScrollDown;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+
+    procedure GetHitTest(X, Y : integer; var BarPart : TElSideBarPart; var Section : TElSideBarSection; var Item : TElSideBarItem);
+  published
+    property AutoSelectItem : Boolean read FAutoSelectItem write FAutoSelectItem default true;  { Published }
+    property Sections : TElSideBarSections read FSections write SetSections;  { Published }
+    property SectionIndex : Integer read GetSectionIndex write SetSectionIndex default -1;  { Published }
+    property ItemIndex : Integer read GetItemIndex write SetItemIndex default -1;  { Published }
+    property SectionsColor : TColor read FSectionsColor write SetSectionsColor default clBtnFace;  { Published }
+    property WordWrap : Boolean read FWordWrap write SetWordWrap default False;  { Published }
+    property Spacing : Integer read FSpacing write SetSpacing default 4{BarAdjust};  { Published }
+    property TopSpacing : Integer read FTopSpacing write SetTopSpacing default 4{BarAdjust} * 2;  { Published }
+    property ScrollDelay : Integer read FScrollDelay write SetScrollDelay default 100;  { Published }
+    property ItemChangeSound : TElSoundName read FItemChangeSound write FItemChangeSound;  { Published }
+    property SectionChangeSound : TElSoundName read FSectionChangeSound write FSectionChangeSound;  { Published }
+    property SectionTracking : Boolean read FSectionTracking write SetSectionTracking default true;  { Published }
+    property ItemTracking : Boolean read FItemTracking write SetItemTracking default true;  { Published }
+    property UnderlineTracked : Boolean read FUnderlineTracked write SetUnderlineTracked default true;  { Published }
+
+    property SoundMap : TElSoundMap read FSoundMap write SetSoundMap;
+
+    property ChangeDelay: Integer read FChangeDelay write FChangeDelay default 500;
+    property SectionImages : TCustomImageList read FSectionImages write SetSectionImages;
+    property SectionHotImages : TCustomImageList read FSectionHotImages write SetSectionHotImages;
+    property SectionDisabledImages : TCustomImageList read FSectionDisabledImages write SetSectionDisabledImages;
+
+    property ItemDisabledImages : TCustomImageList read FItemDisabledImages write SetItemDisabledImages;
+    property ItemImages : TCustomImageList read FItemImages write SetItemImages;
+    property ItemHotImages : TCustomImageList read FItemHotImages write SetItemHotImages;
+    property AlphaForSectionImages : TCustomImageList read FAlphaSectionImages write SetAlphaSectionImages;
+    property AlphaForSectionHotImages : TCustomImageList read FAlphaSectionHotImages write SetAlphaSectionHotImages;
+    property AlphaForSectionDisabledImages : TCustomImageList read FAlphaSectionDisabledImages write SetAlphaSectionDisabledImages;
+    property AlphaForItemDisabledImages : TCustomImageList read FAlphaItemDisabledImages write SetAlphaItemDisabledImages;
+    property AlphaForItemImages : TCustomImageList read FAlphaItemImages write SetAlphaItemImages;
+    property AlphaForItemHotImages : TCustomImageList read FAlphaItemHotImages write SetAlphaItemHotImages;
+    property FlatSections: Boolean read FFlatSections write SetFlatSections default true;
+    property FlatItems: Boolean read FFlatItems write SetFlatItems default true;
+    property FlatActiveItem : boolean read FFlatActiveItem write SetFlatActiveItem default False;
+    property ItemSize : Integer read FItemSize write SetItemSize default 36;  { Published }
+    property RightAlignedBar : Boolean read FRightAlignedBar write SetRightAlignedBar default False;  { Published }
+    property SectionHeight : Integer read FSectionHeight write SetSectionHeight default 0;  { Published }
+    property ItemsPopupMenu : TPopupMenu read FItemsPopup write SetItemsPopupMenu;
+    property SectionsPopupMenu : TPopupMenu read FSectionsPopup write SetSectionsPopupMenu;
+    property TopIndex : Integer read GetTopIndex write SetTopIndex stored IsTopIndexStored;  { Published }
+    property ActiveSectionStyle: TFontStyles read FActiveSectionStyle write SetActiveSectionStyle default [fsBold];
+    property ActiveItemStyle: TFontStyles read FActiveItemStyle write SetActiveItemStyle default [fsBold];
+    property ActiveBorderType : TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;  { Published }
+    property InactiveBorderType : TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;  { Published }
+
+    property Flat : Boolean read FFlat write SetFlat default false;  { Published }
+    property ItemsFont: TFont read FItemsFont write SetItemsFont;
+    property SectionsFont: TFont read GetSectionsFont write SetSectionsFont;
+    property VisibleSections : Boolean read FVisibleSections write SetVisibleSections default true;  { Published }
+
+    property TrackSectionFontColor : TColor read FTrackSectionFontColor write SetTrackSectionFontColor default clHighlight;
+    property TrackSectionBkColor   : TColor read FTrackSectionBkColor write SetTrackSectionBkColor default clBtnFace;
+    property TrackItemFontColor    : TColor read FTrackItemFontColor write SetTrackItemFontColor default clHighlight;
+    property TrackItemBkColor      : TColor read FTrackItemBkColor write SetTrackItemBkColor default clBtnShadow;
+    property KeepSelection: Boolean read FKeepSelection write SetKeepSelection default true;
+    property IconLocation: TElSideBarIconLocation read FIconLocation write SetIconLocation default ilTop;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides default [ebsLeft, ebsTop, ebsRight, ebsBottom];
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor default clBlack;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor default clBlack;
+    property ScrollButtonColor: TColor read FScrollButtonColor write
+        SetScrollButtonColor default clBtnFace;
+    property TransparentItems: Boolean read FTransparentItems write
+        SetTransparentItems default false;
+    property ArrowColor: TColor read FArrowColor write SetArrowColor default
+        clBtnText;
+
+    property OnItemChange : TNotifyEvent read FOnItemChange write FOnItemChange;
+    property OnSectionChange : TNotifyEvent read FOnSectionChange write FOnSectionChange;
+
+    property Background;
+    property BackgroundType;
+    property GradientStartColor;
+    property GradientEndColor;
+    property GradientSteps;
+
+    property Align nodefault;
+    property BorderStyle nodefault;
+    property Color default clBtnShadow;
+
+    property DragCursor;
+
+    property DragMode;
+    property Enabled;
+    property ParentColor;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    //property Transparent;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property OnClick;
+    property OnDblClick;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+
+    property Anchors;
+    property Constraints;
+
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property DragKind;
+
+  end;
+
+implementation
+
+end.

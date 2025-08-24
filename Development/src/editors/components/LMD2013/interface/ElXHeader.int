@@ -1,0 +1,494 @@
+unit ElXHeader;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXHeader unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,
+  Types,
+  Windows,
+  Graphics,
+  SysUtils,
+  Controls,
+  Messages,
+  Math,
+  Forms,
+  ImgList,
+  Themes,
+  CommCtrl,
+  StdCtrls,
+
+  ElVCLUtils,
+  ElTreeInplaceEditors,
+  ElHeader,
+  ElXTreeCell,
+
+  LMDObjectList,
+  LMDClass, LMDThemes,
+  LMDSysIn,
+  LMDTypes,
+  LMDBmp,
+  LMDUnicodeStrings,
+  LMDGraphUtils,
+  LMDProcs,
+  LMDFiles,
+  LMDHTMLUnit;
+
+type
+  TElXCustomHeader = class;
+  TElXHeaderCell = class;
+  TElXHeaderSections = class;
+  TElXHeaderSection = class;
+  TElXHeaderCellRow = class;
+
+  TElXHeaderSectionEvent = procedure(Sender: TElXCustomHeader; Section: TElXHeaderSection) of object;
+  TElXHeaderSectionCellEvent = procedure(Sender: TElXCustomHeader; Section: TElXHeaderSection; Cell: TElXHeaderCell) of object;
+  TMeasureXSectionEvent = procedure(Sender: TObject; Section: TElXHeaderSection; var Size: TPoint) of object;
+
+  TElXSectionRedrawEvent = procedure(Sender: TElXCustomHeader;
+    Canvas: TCanvas; Section: TElXHeaderSection; R: TRect; Pressed: boolean) of object;
+  TElXSectionCellDrawEvent = procedure (Sender: TElXCustomHeader; Canvas: TCanvas; Section: TElXHeaderSection; Cell: TElXHeaderCell; R: TRect; Pressed: Boolean) of object;
+
+  TElXSectionMoveEvent = procedure(Sender: TElXCustomHeader;
+    Section: TElXHeaderSection; OldPos, NewPos: integer) of object;
+  TElXSectionResizingEvent = procedure(Sender: TElXCustomHeader;
+    Section: TElXHeaderSection; State: TElHResizingStates; Width: integer) of object;
+
+  TXSectionChangeEvent = procedure(Sender: TElXCustomHeader; Section: TElXHeaderSection; Change: TSectionChangeMode) of object;
+  TElXHeaderLookupEvent = procedure(Sender: TObject; Section: TElXHeaderSection; var Text: TElFString) of object;
+  TElXHeaderLookupDoneEvent = procedure(Sender: TObject;
+    Section: TElXHeaderSection;
+    Text: TElFString;
+    Accepted: boolean) of object;
+  TXPictureNeededEvent = procedure(Sender: TElXCustomHeader; Section: TElXHeaderSection; var ImageIndex: integer) of object;
+
+  TElXHeaderSection = class(TElHeaderSection)
+  private
+//    FAlignment: TAlignment;
+//    FPicAlign: TAlignment;
+    FTrackedCellIndx: Integer;
+//    procedure SetAlignment(const Value: TAlignment);
+  protected
+    FSections: TElXHeaderSections;
+    FClickedCellIndx: Integer;
+    FSortedCellIndx: Integer;
+    procedure SetParentSection(newValue: TElXHeaderSection);
+    function GetParentSection: TElXHeaderSection;
+    function GetCellIndexByY(AY: Integer): Integer;
+    function GetIndex: Integer; override;
+    procedure SetIndex(Value: integer);override;
+    function GetPosition: Integer;override;
+    function GetText: TLMDString; override;
+    procedure SetText(value: TLMDString); override;
+    procedure SetSortMode(value: TElSSortMode);override;
+    function GetCell(ARowIndex: Integer): TElXHeaderCell;
+    procedure SetAlignment(value: TElSAlignment);override;
+  public
+    procedure UpdateSection;override;
+    constructor Create(AOwner: TElXCustomHeader; ASections: TElXHeaderSections);
+    destructor Destroy; override;
+    // Temporarily (???) been made public for drawing purpose
+//    property PicAlign: TAlignment read FPicAlign;
+//    property Alignment: TAlignment read FAlignment write SetAlignment default taLeftJustify;
+//    property PictureAlign: TAlignment read FPicAlign write FPicAlign;
+    property Cell[ARowIndex: Integer]: TElXHeaderCell read GetCell;
+  published
+    property ParentSection: TElXHeaderSection read GetParentSection write SetParentSection;
+  end;
+
+  TElXHeaderSections = class(TElHeaderSections)
+  protected
+    FIgnoreGutterState: Boolean;
+    function GetSectionsOrder: string; override;
+    procedure SetSectionsOrder(newValue: string); override;
+    function GetCellIndex(ACell: TElXCustomTreeCell): Integer;
+    function GetCount: Integer; override;
+    function GetSection(AIndex: Integer): TElHeaderSection; override;
+    procedure SetSection(index: integer; Section: TElHeaderSection); override;
+    function GetXSection(AIndex: Integer): TElXHeaderSection; virtual;
+    procedure SetXSection(index: integer; Section: TElXHeaderSection); virtual;
+    function GetSectionByPos(index: integer): TElHeaderSection; override;
+    function GetXSectionByPos(index: integer): TElXHeaderSection; virtual;
+    procedure IntReadData(Stream: TStream; ClearCurrent: boolean); override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure CellsReadData(Stream: TStream);virtual;
+    procedure CellsWriteData(Stream: TStream);virtual;
+    function GetSectionList: TLMDObjectList;
+    function GetCustomHeaderSection(AIndex: Integer): TElXHeaderSection;
+    property SectionList: TLMDObjectList read GetSectionList;
+    procedure CheckJoin(Index: Integer);
+    procedure MoveXSection(ASection: TElXHeaderSection; ANewPos: integer); virtual;
+  public
+    procedure Clear; override;
+    procedure SaveToFile(FileName: TLMDString);override;
+    procedure LoadFromFile(FileName: TLMDString);override;
+    destructor Destroy; override;
+    procedure Assign(source: TPersistent); override;
+    function AddSection: TElXHeaderSection; reintroduce;
+    function CreateSection: TElHeaderSection; override;
+    function InsertSection(AColumnIndex: integer): TElHeaderSection; override;
+//    procedure Clear; override;
+    procedure ClearSorting; virtual;
+    procedure MoveSection(ASection: TElHeaderSection; ANewPos: integer); override;
+    property Sections[AIndex: Integer]: TElXHeaderSection read GetCustomHeaderSection;
+    property ItemByPos[Index: integer]: TElXHeaderSection read GetXSectionByPos;
+    property Item[Index: integer]: TElXHeaderSection read GetXSection write SetXSection; default;
+    procedure DeleteSection(Section: TElHeaderSection); override;
+  end;
+
+  TElXCustomHeader = class(TCustomElHeader)
+  protected
+    FSectionOffset: Integer;
+    FRowsList: TLMDObjectList;
+    FOnMeasureSection: TMeasureXSectionEvent;
+    FOnFilterCall: TElXHeaderSectionEvent;
+    FOnSectionResizing: TElXSectionResizingEvent;
+    FOnPictureNeeded: TXPictureNeededEvent;
+    FOnSectionClick: TElXHeaderSectionEvent;
+    FOnSectionDraw: TElXSectionRedrawEvent;
+    FOnSectionCellPostDraw, FOnSectionCellDraw: TElXSectionCellDrawEvent;
+    FOnSectionResize: TElXHeaderSectionEvent;
+    FOnSectionDelete: TElXHeaderSectionEvent;
+    FOnSectionMove: TElXSectionMoveEvent;
+    FOnSectionReindex: TElXSectionMoveEvent;
+    FOnVisibleChange: TElXHeaderSectionEvent;
+    FOnSectionChange: TXSectionChangeEvent;
+    FOnSectionCreate: TElXHeaderSectionEvent;
+    FOnHeaderLookup: TElXHeaderLookupEvent;
+    FOnHeaderLookupDone: TElXHeaderLookupDoneEvent;
+    FOnSectionExpand: TElXHeaderSectionEvent;
+    FOnSectionCollapse: TElXHeaderSectionEvent;
+    FOnSectionAutoSize: TElXHeaderSectionEvent;
+    FOnSectionCellClick: TElXHeaderSectionCellEvent;
+    FRowHeight: Integer;
+    FDelSectionNum: Integer;
+    FAddedSectionNum: Integer;
+    procedure CancelOldRightAlignedOrder;override;
+    function SectionOffset: Integer;
+    procedure SetFixedColNum(Value: Integer);override;
+    function GetFixedColNum: Integer;override;
+    function CreateHeaderCellRow: TElXHeaderCellRow;virtual;
+    function  CreateSections: TElHeaderSections; override;
+    procedure SetRowHeight(Value: Integer);virtual;
+    procedure GetDragImage(XPos, YPos: Integer);reintroduce;
+    procedure TriggerSectionAutoSizeEvent(Section: TElHeaderSection); override;
+    function GetPressedItem: TElXHeaderSection;
+    function GetPressed: Boolean;
+    function GetDropSrc: TElXHeaderSection;
+    function GetDropTrg: TElXHeaderSection;
+    function GetTrackSection: TElXHeaderSection;
+    function GetAlphaImages: TCustomImageList;
+    function GetRender: TLMDHTMLRender;
+    function GetItem(AIndex: Integer): TElXHeaderCellRow;
+    procedure SetRowCount(const AValue: Integer);virtual;
+    function GetRowCount: Integer;
+    procedure Paint; override;
+    procedure RedrawSection(ACanvas: TCanvas; ASection: TElHeaderSection; AR: TRect; AxHOffs: integer; ADithered: Boolean); override;
+    procedure RedrawSectionCell(ACanvas: TCanvas; ASection: TElHeaderSection; AR: TRect; AxHOffs: integer; ADithered: Boolean; ARowIndex: Integer); virtual;
+    function GetXSectionRect(AItemNum, SectionPos: integer): TRect;
+    function GetDragSectionRect(SectionPos: integer): TRect;virtual;
+    procedure RedrawSections; override;
+    procedure InvalidateRight(AValue: integer); override;
+    function GetSections: TElXHeaderSections;
+    procedure SetSections(const Value: TElXHeaderSections);
+    function InResizeArea(AX, AY: integer; var AHitSection: TElXHeaderSection): boolean; reintroduce;
+    procedure IntLButtonDown(XPos, YPos: SmallInt);override;
+    procedure IntLButtonUp(XPos, YPos: SmallInt);override;
+    procedure IntMouseMove(XPos, YPos: SmallInt); override;
+    procedure DoSectionMove(Section: TElHeaderSection; OldPos, NewPos: integer); override;
+    procedure DoSectionReindex(Section: TElHeaderSection; OldIndex, NewIndex: integer); override;
+    procedure DoSectionClick(Section: TElHeaderSection); override;
+    procedure DoSectionDraw(Canvas: TCanvas; Section: TElHeaderSection; R: TRect; Pressed: boolean); override;
+    procedure DoSectionCellDraw(Canvas: TCanvas; Section: TElXHeaderSection; Cell: TElXHeaderCell; R: TRect; Pressed: boolean); virtual;
+    procedure DoSectionResize(Section: TElHeaderSection); override;
+    procedure DoNotifySectionChange(Section: TElHeaderSection; Change: TSectionChangeMode); override;
+    procedure DoSectionCreate(Section: TElHeaderSection); override;
+    procedure DoSectionDelete(Section: TElHeaderSection); override;
+    procedure DoVisChanged(Section: TElHeaderSection); override;
+    procedure DoSectionLookupEvent(Section: TElHeaderSection; var Text: TElFString); override;
+    procedure DoSectionLookupDoneEvent(Section: TElHeaderSection; Text: TLMDString; Accepted: boolean); override;
+    procedure DoSectionExpandEvent(Section: TElHeaderSection); override;
+    procedure DoSectionCollapseEvent(Section: TElHeaderSection); override;
+    procedure DoSectionCellClick(Section: TElXHeaderSection; Cell: TElXHeaderCell);virtual;
+    procedure DoSectionCellPostDraw(Canvas: TCanvas; Section: TElXHeaderSection; Cell: TElXHeaderCell; R: TRect; Pressed: Boolean);virtual;
+    procedure RecheckMasterCells;virtual;
+
+    procedure DoSectionResizing(Section: TElHeaderSection; State: TElHResizingStates; NewWidth: integer); override;
+    procedure TriggerFilterCallEvent(Section: TElHeaderSection); override;
+    procedure TriggerMeasureSectionEvent(Section: TElHeaderSection; var Size: TPoint); override;
+    function DoGetPicture(Section: TElHeaderSection): integer; override;
+    function GetResizableWidth: integer;override;
+//    function RigthAndHaveGutter: Boolean;override;
+    procedure AdjustHeaderHeight; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property Sections: TElXHeaderSections read GetSections write SetSections;
+    function GetSectionRect(SectionNum: integer): TRect;override;
+    procedure Loaded; override;
+    function MeasureSectionWidth(Section: TElHeaderSection; TextWidth:PInteger;SectionHeight: PInteger): integer; override;
+
+    function CalcHeaderHeight: integer; override;
+
+    property RowsList: TLMDObjectList read FRowsList;
+    property RowCount: Integer read GetRowCount write SetRowCount default 1;
+    property Rows[AIndex: Integer]: TElXHeaderCellRow read GetItem;
+
+    // Temporarily (???) been made public for drawing purpose
+    property PressedSection: TElXHeaderSection read GetPressedItem;
+    property Pressed: Boolean read GetPressed;
+    property DropSrc: TElXHeaderSection read GetDropSrc;
+    property DropTrg: TElXHeaderSection read GetDropTrg;
+    property TrackSection: TElXHeaderSection read GetTrackSection;
+    property AlphaImages: TCustomImageList read GetAlphaImages;
+    property HTMLRender: TLMDHTMLRender read GetRender;
+    property OnSectionAutoSize: TElXHeaderSectionEvent read FOnSectionAutoSize write FOnSectionAutoSize;
+    property OnSectionClick: TElXHeaderSectionEvent read FOnSectionClick
+      write FOnSectionClick;
+    property OnSectionCellPostDraw: TElXSectionCellDrawEvent read FOnSectionCellPostDraw
+      write FOnSectionCellPostDraw;
+    property OnSectionCellDraw: TElXSectionCellDrawEvent read FOnSectionCellDraw
+      write FOnSectionCellDraw;
+    property OnSectionDraw: TElXSectionRedrawEvent read FOnSectionDraw
+      write FOnSectionDraw;
+    property OnSectionResize: TElXHeaderSectionEvent read FOnSectionResize
+      write FOnSectionResize;
+
+    property OnSectionResizing: TElXSectionResizingEvent read FOnSectionResizing
+      write FOnSectionResizing;
+    property OnMeasureSection: TMeasureXSectionEvent read FOnMeasureSection write FOnMeasureSection;
+    property OnFilterCall: TElXHeaderSectionEvent read FOnFilterCall write FOnFilterCall;
+    property OnPictureNeeded: TXPictureNeededEvent read FOnPictureNeeded
+      write FOnPictureNeeded;
+
+    property OnSectionDelete: TElXHeaderSectionEvent read FOnSectionDelete
+      write FOnSectionDelete;
+    property OnSectionMove: TElXSectionMoveEvent read FOnSectionMove
+      write FOnSectionMove;
+    property OnSectionReindex: TElXSectionMoveEvent read FOnSectionReindex write FOnSectionReindex;
+    property OnSectionShowHide: TElXHeaderSectionEvent read FOnVisibleChange
+      write FOnVisibleChange;
+    property OnSectionChange: TXSectionChangeEvent read FOnSectionChange
+      write FOnSectionChange;
+    property OnSectionCreate: TElXHeaderSectionEvent read FOnSectionCreate
+      write FOnSectionCreate;
+    property OnHeaderLookup: TElXHeaderLookupEvent read FOnHeaderLookup
+      write FOnHeaderLookup;
+    property OnHeaderLookupDone: TElXHeaderLookupDoneEvent read FOnHeaderLookupDone
+      write FOnHeaderLookupDone;
+    property OnSectionExpand: TElXHeaderSectionEvent read FOnSectionExpand
+      write FOnSectionExpand;
+    property OnSectionCollapse: TElXHeaderSectionEvent read FOnSectionCollapse
+      write FOnSectionCollapse;
+    property OnSectionCellClick: TElXHeaderSectionCellEvent read FOnSectionCellClick
+      write FOnSectionCellClick;
+    property RowHeight: Integer read FRowHeight write SetRowHeight;
+  end;
+
+  TElXHeaderCell = class(TElXBaseCell)
+  private
+  protected
+    FOwner: TElXHeaderCellRow;
+    FDithered: Boolean;
+    FXOffset: Integer;
+    FHeaderSection: TElXHeaderSection;
+    FLeft: Integer;
+    FWidth: Integer;
+    FTag: Integer;
+    FAlignment: TElSAlignment;
+    function GetHeaderSection: TPersistent; virtual;
+    function GetText: TLMDString; override;
+    function GetIndex: Integer; override;
+    function GetLeft: Integer; virtual;
+    function GetWidth: Integer; virtual;
+    function GetHeight: Integer; virtual;
+    procedure SetText(const AText: TLMDString); override;
+    function GetJointCellMaster: TElXHeaderCell;
+    function GetRowIndex: Integer;override;
+    function GetBottom: Integer;
+    function GetTop: Integer;
+    procedure LoadFromStream(Stream : TStream);override;
+    procedure WriteToStream(Stream : TStream);override;
+    procedure SetAlignment(value: TElSAlignment);
+  public
+    constructor Create(AOwner: TElXHeaderCellRow; AHeaderSection: TElXHeaderSection);reintroduce;
+    procedure Paint(const ACanvas: TCanvas; const ARect: TRect); virtual;
+    procedure Join(ARowCount, AColumnCount: Integer); override;
+    procedure Split; override;
+    procedure SmartSplit; virtual;
+    property RowIndex: Integer read GetRowIndex;
+    property HeaderSection: TElXHeaderSection read FHeaderSection;
+    property Dithered: Boolean read FDithered write FDithered;
+//    property XOffset: Integer read FXOffset write FXOffset;
+    property Left: Integer read GetLeft;
+    property Top: Integer read GetTop;
+    property Tag: Integer read FTag write FTag default 0;
+    property Bottom: Integer read GetBottom;
+    property Owner: TElXHeaderCellRow read FOwner write FOwner;
+    property Height: Integer read GetHeight;
+    property Width: Integer read GetWidth;
+    property Alignment: TElSAlignment read FAlignment write SetAlignment default hsaLeft;
+    property Index;
+    property Text;
+    property JointCellRole;
+    property JointRowCount;
+    property JointColumnCount;
+    property JointCellMaster:TElXHeaderCell read GetJointCellMaster;
+  end;
+
+  TElXHeaderCellRow = class(TElXBaseCellRow)
+  protected
+    FOwner: TElXCustomHeader;
+    FComplexHeight: Integer;
+    function CellOffset: integer;
+    function GetCell(AIndex: Integer): TElXHeaderCell;reintroduce;virtual;
+    function IntGetCount: Integer; override;
+    procedure SplitCells;
+    function CreateCell(AHeaderSection: TElXHeaderSection): TElXHeaderCell; reintroduce;
+    function GetHeight: Integer; virtual;
+    procedure SetHeight(newValue: Integer);virtual;
+    function GetRowIndex: Integer; virtual;
+    function GetHeader: TElXCustomHeader;
+  public
+    constructor Create(AOwner: TElXCustomHeader);virtual;
+    destructor Destroy; override;
+    function InsertCell(AIndex: Integer; AHeaderSection: TElXHeaderSection; Convert: Boolean = True): TElXHeaderCell; virtual;
+    function IndexOf(ACell: TElXHeaderCell): Integer; reintroduce;virtual;
+    procedure Delete(AIndex: Integer); override;
+    property Cell[AIndex: Integer]: TElXHeaderCell read GetCell; default;
+    property Height: Integer read GetHeight write SetHeight;
+    property RowIndex: Integer read GetRowIndex;
+    property Count;
+  end;
+
+  TElXHeader = class(TElXCustomHeader)
+  published
+    property RowCount;
+    property RowHeight;
+    property Owner;
+    property ActiveFilterColor;
+    property AllowDrag;
+    property Align default alTop;
+    property Color;
+    property DefaultWidth;
+    property Enabled;
+    property Flat;
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+    property MoveOnDrag;
+    property Font;
+    property FilterColor;
+    property Images;
+    property AlphaForImages;
+
+    property LookupStyle;
+    property ImageForm;
+
+    property InvertSortArrows;
+
+    property LockHeight;
+
+    property MultiSort;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ResizeOnDrag;
+    property RightAlignedText;
+    property RightAlignedOrder;
+    property SectionsWidth;
+    property Sections;
+    property ShowHint;
+    property StickySections;
+    property Tracking;
+
+    property Storage;
+    property StoragePath;
+
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property WrapCaptions;
+
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnSectionResizing;
+    property OnMeasureSection;
+    property OnSectionClick;
+    property OnSectionResize;
+    property OnSectionDraw;
+    property OnSectionDelete;
+    property OnSectionMove;
+    property OnSectionShowHide;
+    property OnPictureNeeded;
+    property OnSectionChange;
+    property OnSectionCreate;
+    property OnSectionExpand;
+    property OnSectionCollapse;
+    property OnHeaderLookup;
+    property OnHeaderLookupDone;
+    property OnSectionCellClick;
+    property OnSectionCellDraw;
+    property OnSectionCellPostDraw;
+    property OnHTMLImageNeeded;
+    property OnHTMLImageNeededEx;
+
+    property OnSectionAutoSize;
+    property OnFilterCall;
+
+    property OnStartDock;
+    property OnEndDock;
+    property OnContextPopup;
+  end;
+
+implementation
+
+end.

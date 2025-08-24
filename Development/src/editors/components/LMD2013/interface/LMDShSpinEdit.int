@@ -1,0 +1,161 @@
+unit LMDShSpinEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDSHSpinEdit unit (RM)
+----------------------
+Common control for all Packs / used at Designtime
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Menus, Messages, Classes, Graphics, Controls, Forms,
+  Stdctrls, Extctrls;
+
+type
+
+  {************************* TLMDSHSpinEdit ***********************************}
+  TLMDShSpinEdit = class(TCustomEdit)
+  private
+    FAlignment : TAlignment;
+    FMinValue,
+    FMaxValue,
+    FLineSize,
+    FPageSize:LongInt;
+    FSize:Byte;
+    FEditorEnabled:Boolean;
+    FButton: Pointer;
+    FSuffix:String;
+    FButtonWin: TWinControl;
+    procedure SetEditRect;
+    procedure SetInteger(Index:Integer; aValue:LongInt);
+    procedure SetInterval(aValue:Word);
+    procedure SetSize(aValue:Byte);
+    procedure SetSuffix(aValue:String);
+    procedure SetValue(aValue:LongInt);
+    procedure SetAlignment(aValue:TAlignment);
+    function GetInterval:Word;
+    function GetMinHeight: Integer;
+    function GetValue: LongInt;
+    procedure AdjustSizeLMD;
+    function CheckValue(aValue:LongInt):LongInt;
+
+    procedure CMEnabledChanged(var Msg:TMessage); message CM_EnabledChanged;
+    procedure CMEnter(var Message: TCMGOTFOCUS);message CM_ENTER;
+    procedure CMExit(var Message: TCMExit);message CM_EXIT;
+    procedure WMCut(var Message: TWMCut);message WM_CUT;
+    procedure CMTextChanged(var Msg:TMessage); message CM_TextChanged;
+    procedure WMPaste(var Message: TWMPaste);message WM_PASTE;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateWnd; override;
+    procedure DownClick (Sender: TObject); virtual;
+    function IsValidChar(Key: Char): Boolean; virtual;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    function DoMouseWheelDown(Shift: TShiftState; MousePos: TPoint): Boolean; override;
+    function DoMouseWheelUp(Shift: TShiftState; MousePos: TPoint): Boolean; override;
+    procedure UpClick (Sender: TObject); virtual;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property Button: Pointer read FButton;
+    published
+    property Alignment: TAlignment read FAlignment write SetAlignment default taLeftJustify;
+    property EditorEnabled: Boolean read FEditorEnabled write FEditorEnabled default True;
+    property Interval:Word read GetInterval write SetInterval default 100;
+    property LineSize:LongInt index 2 read FLineSize write SetInteger default 1;
+    property MaxValue:LongInt index 0 read FMaxValue write SetInteger default 100;
+    property MinValue:LongInt index 1 read FMinValue write SetInteger default 0;
+    property PageSize:LongInt index 3 read FPageSize write SetInteger default 10;
+    property Suffix:String read FSuffix write SetSuffix;
+    property TriangleSize:Byte read FSize write SetSize default 3;
+
+    property AutoSelect;
+    property AutoSize;
+    property BorderStyle;
+    property Color;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property MaxLength;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ReadOnly;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property Value: LongInt read GetValue write SetValue default 0;
+
+    property OnChange;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDrag;
+
+    // V4 enhancements
+    property Anchors;
+    property Constraints;
+    property DragKind;
+    property BiDiMode;
+    property ParentBiDiMode;
+    property OnEndDock;
+    property OnStartDock;
+    property OnMouseWheelDown;
+    Property OnMouseWheelUp;
+
+  end;
+
+implementation
+
+end.

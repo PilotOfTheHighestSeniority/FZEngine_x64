@@ -1,0 +1,112 @@
+unit ElTreeMaskEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreemaskEdit unit
+-------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  Controls,
+  Forms,
+  Graphics,
+  SysUtils,
+  Classes,
+  StdCtrls,
+  Types,
+  // ToDo
+  MaskUtils,
+  Mask,
+
+  LMDProcs,
+
+  ElStyleMan,
+  ElTree,
+  ElHeader,
+  ElMaskEdit,
+  ElTreeInplaceEditors;
+
+type
+    TElTreeInplaceMaskEdit = class(TElTreeInplaceEditor)
+    private
+      SaveWndProc: TWndMethod;
+      procedure EditorWndProc(var Message : TMessage);
+      procedure SetCharCase(Value: TEditCharCase);
+      function GetCharCase: TEditCharCase;
+      // ToDo
+      procedure SetEditMask(Value: TEditMask);
+      function GetEditMask: TEditMask;
+      function GetPasswordChar: Char;
+      procedure SetPasswordChar(Value: Char);
+    protected
+      procedure AdjustBounds; override;
+      function GetEditor: TElMaskEdit;
+      procedure DoStartOperation; override;
+      procedure DoStopOperation(Accepted : boolean); override;
+      function GetVisible: Boolean; override;
+      procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+          boolean); override;
+      procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+      procedure SetEditorParent; override;
+      function GetStyleManager: TElStyleManager;
+      function GetStyleName: string;
+      procedure SetStyleManager(Value: TElStyleManager);
+      procedure SetStyleName(const Value: string);
+    public
+      constructor Create(AOwner : TComponent); override;
+      destructor Destroy; override;
+      property Editor: TElMaskEdit read GetEditor;
+    published
+      property Font;
+      property CharCase: TEditCharCase read GetCharCase write SetCharCase stored True;
+      // ToDo
+      property EditMask: TEditMask read GetEditMask write SetEditMask;
+      property PasswordChar: Char read GetPasswordChar write SetPasswordChar;
+
+      property StyleManager: TElStyleManager read GetStyleManager write
+          SetStyleManager;
+      property StyleName: string read GetStyleName write SetStyleName;
+    end;
+
+implementation
+
+end.

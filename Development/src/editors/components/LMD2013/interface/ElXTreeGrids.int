@@ -1,0 +1,478 @@
+unit ElXTreeGrids;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXTreeGrids unit
+-----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+
+    Windows,
+    Messages,
+    Controls,
+    Forms,
+    SysUtils,
+    StdCtrls,
+    Classes,
+    Types,
+
+    ElTreeInplaceEditors,
+    ElStrArray,
+    ElXTree,
+    ElHeader,
+    ElStrUtils,
+    ElVCLUtils,
+    ElTreeBtnEdit
+
+    {$ifdef LMD_UNICODE}
+    , LMDUnicodeStrings
+    {$endif};
+
+type
+
+     TCustomElTreeGrid = class(TCustomElXTree)
+     private
+       FgoAlwaysShowEditor: Boolean;
+       FgoRowSelect: Boolean;
+       FgoColMoving: Boolean;
+       FgoTabs: Boolean;
+
+       procedure SetgoRowSelect(Value: Boolean);
+       procedure SetgoColMoving(Value: Boolean);
+       function GetCol: Integer;
+       procedure SetCol(Value: Integer);
+       function GetRow: Integer;
+       procedure SetRow(Value: Integer);
+       function GetLeftCol: Integer;
+       procedure SetLeftCol(Value: Integer);
+       function GetColCount: Integer;
+       procedure SetColCount(Value: Integer);
+       function GetColWidths(Index: Integer): Integer;
+       procedure SetColWidths(Index: Integer; Value: Integer);
+       function GetDefaultColWidth: Integer;
+       procedure SetDefaultColWidth(Value: Integer);
+       function GetDefaultRowHeight: Integer;
+       procedure SetDefaultRowHeight(Value: Integer);
+       function GetEditorMode: Boolean;
+       procedure SetEditorMode(Value: Boolean);
+       function GetRowCount: Integer;
+       procedure SetRowCount(Value: Integer);
+       function GetTopRow: Integer;
+       procedure SetTopRow(Value: Integer);
+       function GetgoEditing: Boolean;
+       procedure SetgoEditing(Value: Boolean);
+     protected
+       FgoTabSkipNonEditable: Boolean;
+       FgoDeletion: Boolean;
+       FOnRowAdded: TNotifyEvent;
+       procedure KeyDownTransfer(Sender : TObject; var Key : Word; Shift :
+           TShiftState); override;
+       procedure WMChar(var Message: TMessage); message WM_CHAR;
+       procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+       function CreateView: TElXTreeView; override;
+       function GetAsCell(ACol, ARow : Integer): TElXTreeItem;
+
+       procedure MouseDownTransfer(Sender : TObject; Button : TMouseButton; Shift :
+           TShiftState; X : Integer; Y : Integer); override;
+       procedure EnsureColumnVisible(SectionNumber : integer);
+       function GetNextTabSection(SectionIndex : integer; var ToNextItem : boolean):
+           TElHeaderSection;
+       function GetPrevTabSection(SectionIndex : integer; var ToNextItem : boolean):
+           TElHeaderSection;
+       procedure TriggerRowAddedEvent; virtual;
+       property goAlwaysShowEditor: Boolean read FgoAlwaysShowEditor write
+           FgoAlwaysShowEditor;
+       property goRowSelect: Boolean read FgoRowSelect write SetgoRowSelect;
+       property goColMoving: Boolean read FgoColMoving write SetgoColMoving default true;
+       property goTabs: Boolean read FgoTabs write FgoTabs;
+       property goDeletion: Boolean read FgoDeletion write FgoDeletion default false;
+       property goEditing: Boolean read GetgoEditing write SetgoEditing default true;
+       property goTabSkipNonEditable: Boolean read FgoTabSkipNonEditable write FgoTabSkipNonEditable;
+
+       property ColCount: Integer read GetColCount write SetColCount default 5;
+       property DefaultColWidth: Integer read GetDefaultColWidth write
+           SetDefaultColWidth default 64;
+       property DefaultRowHeight: Integer read GetDefaultRowHeight write
+           SetDefaultRowHeight default 24;
+       property EditorMode: Boolean read GetEditorMode write SetEditorMode;
+       property RowCount: Integer read GetRowCount write SetRowCount default 5;
+       property OnRowAdded: TNotifyEvent read FOnRowAdded write FOnRowAdded;
+     public
+       function CellRect(ACol, ARow: Longint): TRect;
+       procedure MouseToCell(X, Y: Integer; var ACol, ARow: Longint);
+       constructor Create(Owner : TComponent); override;
+       function GetNextEditableSection(Section : TElHeaderSection; GoForward :
+           boolean): TElHeaderSection;
+       property Col: Integer read GetCol write SetCol;
+       property ColWidths[Index: Integer]: Integer read GetColWidths write
+           SetColWidths;
+       property LeftCol: Integer read GetLeftCol write SetLeftCol;
+       property Row: Integer read GetRow write SetRow;
+       property TopRow: Integer read GetTopRow write SetTopRow;
+     published
+       property VerticalLines default true;
+       property HorizontalLines default true;
+     end;
+
+     TElXTreeTrickyInplaceEdit = class(TElTreeInplaceButtonEdit)
+     private
+       FDummyStr : string;
+     published
+       property Name : string read FDummyStr;
+       property Tree : string read FDummyStr;
+     end;
+
+     TElXTreeStringGrid = class(TCustomElTreeGrid)
+     private
+       FCols : TLMDStringArray;
+       FRows: TLMDStringArray;
+       FEditor : TElTreeInplaceButtonEdit;
+       FSavedEditWndProc: TWndMethod;
+       function GetCols(Index: Integer): TLMDStrings;
+       procedure SetCols(Index: Integer; Value: TLMDStrings);
+       function GetRows(Index: Integer): TLMDStrings;
+       procedure SetRows(Index: Integer; Value: TLMDStrings);
+       function GetCells(ACol, ARow: Integer): TLMDString;
+       procedure SetCells(ACol, ARow: Integer; Value: TLMDString);
+       function GetObjects(ACol, ARow: Integer): TObject;
+       procedure SetObjects(ACol, ARow: Integer; Value: TObject);
+       procedure SetEditor(Value : TElTreeInplaceButtonEdit);
+       protected
+       FUseDefaultEditor: Boolean;
+       procedure TriggerInplaceEditorNeeded(Item : TElXTreeItem; SectionIndex : Integer;
+        SupposedFieldType : TElFieldType; var Editor : TElTreeInplaceEditor); override;
+       procedure OnFontChange(Sender: TObject); override;
+
+       procedure KeyDownTransfer(Sender : TObject; var Key : Word; Shift :
+           TShiftState); override;
+       procedure EditorKeyDown(Sender  : TObject; var Key : Word; Shift : TShiftState);
+       procedure EditWndProc(var Message: TMessage);
+       function GetIncSearchColumnText(Item : TElXTreeItem): TLMDString; override;
+     public
+       constructor Create(Owner : TComponent); override;
+       destructor Destroy; override;
+       property Cols[Index: Integer]: TLMDStrings read GetCols write SetCols;
+       property Rows[Index: Integer]: TLMDStrings read GetRows write SetRows;
+       property Cells[ACol, ARow: Integer]: TLMDString read GetCells write SetCells;
+           default;
+       property Objects[ACol, ARow: Integer]: TObject read GetObjects write SetObjects;
+
+       property Editor : TElTreeInplaceButtonEdit read FEditor
+                                                  write SetEditor;
+       published
+       property UseDefaultEditor: Boolean read FUseDefaultEditor write
+           FUseDefaultEditor default false;
+
+       property ColCount default 5;
+       property RowCount default 5;
+       property goAlwaysShowEditor  default false;
+       property goRowSelect default false;
+       property goColMoving default true;
+       property goDeletion default false;
+       property goEditing default true;
+       property goTabs default false;
+       property goTabSkipNonEditable default false;
+       property DefaultColWidth default 64;
+       property DefaultRowHeight default 24;
+
+       property AlwaysKeepFocus;
+       property AlwaysKeepSelection;
+       property AutoCollapse;
+       property AutoExpand;
+       property AutoLineHeight;
+
+       property DefaultSectionWidth;
+
+       property BarStyle;
+       property BarStyleVerticalLines;
+
+       property CheckBoxFlat;
+       property CheckBoxGlyph;
+       property CheckBoxSize;
+
+       property IgnoreEnabled;
+       property IncrementalSearch;
+       property IncrementalSearchScope;
+       property IncrementalSearchTimeout;
+       property KeepSelectionWithinLevel;
+       property MainTextType;
+       property MouseFrameSelect;
+       property PathSeparator;
+       property QuickEditMode;
+       property RowHotTrack;
+
+       property SortUseCase;
+       property StripedOddColor;
+       property StripedEvenColor;
+       property StripedItems;
+
+       property ActiveBorderType;
+       property Align;
+       property AutoLookup;
+       property AutoResizeColumns;
+       property Anchors;
+       property Action;
+       property Constraints;
+       property DockOrientation;
+       property Floating;
+       property BevelKind;
+       property DragKind;
+       property DoubleBuffered;
+       property AdjustMultilineHeight;
+       property Background;
+       property BackgroundType;
+       property BorderStyle;
+       property ChangeDelay;
+       property ChangeStateImage;
+       property Ctl3D;
+       property ParentCtl3D;
+       property Color;
+       property Cursor;
+       property CustomCheckboxes;
+       property CustomPlusMinus;
+       property VertDivLinesColor;
+       property HorzDivLinesColor;
+       property DragCursor;
+       property DragAllowed;
+       property DragTrgDrawMode;
+       property DragType;
+       property DragExpandDelay;
+       property DragImageMode;
+       property DrawFocusRect;
+       property DragRectAcceptColor;
+       property DragRectDenyColor;
+
+       property Enabled;
+       property ExpandOnDragOver;
+       property ExplorerEditMode;
+       property FilteredVisibility;
+       property Flat;
+       property FlatFocusedScrollbars;
+       property FocusedSelectColor;
+       property FocusedSelectTextColor;
+       property ForcedScrollBars;
+       property Font stored true;
+       property GradientStartColor;
+       property GradientEndColor;
+       property GradientSteps;
+       property HeaderActiveFilterColor;
+       property HeaderColor;
+       property HeaderHeight default 0;
+       property HeaderHotTrack;
+       property HeaderInvertSortArrows;
+       property HeaderSections;
+       property HeaderFilterColor;
+       property HeaderFlat;
+       property HeaderImages;
+       property HeaderFont;
+       property HeaderUseTreeFont;
+       property HorzArrowsScroll;
+       property AlphaForHeaderImages;
+       property HeaderWrapCaptions;
+       property HideFocusRect;
+       property HideHintOnTimer;
+       property HideHintOnMove;
+       property HideSelectColor;
+       property HideSelectTextColor;
+       property HideSelection;
+       property HighlightAlphaLevel;
+       property HorizontalLines default true;
+       property HideHorzScrollBar;
+       property HideVertScrollBar;
+       property Hint;
+       property HorzScrollBarStyles;
+       property HeaderImageForm;
+       property ImageForm;
+       property Images;
+       property Images2;
+       property AlphaForImages;
+       property AlphaForImages2;
+       property InactiveBorderType;
+       property InplaceEditorDelay;
+       property ItemIndent;
+       property Items;
+       property LineBorderActiveColor;
+       property LineBorderInactiveColor;
+       property LinesColor;
+       property LinesStyle;
+       property LineHintColor;
+       property LineHintMode default shmLong;
+       property LineHintTimeout;
+       property LockHeaderHeight default true;
+       property MainTreeColumn;
+       property MinusPicture;
+       property MoveFocusOnCollapse;
+
+       property ParentFont;
+       property ParentShowHint;
+       property PlusMinusTransparent;
+       property PlusPicture;
+       property PopupMenu;
+       property RadioButtonGlyph;
+       property RightAlignedText;
+       property RightAlignedView;
+       property RightClickSelect;
+       property ScrollbarOpposite;
+       property HorzScrollTracking;
+       property VertScrollTracking;
+       property ShowButtons default false;
+       property ShowCheckboxes;
+       property ShowEmptyImages;
+       property ShowEmptyImages2;
+       property ShowHint;
+       property ShowImages default false;
+       property ShowLines default false;
+       property ShowRoot default false;
+       property ShowRootButtons;
+       property SortDir;
+       property SortMode;
+       property SortSection;
+       property SortType;
+       property Storage;
+       property StoragePath;
+       property StickyHeaderSections;
+       property TabOrder;
+       property TabStop;
+       property UseCustomScrollBars;
+
+       property VerticalLines default true;
+       property VerticalLinesLong default false;
+       property VertScrollBarStyles;
+       property VirtualityLevel;
+       property Visible;
+       property UseSystemHintColors;
+       property TextColor;
+       property BackGroundColor;
+
+       property OnRowAdded;
+       property OnScroll;
+       property OnHeaderColumnClick;
+       property OnHeaderColumnDraw;
+       property OnHeaderColumnResize;
+       property OnHeaderColumnMove;
+       property OnHeaderLookup;
+       property OnHeaderLookupDone;
+       property OnHeaderResize;
+       property OnHeaderSectionExpand;
+       property OnHeaderSectionCollapse;
+       property OnHeaderSectionFilterCall;
+       property OnHeaderSectionAutoSize;
+       property OnHeaderSectionMeasure;
+       property OnHorzScrollDrawPart;
+       property OnHorzScrollHintNeeded;
+
+       property OnAfterSelectionChange;
+       property OnChanging;
+       property OnDragTargetChange;
+       property OnItemChange;
+       property OnItemPreDraw;
+       property OnItemDraw;
+       property OnResize;
+
+       property OnInplaceEditorNeeded;
+
+       property OnItemChecked;
+       property OnItemExpand;
+       property OnItemCollapse;
+       property OnItemExpanding;
+       property OnItemCollapsing;
+       property OnItemDeletion;
+       property OnItemFocused;
+       property OnShowLineHint;
+       property OnCompareItems;
+       property OnItemPicDraw;
+       property OnItemPicDraw2;
+       property OnItemPostDraw;
+       property OnHotTrack;
+       property OnSortBegin;
+       property OnSortEnd;
+       property OnItemSave;
+       property OnItemLoad;
+       property OnItemSelectedChange;
+       property OnCellStyleSave;
+       property OnCellStyleLoad;
+       property OnVertScrollDrawPart;
+       property OnVertScrollHintNeeded;
+       property OnHTMLImageNeeded;
+       property OnHeaderMouseDown;
+       property OnVirtualTextNeeded;
+       property OnVirtualHintNeeded;
+       property OnVirtualValueNeeded;
+       property OnVirtualStyleNeeded;
+
+       property OnClick;
+       property OnEnter;
+       property OnExit;
+       property OnDragDrop;
+       property OnDragOver;
+       property OnStartDrag;
+       property OnEndDrag;
+       property OnMouseDown;
+       property OnMouseMove;
+       property OnMouseUp;
+       property OnDblClick;
+       property OnKeyDown;
+       property OnKeyPress;
+       property OnKeyUp;
+       property OnStartDock;
+       property OnEndDock;
+       property OnContextPopup;
+   {$IFNDEF VER90}
+       property OnOleTargetDrag;
+       property OnOleTargetDrop;
+       property OnOleDragStart;
+       property OnOleDragFinish;
+   {$ENDIF}
+   end;
+
+     TElXTreeGridView = class(TElXTreeView)
+     protected
+       function IntLButtonDown(X, Y : integer; Shift : TShiftState) : boolean;
+
+       procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
+       procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+       end;
+
+     EElTreeGridError = class(EElTreeError);
+
+implementation
+
+end.

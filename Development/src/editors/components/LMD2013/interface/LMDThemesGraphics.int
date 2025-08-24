@@ -1,0 +1,81 @@
+unit LMDThemesGraphics;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThemesGraphics unit (VB)
+---------------------------
+Theme specific graphic routines
+
+ToDo
+----
+
+Changes
+-------
+
+- TileRect fixed to work faster for themes with tiled bitmap
+  in controls like pagecontrol
+  (For Win2000 and higher)
+
+-------
+Release 8.0 (XX 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Graphics;
+
+procedure AlphaDrawRect(DestDC: HDC; X: integer; Y: integer;
+  SrcDC: HDC; SrcX: integer; SrcY: integer; SrcW: integer; SrcH: integer);
+procedure AlphaStretchRect(DestDC: HDC; X: integer; Y: integer; W: integer; H: integer;
+  SrcDC: HDC; SrcX: integer; SrcY: integer; SrcW: integer; SrcH: integer;
+  LM: integer; TM: integer; RM: integer; BM: integer; BorderOnly: boolean = False);
+procedure DrawRect(DestDC: HDC; X: integer; Y: integer;
+  SrcDC: HDC; SrcX: integer; SrcY: integer; SrcW: integer; SrcH: integer;
+  TransparentColor: TColor = clNone);
+procedure StretchIcon(Icon: HIcon; DC: HDC; X: integer; Y: integer; W: integer;
+  H: integer);
+procedure StretchRect(DestDC: HDC; X: integer; Y: integer; W: integer; H: integer;
+  SrcDC: HDC; SrcX: integer; SrcY: integer; SrcW: integer; SrcH: integer;
+  LM: integer; TM: integer; RM: integer; BM: integer;
+  TransparentColor: TColor = clNone; BorderOnly: boolean = False);
+procedure TileRect(DestDC: HDC; X: integer; Y: integer; W: integer; H: integer;
+  SrcDC: HDC; SrcX: integer; SrcY: integer; SrcW: integer; SrcH: integer;
+  LM: integer; TM: integer; RM: integer; BM: integer;
+  TransparentColor: TColor = clNone; BorderOnly: boolean = False);
+procedure FixAlphaImage(Image: TBitmap);
+
+implementation
+
+end.

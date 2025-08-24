@@ -1,0 +1,443 @@
+unit LMDClass;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDClass unit (RM)
+------------------
+TLMDApplication and general types and constants for LMDRTL. Also global
+LMDApplication variable is specified here.
+
+
+Changes
+-------
+Release 9.0 (July 2008)
++ ThemeGlobalMode
++ ThemeUseColorProperty (-> Edit controls use Color property instead of themed colors)
+
+Release 8.01 (October 2007)
+- LMDApplication.LogMaxsize: Bug with unclosed file handles fixed
+
+Release 8.0 (October 2006)
+- Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Forms, Graphics, ExtCtrls, Controls, SysUtils, Messages, Dialogs,
+  LMDTypes, LMDObject, LMDIniCtrl, LMDProcs, LMDCustomComponent;
+
+const
+  // global available constants
+  IDS_DEFAULTDELIMITER: Char = ',';
+
+  LMD_DEFINTERVAL=50;
+
+  LMD_DEFAULTFONT  ='Arial';             // do not localize
+  IDS_INTERNAL = 'Internal';             // do not localize
+  IDS_CTLXP = 'CtlXP';                   // do not localize
+
+  CM_LMDPROPCHANGE = CM_BASE + 301;
+  CM_LMDCOLDESTROY = CM_BASE + 302;
+  CM_DEVICECHANGE = CM_BASE + 303;
+
+  CM_TRANSPARENTCHANGED=CM_BASE+205;           {internal message for TLMDBaseGraphicControl}
+
+  CM_LMDBACKCHANGED=CM_BASE+206;               {TLMDBack[..] controls must redraw}
+  CM_LMDAFTERENTER=CM_BASE+207;
+  CM_LMDAFTEREXIT=CM_BASE+208;
+  CM_LMDBEVELCHANGED=CM_BASE+209;
+
+  // 5.0
+  CM_REDOCK= CM_BASE+102;           {internal message for DockButtons}
+  CM_LMDDOCKED= CM_BASE+210;
+  CM_LMDSCROLLBOXSCROLLEVENT = CM_BASE + 212;
+
+  // 6
+  CM_LMDTHEMECHANGED=CM_BASE+214;
+  CM_LMDPARENTCTLXPCHANGED= CM_BASE + 216;
+
+  // 7.0
+  CM_LMDBOUNDLABELCHANGE=CM_BASE + 217;
+
+type
+  // ***************************************************************************
+  // * New Theme Support in LMD2008+ releases
+  // ***************************************************************************
+  TLMDThemeMode = (ttmNone,       // = No global themeing, use control settings
+                   ttmPlatform,   // = CtlXP or UseXPThemes
+                   ttmNative      // =
+                   );
+
+type
+  TLMDColorScheme = (csBlue, csMetallic, csHomestead, csBlack, csVistaBasic, csCustom, csDefaultScheme, csUnknown);
+
+const
+  CBuiltInColorSchemes: array[TLMDColorScheme] of string = ('Blue', 'Metallic', 'Homestead', 'Black', 'VistaBasic', 'Custom', 'Default', 'Unknown');
+
+const
+  LMDCtlXP : array[boolean] of TLMDThemeMode = (ttmNone, ttmPlatForm);  // allows simple conversion
+
+type
+  {other typed strings}
+  TLMDHTMLString=type TLMDString; //{$IFDEF LMD_UNICODE}WideString{$ELSE}String{$ENDIF};
+  TLMDDateTimeFormat=type String;
+
+  //4.0 DialogPositions
+  TLMDDlgPosRel = (brScreen, brScreenWorkArea, brMainForm, brActiveWindow);
+  TLMDDlgPosition = (bpCustom,
+                     bpTopLeft, bpTopCenter, bpTopRight,
+                     bpCenterLeft, bpCenter, bpCenterRight,
+                     bpBottomLeft, bpBottomCenter, bpBottomRight);
+
+  TLMDBoundsChangeState=(bcSize, bcPos);
+  TLMDBoundsChangeStates=set of TLMDBoundsChangeState;
+  TLMDDockPosition=(dpBottom, dpLeft, dpRight, dpTop);
+
+  // 7.03
+  TLMDDlgEffect=(deNone, deExplode, deExplodeExt);
+
+  // 4.0 new timerstyles
+  TLMDTimerMode=(tmNormal, tmGlobalTimer, tmHiTimer, tmThreaded);
+
+  {----------------------------------------------------------------------------}
+  TLMDCharCase=(ccNormal, ccLowerCase, ccUpperCase);
+
+  {----------------------TLMDApplication---------------------------------------}
+  TLMDTimerPool=class;
+  TLMDTimerItem=class;
+
+  TLMDApplicationOption=(aoAutoRealizePalette, aoMouseCtrlActive, aoLogAlwaysClear,
+                         aoLogException, aoLogHeader, aoLogNr, aoLogTime, aoLogDate );
+  TLMDApplicationOptions=set of TLMDApplicationOption;
+  TLMDLogAction=(laNone, laClearLog, laBackupLog);
+
+  TLMDExceptionEvent=procedure(Sender:TObject;E:Exception;var Cancel:Boolean) of object;
+
+  TLMDMaxLogSizeEvent=procedure(Sender:TObject; const LogName:String; var Cancel:Boolean) of object;
+
+  {$ifdef LMDCOMP14}
+  TLMDOnHeaderWrite=procedure(Sender : TObject;const Target: TStringList) of object;
+  {$else}
+  TLMDOnHeaderWrite=procedure(Sender : TObject;var Target : Text) of object;
+  {$endif}
+
+  {ExitWindows Method}
+  TLMDExitCode=(ecQuit, ecReboot, ecRestart);
+  {**** }
+
+  TLMDEditMode = (emInsert, emShift, emCtrl, emAlt, emCaps, emNum, emScroll);
+  TLMDEditModes = Set of TLMDEditMode;
+
+  TLMDApplication = class(TComponent)
+    private
+      FForceAnsi: boolean;
+      {additional Infos about application}
+      FMask,                               // --> used for about dialog
+      FCompany,                            // --> creating proper key for registry in Win32
+      FVersion:String;                     // HKEY_CURRENT_USER\CompanyName\ApplicationTitle\Version
+      {global options, objects}
+      FOptions:TLMDApplicationOptions;
+      FIniCtrl:TLMDIniCtrl;
+      { Edit Controls }
+      FEditMode : TLMDEditModes;
+      FOnEditModeChange : TNotifyEvent;
+      {fading of forms}
+      FEffectDelay:Byte;
+      {global pattern brushes}
+      FMonoPattern,
+      FPatternBitmap:TBitmap;
+      FLastColor:TColor;
+      {global timer pool, used by LMD components}
+      FTimerPool:TLMDTimerPool;
+      {LogFile-Feature}
+      FLogPrefix:TLMDPathPrefix;
+      FLogName:String;
+      FLogMaxSize:LongInt;
+      FUpdate:Byte;
+      FCounter:LongInt;
+      FlogAction:TLMDLogAction;
+      FOnMaxLogSize:TLMDMaxLogSizeEvent;
+      FOnHeaderWrite : TLMDOnHeaderWrite; //4.51
+      {StopWatch}
+      FTimerFrequency,
+      FStartTime:Int64;
+      // 6.1
+      FCheckBitmap:TBitmap;
+      { LMD MessageBox }
+      FMsgBoxStyle : TObject;
+      {check Previous Instance feature}
+      FMHandle:THandle;
+      FIsPrevRunning:Boolean;
+      FPreviouseAppWin: THandle;
+      {Exception}
+      FOnException:TLMDExceptionEvent;
+      // LMD-Tools 6.0 Enhancements
+      FCheckHeight, FCheckWidth:Integer;
+      // Windows XP and Themes Support
+      FLMDOnly,
+      FUseXPThemes,
+      FManifest: Boolean;
+      FThemeUseColorProperty: boolean;
+      FGlobalThemeMode: TLMDThemeMode;
+      function GetXPThemesSupported: Boolean; //JH March 2002
+      function GetUseXPThemes:Boolean;
+      procedure SetXPThemeSupport (aValue: Boolean);
+      procedure SetXPLMDOnly (aValue: Boolean);
+      procedure SetThemeUseColorProperty(const Value: boolean);
+      procedure SetGlobalThemeMode(const Value: TLMDThemeMode);
+      function GetThemeModeSupported(index: TLMDThemeMode): Boolean;
+      // 6.1
+      function GetCheckCustomWidth:Integer;
+      function GetCheckCustomHeight:Integer;
+      procedure SetCheckBitmap(aValue:TBitmap);
+      // --
+      function GetUnicodeTitle: TLMDString;
+      procedure SetUnicodeTitle(const Value: TLMDString);
+      {private methods}
+      procedure SetLogPrefix(aValue:TLMDPathPrefix);
+      procedure SetLogName(const aValue:String);
+      procedure SetEditMode (aValue:TLMDEditModes);
+      function GetBitmap:TBitmap;
+      {only for internal use}
+      function GetTimer(Ident:Word):TLMDTimerItem;
+      function GetTimerIdent:Word;
+      {function GetFontList:TStrings;}
+      function GetTimerFrequency:Extended;
+      procedure FindPreviousInstance;
+    public
+      constructor Create(aOwner:TComponent);override;
+      destructor Destroy;override;
+      procedure DoThemeChange;
+      {global Timer feature}
+      function AddTimer(wInterval:Word; CallProc:TNotifyEvent):Word;
+      function AddTimerExt(wInterval:Word; iCallCount:Integer;
+                           bEnabled:Boolean; CallProc:TNotifyEvent):Word;
+      procedure RemoveTimer(Ident:Word);
+
+      {StopWatch feature}
+      procedure STWStart;
+      function STWStop:LongInt;
+      //7.0
+      function STWStopExt:Extended;
+
+      {global brush pattern feature}
+      function GetBrushBitmap(aColor:TColor):TBitmap;
+
+      {uses Company and version information}
+      function GetDefaultRegPath:String;
+
+      {Exit Windows-Method}
+      function QuitWindows(aValue:TLMDExitCode):Boolean;
+
+      {for internal use and only useful after initialization}
+      property IsPrevRunning:Boolean read FIsPrevRunning;
+      property PreviouseAppWin: THandle read FPreviouseAppWin;
+
+      {LogFile Feature}
+      procedure HandleException(Sender:TObject; E:Exception);
+      procedure LogException(Sender:TObject);
+      procedure LogWrite(const aValue:String);
+
+      // 6.1
+      // specify default bitmap for TLMDCheckListBox controls
+      property CheckBitmap:TBitmap read FCheckBitmap write SetCheckBitmap;
+      property CheckCustomWidth:Integer read GetCheckCustomWidth;
+      property CheckCustomHeight:Integer read GetCheckCustomHeight;
+      // ---
+
+      {Properties}
+      property Company:String read FCompany write FCompany;
+      property DlgEffectDelay:Byte read FEffectDelay write FEffectDelay;
+      property Ini:TLMDIniCtrl read FIniCtrl;
+      property MsgBox : TObject read FMsgBoxStyle write FMsgBoxStyle;
+      property EditMode : TLMDEditModes read FEditMode write SetEditMode default [emInsert];
+      property OnEditModeChange : TNotifyEvent read FOnEditModeChange write FOnEditModeChange;
+
+      // Windows XP Support
+      property UseXPThemes: Boolean read GetUseXPThemes write SetXPThemeSupport;
+      property UseXPThemesLMDOnly:Boolean read FLMDOnly write SetXPLMDOnly;
+      property XPThemesSupported: Boolean read GetXPThemesSupported;
+      property XPManifestAvailable:Boolean read FManifest write FManifest;
+      // GlobalThemeSupport
+      property ThemeSupported[index:TLMDThemeMode]:Boolean read GetThemeModeSupported;
+
+      // Unicode title support
+      property UnicodeTitle: TLMDString read GetUnicodeTitle write SetUnicodeTitle;
+
+      {LogFileFeature}
+      property LogMaxsize:LongInt read FLogMaxSize write FLogMaxSize;
+      property LogMaxAction:TLMDLogAction read FLogAction write FLogAction;
+      property LogName:String read FLogName write SetLogName;
+      property LogPrefix:TLMDPathPrefix read FLogPrefix write SetLogPrefix;
+      property LogMask:String read FMask write FMask;
+
+      property PatternBitmap:TBitmap read GetBitmap;
+      property Options:TLMDApplicationOptions read FOptions write FOptions;
+      property Timer[Ident:Word]:TLMDTimerItem read GetTimer;
+      property Timers:TLMDTimerPool read FTimerPool;
+      property Version:String read FVersion write FVersion;
+
+      // 4.0 Timer
+      property TimerFrequency:Extended read GetTimerFrequency;
+
+      // LMD-Tools 6.0 Enhancements
+      property CheckDefWidth:Integer read FCheckWidth;
+      property CheckDefHeight:Integer read FCheckHeight;
+
+      {LMD Exception Handler}
+      property OnException:TLMDExceptionEvent read FOnException write FOnException;
+      property OnMaxLogSize:TLMDMaxLogSizeEvent read FOnMaxLogSize write FOnMaxLogSize;
+      property OnHeaderWrite : TLMDOnHeaderWrite read FOnHeaderWrite write FOnHeaderWrite;
+
+      // 9.0
+      property ThemeUseColorProperty: Boolean read FThemeUseColorProperty write SetThemeUseColorProperty;
+      property ThemeGlobalMode: TLMDThemeMode read FGlobalThemeMode write SetGlobalThemeMode;  // default ttmPlatform
+
+      property ForceANSI: boolean read FForceAnsi write FForceAnsi;
+   end;
+
+  {********************** Wrapper Class ***************************************}
+  {-------------------------- TLMDTimer ---------------------------------------}
+  TLMDTimer=class(TObject)
+  private
+    FTimer:TTimer;
+    FTimerID:Word;
+    FGlobalTimer: Boolean;
+    FEnabled: Boolean;
+    FInterval: Word;
+    FOnTimer: TNotifyEvent;
+    procedure SetEnabled(const Value: Boolean);
+    procedure SetGlobal(const Value: Boolean);
+    procedure SetInterval(const Value: Word);
+    procedure RemoveTimer;
+    procedure UpdateTimer;
+  protected
+    procedure Timer(Sender:TObject);
+  public
+    constructor Create(gInterval: Word; gTimer: TNotifyEvent; gEnabled: Boolean=true; gmode: Boolean=false);
+    destructor Destroy;override;
+
+    property Enabled:Boolean read FEnabled write SetEnabled;
+    property Interval:Word read FInterval write SetInterval;
+    property GlobalMode:Boolean read FGlobalTimer write SetGlobal;
+    property OnTimer:TNotifyEvent read FOnTimer write FOnTimer;
+  end;
+
+  {**************************** TLMDTimerPool *********************************}
+  {----------------------------------------------------------------------------}
+  {TLMDTimerItem}
+  TLMDTimerItem=class(TObject)
+  private
+    FCallCount : Integer;
+    FCounter   : LongInt;
+    FEnabled   : Boolean;       {still Enabled?}
+    FIdent     : Word;
+    FInterval:Word;         {Interval}
+    FInternal:Integer;
+    FList:TList;
+    FOwner:TLMDTimerPool;
+    FOnTimer:TNotifyEvent;  {The event which should fired}
+    procedure SetCallCount(aValue:Integer);
+    procedure SetEnabled(aValue:Boolean);
+    procedure SetInterval(aValue:Word);
+  public
+    constructor Create(aOwner:TLMDTimerPool; aList:TList; aIndex:Word);
+    destructor Destroy;override;
+    procedure Timer;
+    property CallCount:Integer read FCallCount write SetCallCount;
+    property Counter:LongInt read FCounter;
+    property Enabled:Boolean read FEnabled write SetEnabled;
+    property Interval:Word read FInterval write SetInterval;
+    property Ident:Word read FIdent;
+
+    property HitValue:Integer read FInternal;   {internal used value}
+    property OnTimer:TNotifyEvent read FOnTimer write FOnTimer;
+  end;
+
+  TLMDTimerInterval=1..High(Word);
+  TLMDTimerPoolEvent=procedure(Sender:TObject; Ident:Word; Counter:LongInt) of object;
+
+  {the component itself}
+  TLMDTimerPool = class(TLMDCustomComponent)
+  private
+    FActive:Boolean;
+    FFLag:Boolean;
+    FHWND:HWND;
+    FPCounter:LongInt;
+    FInterval:TLMDTimerInterval;
+    FList:TList;
+    FUpdate:Byte;
+    FOnTimerEvent: TLMDTimerPoolEvent;  {for all timers}
+    procedure SetInterval(aValue:TLMDTimerInterval);
+    function GetActiveTimers:Integer;
+    function GetCount:Integer;
+    function GetTimer(Ident:Word):TLMDTimerItem;
+    procedure HandleTimers;
+    procedure UpdateMainTimer(aValue:Boolean);
+    procedure WndProc(var Msg: TMessage);
+    procedure InitAttributes;
+  public
+    constructor Create(AOwner: TComponent); override;
+    constructor CreateRunTime(aOwner:TComponent; MinInterval:TLMDTimerInterval);
+    destructor Destroy; override;
+    function AddTimer(Ident:Word; wInterval:Word; CallProc:TNotifyEvent):Integer;
+    function AddTimerExt(Ident:Word; wInterval:Word; iCallCount:Integer;
+                          bEnabled:Boolean; CallProc:TNotifyEvent):Integer;
+    procedure ClearTimers;
+    function HasTimerProc:Boolean;
+    function IndexOf(Ident:Word):Integer;
+    procedure RemoveTimer(Ident:Word);
+
+    property ActiveTimers:Integer read GetActiveTimers;
+    property Count:Integer read GetCount;
+    property Timer[Ident:Word]:TLMDTimerItem read GetTimer;default;
+  published
+    property About;
+    property MinInterval:TLMDTimerInterval read FInterval write SetInterval default 1000;
+    property OnTimer:TLMDTimerPoolEvent read FOnTimerEvent write FOnTimerEvent;
+  end;
+
+  ELMDOneInstError=class(Exception)
+    constructor Create(const cName:String; aValue:Byte);          {general}
+  end;
+
+{helpers}
+
+function LMDCheckForSameClass(aOwner:TComponent; aClass:TClass; AllowDataModule:Boolean):Boolean;
+
+var
+  LMDApplication:TLMDApplication;
+
+implementation
+
+end.

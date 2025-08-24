@@ -1,0 +1,547 @@
+unit ElSpin;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElSpin unit
+-----------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  Controls,
+  Messages,
+  Windows,
+  Graphics,
+  Forms,
+  StdCtrls,
+  Menus,
+  Types,
+
+  LMDClass,
+  LMDThemes,
+  LMDSysIn,
+  LMDProcs,
+  LMDTypes,
+
+  ElVCLUtils,
+  ElEdits,
+  ElSpinBtn;
+
+type
+
+  TLMDCheckIntRangeEvent = procedure (Sender: TObject; AValue: Integer; var ASilent: Boolean) of object;
+  TLMDCheckFloatRangeEvent = procedure (Sender: TObject; AValue: Double; var ASilent: Boolean) of object;
+
+  TElSpinEditError = class(Exception)
+  end;
+
+  TElSpinEdit = class(TCustomElEdit)
+  protected
+    FModified: Boolean;
+    FBtnWidth: Integer;
+    FMouseOver: boolean;
+    FLargeIncrement: Integer;
+    FIncrement: Integer;
+    FSaveValue: integer;
+    FSavePos: integer;
+    FSaveLen: integer;
+    FChanging: boolean;
+    FValue: Integer;
+    FMaxValue: Integer;
+    FMinValue: Integer;
+    FAllowEdit: Boolean;
+    FButton: TElSpinButton;
+    FOnUpClick,
+      FOnDownClick: TNotifyEvent;
+    FButtonWidth: Integer;
+    FUseButtonWidth: Boolean;
+    FValueUndefined: Boolean;
+    FCReadOnly: Boolean;
+    FButtonFlat: Boolean;
+    FAutoDisableSpinButtons: Boolean;
+
+    FOnCheckRangeError: TLMDCheckIntRangeEvent;
+    procedure SetButtonColor(newValue : TColor);
+    function GetButtonColor : TColor;
+    procedure SetValue(newValue: Integer); virtual;
+    procedure SetMaxValue(newValue: Integer);
+    procedure SetMinValue(newValue: Integer);
+    procedure SetAllowEdit(newValue: Boolean);
+    procedure SetIncrement(newValue: integer);
+    procedure SetEditRect(Value: TRect); override;
+
+    procedure WMKeyDown(var Msg: TWMKeyDown); message WM_KEYDOWN;
+    procedure CMEnter(var Msg: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Msg: TCMExit); message CM_EXIT;
+    procedure WMCreate(var Msg: TWMCreate); message WM_CREATE;
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure WMSize(var Msg: TWMSize); message WM_SIZE;
+    procedure CMEnabledChanged(var Msg: TMessage); message CM_ENABLEDCHANGED;
+    procedure WMCut(var Msg: TMessage); message WM_CUT;
+    procedure WMPaste(var Msg: TMessage); message WM_PASTE;
+    procedure WMMButtonDown(var Msg: TWMMButtonDown); message WM_MBUTTONDOWN;
+    procedure CMFontChanged(var Msg: TMessage); message CM_FONTCHANGED;
+    procedure WMContextMenu(var Msg: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure SpinUpClick(Sender: TObject; Increment: Double); virtual;
+    procedure SpinDownClick(Sender: TObject; Increment: Double); virtual;
+    procedure SpinDrag(Sender: TObject; NewValue: Double); virtual;
+    procedure SpinStart(Sender: TObject; var StartValue: Double);
+    procedure SetCReadOnly(Value: Boolean);
+
+    procedure SetFlat(const Value: Boolean); override;
+
+    procedure CreateParams(var Params: TCreateParams); override;
+
+    procedure KeyPress(var Key: char); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure Click; override;
+    function GetPopupMenu: TPopupMenu; override;
+
+    procedure SetModified(newValue: Boolean); virtual;
+    procedure SetButtonWidth(const Value: Integer);
+    procedure SetUseButtonWidth(Value: Boolean);
+    function GetButtonType: TElSpinBtnType;
+    procedure SetButtonType(Value: TElSpinBtnType);
+    function GetButtonDirection: TElSpinBtnDir;
+    procedure SetButtonDirection(Value: TElSpinBtnDir);
+    procedure SetValueUndefined(Value: Boolean); virtual;
+    function GetUseXPThemes: Boolean;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetThemeGlobalMode(const Value: Boolean);override;
+    procedure SetThemeMode(const Value: TLMDThemeMode);override;
+    procedure SetButtonThinFrame(Value: Boolean);
+    procedure SetLineBorderActiveColor(Value: TColor); override;
+    procedure SetLineBorderInactiveColor(Value: TColor); override;
+    procedure SetButtonFlat(Value: Boolean);
+    function GetButtonThinFrame: Boolean;
+    function GetButtonOldStyled: Boolean;
+    function GetButtonShowBorder: Boolean;
+    procedure SetButtonOldStyled(Value: Boolean);
+    procedure SetButtonShowBorder(Value: Boolean);
+    procedure SetAutoDisableSpinButtons(Value: Boolean);
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CreateWnd; override;
+    procedure Change; override;
+    procedure Loaded; override;
+    property MouseOver: boolean read FMouseOver;
+
+    property Modified: Boolean read FModified write SetModified; { Published }
+  published
+    property Value: Integer read FValue write SetValue default 0;
+    property MaxValue: Integer read FMaxValue write SetMaxValue default 100;
+    property MinValue: Integer read FMinValue write SetMinValue default 0;
+    property AllowEdit: Boolean read FAllowEdit write SetAllowEdit default True;
+    property Increment: Integer read FIncrement write SetIncrement default 1;
+    property LargeIncrement: Integer read FLargeIncrement write FLargeIncrement
+      default 10;
+    property ButtonWidth: Integer read FButtonWidth write SetButtonWidth stored
+    FUseButtonWidth nodefault;
+    property UseButtonWidth: Boolean read FUseButtonWidth write SetUseButtonWidth
+    default false;
+    property ButtonType: TElSpinBtnType read GetButtonType write SetButtonType
+    default sbtUpDown;
+    property ButtonColor : TColor read GetButtonColor write SetButtonColor default clBtnFace;
+    property ButtonDirection: TElSpinBtnDir read GetButtonDirection write
+    SetButtonDirection default sbdUpDown;
+    property ValueUndefined: Boolean read FValueUndefined write SetValueUndefined
+    default false;
+    property ReadOnly: Boolean read FCReadOnly write SetCReadOnly default false;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes
+      default true;
+    property ButtonThinFrame: Boolean read GetButtonThinFrame write
+    SetButtonThinFrame default true;
+    property ButtonFlat: Boolean read FButtonFlat write SetButtonFlat default
+      false;
+    property ButtonOldStyled: Boolean read GetButtonOldStyled write
+    SetButtonOldStyled default false;
+    property ButtonShowBorder: Boolean read GetButtonShowBorder write
+    SetButtonShowBorder default true;
+
+    property OnUpClick: TNotifyEvent read FOnUpClick write FOnUpClick;
+    property OnDownClick: TNotifyEvent read FOnDownClick write FOnDownClick;
+
+//    property ReadOnly;
+    property VertScrollBarStyles;
+    property HorzScrollBarStyles;
+    property UseCustomScrollBars;
+
+    property Alignment;
+    property AlignBottom;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property BorderSides;
+    property MaxLength;
+    property Transparent;
+    property HandleDialogKeys default false;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+
+    property ImageForm;
+
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property Anchors;
+
+    property Constraints;
+
+    property DragKind;
+
+    property BiDiMode;
+
+    property ActiveBorderType;
+    property Align;
+    property AutoSelect;
+    property AutoSize;
+    property Background;
+    property BorderStyle default bsSingle;
+    property Color;
+
+    property Ctl3D default True;
+    property DragCursor;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+    property Flat;
+    property InactiveBorderType;
+    property LineBorderActiveColor default clBtnFace;
+    property LineBorderInactiveColor default clBtnFace;
+
+    property ParentColor default False;
+
+    property ParentCtl3D default False;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property TabStop default True;
+    property TabOrder;
+    property ShowHint;
+    property UseBackground;
+    property UseSystemMenu;
+    property Visible;
+
+    property OnStartDock;
+    property OnEndDock;
+
+    property OnContextPopup;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDrag;
+    property AutoDisableSpinButtons: Boolean read FAutoDisableSpinButtons write
+    SetAutoDisableSpinButtons default false;
+    property OnCheckRangeError: TLMDCheckIntRangeEvent read FOnCheckRangeError write FOnCheckRangeError;
+  end;
+
+  TElFloatSpinEdit = class(TCustomElEdit)
+  protected
+    FNoTextUpdate: Boolean;
+    FAllowEdit: Boolean;
+    FBtnWidth: Integer;
+    FButton: TElSpinButton;
+    FButtonWidth: Integer;
+    FChanging: Boolean;
+    FIncrement: Double;
+    FLargeIncrement: Double;
+    FMaxValue: Double;
+    FMinValue: Double;
+    FPrecision: Integer;
+    FModified: Boolean;
+    FMouseOver: Boolean;
+    FOnUpClick, FOnDownClick: TNotifyEvent;
+    FCReadOnly: Boolean;
+    FSaveLen: Integer;
+    FSavePos: Integer;
+    FSaveValue: Double;
+    FUseButtonWidth: Boolean;
+    FValue: Double;
+    FValueUndefined: Boolean;
+    FAutoDisableSpinButtons: Boolean;
+    FDigits: Integer;
+    FOnCheckRangeError: TLMDCheckFloatRangeEvent;
+    procedure SetButtonColor(newValue : TColor);
+    function GetButtonColor : TColor;
+    procedure SetAllowEdit(newValue: Boolean);
+    procedure SetIncrement(newValue: Double);
+    procedure SetMaxValue(newValue: Double);
+    procedure SetMinValue(newValue: Double);
+    procedure SetCReadOnly(Value: Boolean);
+    procedure SetValue(newValue: Double); virtual;
+    procedure SetDigits(newValue: Integer); virtual;
+    procedure SetPrecision(newValue: integer);
+    procedure SpinDownClick(Sender: TObject; Increment: Double); virtual;
+    procedure SpinDrag(Sender: TObject; NewValue: Double); virtual;
+    procedure SpinStart(Sender: TObject; var StartValue: Double);
+    procedure SpinUpClick(Sender: TObject; Increment: Double); virtual;
+
+    procedure WMKeyDown(var Msg: TWMKeyDown); message WM_KEYDOWN;
+    procedure CMEnter(var Msg: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Msg: TCMExit); message CM_EXIT;
+    procedure WMCreate(var Msg: TWMCreate); message WM_CREATE;
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure WMSize(var Msg: TWMSize); message WM_SIZE;
+    procedure CMEnabledChanged(var Msg: TMessage); message CM_ENABLEDCHANGED;
+    procedure WMCut(var Msg: TMessage); message WM_CUT;
+    procedure WMPaste(var Msg: TMessage); message WM_PASTE;
+    procedure WMMButtonDown(var Msg: TWMMButtonDown); message WM_MBUTTONDOWN;
+    procedure CMFontChanged(var Msg: TMessage); message CM_FONTCHANGED;
+    procedure WMContextMenu(var Msg: TWMContextMenu); message WM_CONTEXTMENU;
+
+    procedure Click; override;
+
+    procedure CreateParams(var Params: TCreateParams); override;
+
+    function GetButtonDirection: TElSpinBtnDir;
+    function GetButtonType: TElSpinBtnType;
+    function GetPopupMenu: TPopupMenu; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: char); override;
+    procedure SetButtonDirection(Value: TElSpinBtnDir);
+    procedure SetButtonType(Value: TElSpinBtnType);
+    procedure SetButtonWidth(const Value: Integer);
+    procedure SetFlat(const Value: Boolean); override;
+    procedure SetModified(newValue: Boolean); virtual;
+    procedure SetUseButtonWidth(Value: Boolean);
+    procedure SetValueUndefined(Value: Boolean); virtual;
+    function GetUseXPThemes: Boolean;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetButtonThinFrame(Value: Boolean);
+    procedure SetLineBorderActiveColor(Value: TColor); override;
+    procedure SetLineBorderInactiveColor(Value: TColor); override;
+    procedure SetEditRect(Value: TRect); override;
+    function GetButtonThinFrame: Boolean;
+    function GetButtonOldStyled: Boolean;
+    procedure SetButtonOldStyled(Value: Boolean);
+    function GetButtonFlat: Boolean;
+    procedure SetButtonFlat(Value: Boolean);
+    function GetButtonShowBorder: Boolean;
+    function GetFloatFormat: TFloatFormat;
+    procedure SetButtonShowBorder(Value: Boolean);
+    procedure SetAutoDisableSpinButtons(Value: Boolean);
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure Change; override;
+    procedure CreateWnd; override;
+    procedure Loaded; override;
+    property Modified: Boolean read FModified write SetModified;
+    property MouseOver: Boolean read FMouseOver;
+  published
+    property AllowEdit: Boolean read FAllowEdit write SetAllowEdit default True;
+    property ButtonDirection: TElSpinBtnDir read GetButtonDirection write
+    SetButtonDirection default sbdUpDown;
+    property ButtonType: TElSpinBtnType read GetButtonType write SetButtonType
+    default sbtUpDown;
+    property ButtonWidth: Integer read FButtonWidth write SetButtonWidth stored
+    FUseButtonWidth nodefault;
+    property ButtonColor : TColor read GetButtonColor write SetButtonColor default clBtnFace;
+    property Increment: Double read FIncrement write SetIncrement;
+    property LargeIncrement: Double read FLargeIncrement write FLargeIncrement;
+    property MaxValue: Double read FMaxValue write SetMaxValue;
+    property MinValue: Double read FMinValue write SetMinValue;
+    property OnDownClick: TNotifyEvent read FOnDownClick write FOnDownClick;
+    property OnUpClick: TNotifyEvent read FOnUpClick write FOnUpClick;
+    property ReadOnly: Boolean read FCReadOnly write SetCReadOnly default false;
+    property UseButtonWidth: Boolean read FUseButtonWidth write SetUseButtonWidth
+    default false;
+    property Value: Double read FValue write SetValue;
+    property Precision: integer read FPrecision write SetPrecision default 8;
+    property ValueUndefined: Boolean read FValueUndefined write SetValueUndefined
+    default false;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes
+      default
+    true;
+    property ButtonThinFrame: Boolean read GetButtonThinFrame write
+    SetButtonThinFrame default true;
+    property ButtonOldStyled: Boolean read GetButtonOldStyled write
+    SetButtonOldStyled default false;
+    property ButtonFlat: Boolean read GetButtonFlat write SetButtonFlat default
+    false;
+    property ButtonShowBorder: Boolean read GetButtonShowBorder write
+    SetButtonShowBorder default true;
+
+//    property ReadOnly;
+    property VertScrollBarStyles;
+    property HorzScrollBarStyles;
+    property UseCustomScrollBars;
+
+    property Alignment;
+    property AlignBottom;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property BorderSides;
+    property MaxLength;
+    property Transparent;
+    property HandleDialogKeys default false;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+
+    property ImageForm;
+
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property Anchors;
+
+    property Constraints;
+
+    property DragKind;
+
+    property BiDiMode;
+
+    property ActiveBorderType;
+    property Align;
+    property AutoSelect;
+    property AutoSize;
+    property Background;
+    property BorderStyle;
+    property Color;
+
+    property Ctl3D;
+    property DragCursor;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+    property Flat;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property ParentColor;
+
+    property ParentCtl3D;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property TabStop default True;
+    property TabOrder;
+    property ShowHint;
+    property UseBackground;
+    property UseSystemMenu;
+    property Visible;
+
+    property OnStartDock;
+    property OnEndDock;
+
+    property OnContextPopup;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDrag;
+    property AutoDisableSpinButtons: Boolean read FAutoDisableSpinButtons write
+      SetAutoDisableSpinButtons default false;
+    property Digits: Integer read FDigits write SetDigits default 3;
+    property OnCheckRangeError: TLMDCheckFloatRangeEvent read FOnCheckRangeError write FOnCheckRangeError;
+  end;
+
+implementation
+
+end.

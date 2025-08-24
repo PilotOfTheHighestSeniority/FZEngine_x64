@@ -1,0 +1,85 @@
+unit ElStrToken;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElStrToken unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDElConst,
+  Classes,
+  SysUtils;
+
+type
+  EElStrTokenizerError = class(Exception) end;
+
+  TElStringTokenizer = class
+  private
+    FPos : Integer;
+    FSourceString : String;
+    FReturnDelims: Boolean;
+    FDelimiters   : string;
+    FLastWasToken : boolean;
+    FSkipEmptyTokens: Boolean;
+    procedure SetSourceString(newValue : String);
+    function IntHasMoreTokens : Boolean;
+    function IntNextToken(var AResult : string) : boolean;
+  public
+    constructor Create;
+    constructor CreateStr(str : String);
+    constructor CreateStrDelim(str : String; Delim : string);
+    constructor CreateStrDelimEx(str : String; Delim : string; ReturnDelims :
+        boolean);
+
+    function  HasMoreTokens : Boolean;
+    function  NextToken : String;
+    function  CountTokens : Integer;
+    function  NextTokenDelim(Delims : string) : String;
+    procedure FindAll(AStrings : TStrings);
+  public
+    property SourceString : String read FSourceString write SetSourceString;  { Published }
+    property ReturnDelims: Boolean read FReturnDelims write FReturnDelims;
+    property Delimiters: string read FDelimiters write FDelimiters;  { Published }
+    property SkipEmptyTokens: Boolean read FSkipEmptyTokens write FSkipEmptyTokens;
+  end;
+
+implementation
+
+end.

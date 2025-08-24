@@ -1,0 +1,339 @@
+unit ElCalculatorEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCalculatorEdit unit
+---------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  Types,
+  Controls,
+  Forms,
+  Graphics,
+
+  ElBtnEdit,
+  ElVCLUtils,
+  ElCalc,
+  ElEdits,
+
+  LMDTypes;
+
+type
+
+  TElCalculatorDialogPos = class(TElCalculatorDialog)
+  protected
+    FSaveValue: TLMDString;
+    FModalResult: integer;
+    FOnDeactivate: TElCalcDeactivateEvent;
+    procedure InitCalculatorForm(ElCalculatorForm: TElCalculatorForm); override;
+    procedure CalcDlg_OnFormClose(Sender: TObject; var Action: TCloseAction);
+    procedure CalcDlg_OnFormDestroy(Sender: TObject);
+    procedure CalcDlg_bCancelClick(Sender: TObject);
+    procedure CalcDlg_bOKClick(Sender: TObject);
+    procedure SetEditor(Value: TCustomElEdit);
+  public
+    procedure ExecuteNoModal; virtual;
+  published
+    property Editor write SetEditor stored False;
+    property OnDeactivate: TElCalcDeactivateEvent read FOnDeactivate write FOnDeactivate;
+  end;
+
+  TCustomElCalculatorEdit = class(TCustomElButtonEdit)
+  private
+    FOnButtonClick: TNotifyEvent;
+    FButtonGlyphDefault: Boolean;
+    FButtonGlyphOnChange: TNotifyEvent;
+    FCalcDlg: TElCalculatorDialog;
+    FCalcDlgDefZeroValue:Boolean;
+    FCalcDlgResetValue: Boolean;
+    FValue: Double;
+    FPrecision: Integer;
+    procedure CalcDlg_OnDeactivate(Sender: TObject; var ModalResult: Integer);
+    procedure ButtonGlyph_OnChanged(Sender: TObject);
+    procedure SetButtonGlyphDefault(Value: Boolean);
+    function GetCalcDlgMemoryButtonFont: TFont;
+    procedure SetCalcDlgMemoryButtonFont(const Value: TFont);
+    function GetCalcDlgCaption: TCaption;
+    function GetCalcDlgDigitButtonFont: TFont;
+    function GetCalcDlgOperatorButtonFont: TFont;
+    function GetCalcDlgServiceButtonFont: TFont;
+    function GetCalcDlgShowControlButtons: Boolean;
+    procedure SetCalcDlgCaption(const Value: TCaption);
+    procedure SetCalcDlgDigitButtonFont(const Value: TFont);
+    procedure SetCalcDlgOperatorButtonFont(const Value: TFont);
+    procedure SetCalcDlgServiceButtonFont(const Value: TFont);
+    procedure SetCalcDlgShowControlButtons(const Value: Boolean);
+    function GetOnCalcDlgClose: TNotifyEvent;
+    function GetOnCalcDlgDeactivate: TElCalcDeactivateEvent;
+    function GetOnCalcDlgError: TElMathErrorEvent;
+    function GetOnCalcDlgShow: TNotifyEvent;
+    procedure SetOnCalcDlgClose(const Value: TNotifyEvent);
+    procedure SetOnCalcDlgDeactivate(const Value: TElCalcDeactivateEvent);
+    procedure SetOnCalcDlgError(const Value: TElMathErrorEvent);
+    procedure SetOnCalcDlgShow(const Value: TNotifyEvent);
+    procedure SetPrecision(const Value: Integer);
+    procedure SetValue(const Value: Double);
+  protected
+    FElCalculatorForm: TElCalculatorForm;
+    FCalcDlgModal: Boolean;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadText(Reader: TReader);
+    procedure CalcButtonClick(Sender: TObject); virtual;
+    procedure LoadButtonGlyphDefault;
+    procedure CreateParams(var Params: TCreateParams); override;
+    function NeedStroredButtonGlyph: Boolean;
+    property OnButtonClick: TNotifyEvent read FOnButtonClick write
+    FOnButtonClick;
+    property ButtonGlyph stored NeedStroredButtonGlyph;
+    property ButtonGlyphDefault: Boolean read FButtonGlyphDefault write
+    SetButtonGlyphDefault default True;
+    property CalcDlgModal: Boolean read FCalcDlgModal write FCalcDlgModal default
+    False;
+
+    property CalcDlgMemoryButtonFont: TFont read GetCalcDlgMemoryButtonFont write
+    SetCalcDlgMemoryButtonFont;
+    property CalcDlgDigitButtonFont: TFont read GetCalcDlgDigitButtonFont write
+    SetCalcDlgDigitButtonFont;
+    property CalcDlgOperatorButtonFont: TFont read GetCalcDlgOperatorButtonFont
+    write SetCalcDlgOperatorButtonFont;
+    property CalcDlgServiceButtonFont: TFont read GetCalcDlgServiceButtonFont
+    write SetCalcDlgServiceButtonFont;
+    property CalcDlgCaption: TCaption read GetCalcDlgCaption write
+    SetCalcDlgCaption;
+    property CalcDlgShowControlButtons: Boolean read GetCalcDlgShowControlButtons
+    write SetCalcDlgShowControlButtons;
+    property CalcDlgDefZeroValue: Boolean read FCalcDlgDefZeroValue write
+    FCalcDlgDefZeroValue default True;
+    property CalcDlgResetValue: Boolean read FCalcDlgResetValue write
+    FCalcDlgResetValue default False;
+
+    property Value: Double read FValue write SetValue;
+    property Precision: Integer read FPrecision write SetPrecision;
+
+    property OnCalcDlgError: TElMathErrorEvent read GetOnCalcDlgError write
+    SetOnCalcDlgError;
+    property OnCalcDlgShow: TNotifyEvent read GetOnCalcDlgShow write
+    SetOnCalcDlgShow;
+    property OnCalcDlgClose: TNotifyEvent read GetOnCalcDlgClose write
+    SetOnCalcDlgClose;
+    property OnCalcDlgDeactivate: TElCalcDeactivateEvent read
+    GetOnCalcDlgDeactivate write SetOnCalcDlgDeactivate;
+    procedure SetReadOnly(newValue : Boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+  end;
+
+  TElCalculatorEdit = class(TCustomElCalculatorEdit)
+  published
+    property CalcDlgModal;
+    property ButtonGlyphDefault;
+
+    property CalcDlgMemoryButtonFont;
+    property CalcDlgDigitButtonFont;
+    property CalcDlgOperatorButtonFont;
+    property CalcDlgServiceButtonFont;
+    property CalcDlgCaption;
+    property CalcDlgShowControlButtons;
+    property CalcDlgDefZeroValue;
+    property CalcDlgResetValue;
+
+    property OnCalcDlgError;
+    property OnCalcDlgShow;
+    property OnCalcDlgClose;
+    property OnCalcDlgDeactivate;
+
+    // inherited from TCustomElButtonEdit
+    property AlignBottom;
+    property CharCase;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property AutoSize;
+    property BorderSides;
+    property Transparent;
+    property HandleDialogKeys;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+
+    property ImageForm;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property Value;
+    //property Text;
+
+    // inherited from TCustomElEdit
+    property Flat;
+    property ActiveBorderType;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property UseBackground;
+    property UseSystemMenu;
+
+    property Alignment;
+    property AutoSelect;
+
+    property Background;
+    property ButtonCaption;
+
+    property ButtonClickSound;
+    property ButtonDownSound;
+    property ButtonUpSound;
+    property ButtonSoundMap;
+
+    property ButtonColor;
+    property ButtonDown;
+    property ButtonEnabled;
+    property ButtonFlat;
+    property ButtonGlyph;
+    property ButtonHint;
+    property ButtonIcon;
+    property ButtonIsSwitch;
+    property ButtonNumGlyphs;
+    property ButtonPopupPlace;
+    property ButtonPullDownMenu;
+    property ButtonShortcut;
+    property ButtonTransparent;
+    property ButtonThinFrame;
+    property ButtonUseIcon;
+    property ButtonVisible;
+    property ButtonWidth;
+    property OnButtonClick;
+
+    property AltButtonCaption;
+
+    property AltButtonClickSound;
+    property AltButtonDownSound;
+    property AltButtonUpSound;
+    property AltButtonSoundMap;
+
+    property AltButtonColor;
+    property AltButtonDown;
+    property AltButtonEnabled;
+    property AltButtonFlat;
+    property AltButtonGlyph;
+    property AltButtonHint;
+    property AltButtonIsSwitch;
+    property AltButtonIcon;
+    property AltButtonNumGlyphs;
+    property AltButtonPopupPlace;
+    property AltButtonPosition;
+    property AltButtonPullDownMenu;
+    property AltButtonShortcut;
+    property AltButtonThinFrame;
+    property AltButtonTransparent;
+    property AltButtonUseIcon;
+    property AltButtonVisible;
+    property AltButtonWidth;
+    property AltButtonPngGlyph;
+    property AltButtonUsePng;
+    property OnAltButtonClick;
+
+    // VCL properties
+    property BorderStyle;
+    property Ctl3D;
+    property ParentCtl3D;
+    property Enabled;
+    property TabStop default True;
+    property TabOrder;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property ReadOnly;
+
+    property OnEnter;
+    property OnExit;
+    property OnClick;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+
+    property OnEndDock;
+
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property DoubleBuffered;
+    property DragKind;
+
+  end;
+
+implementation
+
+end.

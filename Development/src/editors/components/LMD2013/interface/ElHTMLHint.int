@@ -1,0 +1,125 @@
+unit ElHTMLHint;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHTMLHint unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Types,
+  Windows,
+  Graphics,
+  Controls,
+  Forms,
+  Messages,
+  SysUtils,
+  Classes,
+
+  ElComponent,
+  ElVCLUtils,
+  ElHintWnd,
+
+  LMDHTMLUnit,
+  {$ifdef LMD_UNICODE}
+  LMDUtils,
+  {$endif}
+  LMDTypes;
+
+type
+
+  TElHTMLHint = class(TElComponent)
+  private
+    FEnabled  : Boolean;
+    FHintClass: THintWindowClass;
+    FOnShow,
+    FOnHide   : TNotifyEvent;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+  protected
+    FFontName: TFontName;
+    procedure SetEnabled(Value : Boolean); virtual;
+    procedure SetOnHide(Value : TNotifyEvent);
+    procedure SetOnShow(Value : TNotifyEvent);
+    procedure SetOnImageNeeded(Value : TElHTMLImageNeededEvent);
+    procedure SetOnVariableNeeded(const Value: TLMDHTMLVariableNeededEvent);
+    procedure SetOnTagFound(const Value: TLMDHTMLTagFoundEvent);
+
+    procedure SetFontName(const Value: TFontName);
+    function GetFontCharset: TFontCharset;
+    procedure SetFontCharset(Value: TFontCharset);
+  public
+    destructor Destroy; override;
+  published
+    property Enabled : Boolean read FEnabled write SetEnabled;  { Published }
+
+    property OnShow  : TNotifyEvent read FOnShow write SetOnShow;
+    property OnHide  : TNotifyEvent read FOnHide write SetOnHide;
+
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write SetOnImageNeeded;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write SetOnVariableNeeded;
+    property OnTagFound: TLMDHTMLTagFoundEvent read FOnTagFound write SetOnTagFound;
+
+    property FontName: TFontName read FFontName write SetFontName;
+    property FontCharset: TFontCharset read GetFontCharset write SetFontCharset;
+  end;
+
+  TElHTMLHintWindow = class(TElHintWindow)
+  protected
+    procedure OnShow;
+    procedure OnHide;
+    procedure WMShowWindow(var Message: TWMShowWindow); message WM_SHOWWINDOW;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure TriggerImageNeededEvent(Sender: TObject; Src: TLMDString; var Image: TBitmap); override;
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString); override;
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean); override;
+    procedure SetupRightCaption(Caption: String);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+
+    function CalcHintRect(MaxWidth: Integer; const AHint: string; AData: Pointer): TRect; override;
+    procedure ActivateHint(Rect: TRect; const AHint: string); override;
+  end;  { TElHTMLHintWindow }
+
+implementation
+
+end.

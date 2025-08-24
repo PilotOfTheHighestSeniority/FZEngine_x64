@@ -1,0 +1,603 @@
+unit ElDBWideLookupControls;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBWideLookupControls unit
+---------------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  Variants,
+  StdCtrls,
+  Menus,
+  db,
+  dbctrls,
+  LMDTypes,
+  ElDBCtrls,
+  ElListBox,
+  ElCombos,
+  LMDElDBConst,
+  ElTreeCombo,
+  ElHeader,
+  LMDUnicode,
+  {$IFDEF LMD_UNICODE}
+  LMDUnicodeStrings,
+  {$ENDIF}
+  LMDGraphUtils,
+  LMDStrings,
+  HTMLLbx,
+  ElVCLUtils;
+
+{$IFDEF LMD_UNICODE}
+
+type
+  TElWideDBLookupListBox = class;
+  TElWideDBLookupComboBox = class;
+
+  { TElWideDBLookupListControl }
+  TElWideDBLookupListControl = class(TDBLookupControl)
+  private
+    { Private declarations }
+    FElDBWideLookupListBox: TElWideDBLookupListBox;
+    FUpdate: Boolean;
+    FSavedOnUpdateDataEvent: TNotifyEvent;
+    fOLDListState :TDataSetState;
+    FOldItemIndex: Integer;
+    FOldValue: Variant;
+  protected
+    { Protected declarations }
+    procedure KeyValueChanged; override;
+    procedure UpdateListFields; override;
+    procedure UpdateBuffer;
+    procedure SelectCurrent;
+    procedure Select(Value: Integer);
+    procedure UpdateData(Sender: TObject);
+    procedure ListLinkDataChanged; override;
+  public
+    { Public declarations }
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    published
+    { Published declarations }
+  property NullValueKey;
+  end;
+
+  { TElWideDBLookUpComboControl }
+  TElWideDBLookUpComboControl = class(TDBLookupControl)
+  private
+    { Private declarations }
+    FElDBWideLookupComboBox: TElWideDBLookupComboBox;
+    FSavedOnUpdateDataEvent: TNotifyEvent;
+    FUpdate: Boolean;
+    FOldItemIndex: Integer;
+    FOldValue: Variant;
+  protected
+    { Protected declarations }
+    FUnicodeMode: TElDBUnicodeMode;
+    procedure KeyValueChanged; override;
+    procedure ListLinkDataChanged; override;
+    procedure UpdateListFields; override;
+    procedure SelectCurrent;
+    function Select(Value: Integer):Boolean;
+    procedure UpdateData(Sender: TObject);
+    procedure SetUnicodeMode(Value: TElDBUnicodeMode);
+    public
+    { Public declarations }
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write SetUnicodeMode default umFieldType;
+  published
+  property NullValueKey;
+  { Published declarations }
+  end;
+
+  //en
+  //{$IFNDEF BCB}
+  //TOwnerDrawState = ElVCLUtils.TOwnerDrawState;
+  //{$ENDIF}
+
+  { TElWideDBLookupListBox }
+  TElWideDBLookupListBox = class(TCustomElListBox)
+  private
+    { Private declarations }
+    FOnChange : TNotifyEvent;
+    FElDBWideLookupControl: TElWideDBLookupListControl;
+    FReadOnly: Boolean;
+    FFieldCount: integer;
+    FFieldWidth: array of integer;
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetListSource(Value: TDataSource);
+    procedure SetDataFieldName(const Value: string);
+    procedure SetListFieldName(const Value: string);
+    procedure SetKeyFieldName(const Value: string);
+    procedure SetKeyValue(const Value: Variant);
+    procedure SetListFieldIndex(Value: integer);
+    function GetField: TField;
+    function GetListFieldIndex: integer;
+    function GetDataSource: TDataSource;
+    function GetListSource: TDataSource;
+    function GetListFieldName: string;
+    function GetDataFieldName: string;
+    function GetKeyFieldName: string;
+    function GetKeyValue: Variant;
+    function GetSelectedString: WideString;
+    procedure SetNullValueKey(Value : TShortCut);
+    function GetNullValueKey:TShortCut;
+    function GetSelected(Index: Integer): Boolean;
+  protected
+    { Protected declarations }
+    FUnicodeMode: TElDBUnicodeMode;
+    procedure SetHorizontalExtent; override;
+    procedure DrawItem(Index: Integer; R: TRect; State: TOwnerDrawState); override;
+    procedure DoDrawText(Sender : TObject; ACanvas: TCanvas; const ACaption: TLMDString;
+      var Rect: TRect; Flags: LongInt); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+      X, Y: Integer); override;
+    procedure SetFieldCount(Value: integer);
+    procedure ClearFields;
+    function GetStyle:TListBoxStyle;
+    procedure SetStyle(Value:TListBoxStyle);
+    procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
+    procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
+    procedure WMKeyDown( var Message: TWMKeyDown ); message WM_KEYDOWN;
+    procedure DefineProperties(Filer: TFiler); override;
+    property Selected[Index: Integer]: Boolean read GetSelected;
+  public
+    { Public declarations }
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    property KeyValue: Variant read GetKeyValue write SetKeyValue;
+    property SelectedItem: WideString read GetSelectedString;
+    property ListFieldIndex: integer read GetListFieldIndex write SetListFieldIndex;
+    property Field: TField read GetField;
+    property Items;
+    property ItemIndex;
+    property MultiSelect;
+    property UseXPThemes;
+  published
+    { Published declarations }
+  property NullValueKey:TShortCut read GetNullValueKey write SetNullValueKey default 0;
+  property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ListSource: TDataSource read GetListSource write SetListSource;
+    property DataField: string read GetDataFieldName write SetDataFieldName;
+    property ListField: string read GetListFieldName write SetListFieldName;
+    property KeyField: string read GetKeyFieldName write SetKeyFieldName;
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+    property ReadOnly: Boolean read FReadOnly write FReadOnly default false;
+    property Style:TListBoxStyle read GetStyle write SetStyle stored false;// emulate as read Only for reading from old dfm resource
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write FUnicodeMode
+        default umFieldType;
+    property HideSelection default False;
+    // inherited properties:
+    property AllowGrayed;
+    property BorderStyle;
+    property Columns;
+    property ExtendedSelect;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property IntegralHeight;
+    property IncrementalSearchTimeout;
+    property ItemHeight;
+    property ParentColor;
+    property TabWidth;
+    property SelCount;
+    property TopIndex;
+    property ShowCheckBox;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property ActiveBorderType;
+    property Background;
+    property BorderSides;
+    property Flat;
+    property Ctl3D;
+    property ParentCtl3D;
+    property Font;
+    property FlatFocusedScrollBars;
+    property HighlightAlphaLevel;
+    property HorizontalScroll;
+    property Images;
+    property AlphaForImages;
+    property ImageForm;
+    property InactiveBorderType;
+    property InvertSelection;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property SelectedFont;
+    property ShowLineHint;
+    property Transparent;
+    property TransparentSelection;
+    property UseBackground;
+    property UseSelectedFont;
+    property TabStop;
+    property ParentFont;
+
+    property OnClick;
+    property OnCheckStateChange;
+    //@+ 2/5/03
+    property OnCheckBoxChange;
+    //@- 2/5/03
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnStartDock;
+    property OnStartDrag;
+
+    property Align;
+    property Anchors;
+    property BiDiMode;
+    property Color;
+    property Constraints;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property ImeMode;
+    property ImeName;
+    property ParentBiDiMode;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property Visible;
+    property OnDrawItem;
+    property OnMeasureItem;
+    {< ELSCROLLBAR}
+    property UseCustomScrollBars;
+    property HorzScrollBarStyles;
+    property VertScrollBarStyles;
+    {> ELSCROLLBAR}
+    property RightAlignedView;
+  end;
+
+  { TElWideDBLookupComboBox }
+  TElWideDBLookupComboBox = class(TCustomElHTMLComboBox)
+  private
+    { Private declarations }
+    FDataLink: TFieldDataLink;
+    FMyOnChange : TNotifyEvent;
+    FElDBWideLookupControl: TElWideDBLookUpComboControl;
+    FFieldCount: integer;
+    FFields: array of TLMDStrings;
+    FKeyIndex :Integer;
+    FFieldWidth: array of integer;
+    fNeedUpdate:Boolean;
+    fSaveItemIndex :Integer;
+    fListFieldNames :String;
+    FWReadOnly :Boolean;
+    FAutoCompletionBuf: TLMDString;
+    fLastAutoComletion: TDateTime;
+    FOldAutoHistoryItemMoveEvent: TElAutoHistoryItemMoveEvent;
+
+    procedure SetNullValueKey(Value : TShortCut);
+    function GetNullValueKey:TShortCut;
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetListSource(Value: TDataSource);
+    procedure SetDataFieldName(const Value: string);
+    procedure SetListFieldName(const Value: string);
+    procedure SetKeyFieldName(const Value: string);
+    procedure SetKeyValue(const Value: Variant);
+    procedure SetListFieldIndex(Value: integer);
+    procedure SetSelected(index: integer; Value: Boolean);
+    procedure SetHScrollBarWidth;
+    function GetSelected(index: integer): Boolean;
+    function GetField: TField;
+    function GetListFieldIndex: integer;
+    function GetDataSource: TDataSource;
+    function GetListSource: TDataSource;
+    function GetListFieldName: string;
+    function GetDataFieldName: string;
+    function GetKeyFieldName: string;
+    function GetKeyValue: Variant;
+    function GetSelectedString: WideString;
+    function GetFields(Index: integer): TLMDStrings;
+    function GetStyle:TComboBoxStyle;
+    function GetMultiSelectLookup:Boolean;
+    procedure SetMultiSelectLookup(const Value:Boolean);
+    procedure SetWReadOnly(Const Value:Boolean);
+    procedure SelfAutoHistoryItemMoveEvent(Sender: TObject; const aString:
+      TLMDString; const aIdx: Integer);
+    function GetDBReadOnlyState: Boolean;
+  protected
+    { Protected declarations }
+    FUnicodeMode: TElDBUnicodeMode;
+    procedure ComboKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure ComboMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure ActiveChange(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    procedure ClearAutoCompletionData;
+    procedure DoAutoComplete; override;
+    procedure SetFieldCount(Value: integer);
+    procedure ClearFields;
+    procedure AddItem(const Value: TLMDString; Field: integer);
+    procedure DoDropDown; override;
+    procedure WMMouseWheel(var Message: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure WMKeyDown( var Message: TWMKeyDown ); message WM_KEYDOWN;
+    procedure WMChar(var Message: TWMChar); message WM_CHAR;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure CMEnabledChanged(var Msg: TMessage); message CM_ENABLEDCHANGED;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyUp(var Key: Word; Shift: TShiftState); override;
+    procedure SetStyle(Value:TComboBoxStyle); reintroduce;
+    procedure SetUnicodeMode(Value: TElDBUnicodeMode);
+    procedure PaintText(Canvas : TCanvas); override;
+    procedure DefineProperties(Filer: TFiler); override;
+    property Fields[Index: Integer]:TLMDStrings read GetFields;
+  public
+    { Public declarations }
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure DropDown; override;
+    procedure CloseUp(AcceptValue: boolean); override;
+    procedure UpdateData;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    procedure DoDrawText(Sender : TObject; ACanvas: TCanvas; Index: integer; var Rect: TRect;
+      Flags: LongInt);
+    property KeyValue: Variant read GetKeyValue write SetKeyValue;
+    property SelectedItem: WideString read GetSelectedString;
+    property ListFieldIndex: integer read GetListFieldIndex write SetListFieldIndex;
+    property Field: TField read GetField;
+    property Selected[Index: Integer]: Boolean read GetSelected write SetSelected;
+    property MultiSelect:Boolean read GetMultiSelectLookup write SetMultiSelectLookup
+      default false;
+    property Items;
+    property ItemIndex;
+  published
+    { Published declarations }
+  property NullValueKey:TShortCut read GetNullValueKey write SetNullValueKey default 0;
+  property Style:TComboBoxStyle read GetStyle write SetStyle default csDropDown;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ListSource: TDataSource read GetListSource write SetListSource;
+    property DataField: string read GetDataFieldName write SetDataFieldName;
+    property ListField: string read GetListFieldName write SetListFieldName;
+    property KeyField: string read GetKeyFieldName write SetKeyFieldName;
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write SetUnicodeMode
+      default umFieldType;
+    property ReadOnly: Boolean read FWReadOnly write SetWReadOnly default False;
+    // inherited properties:
+    property ButtonArrowColor;
+    property OnChange read FMyOnChange write FMyOnChange;
+
+    property IsHTML default False;
+    property DisplayReadOnlyOptions;
+    property CanDrop;
+    property DropDownCount;
+    property DropDownWidth;
+    property ListTransparentSelection;
+    //property AutoCompletion;
+    property AutoCompletion;
+    property ListColor;
+    property ListImageForm;
+    property ListInvertSelection;
+    property UseBackground;
+    property OnDropDown;
+    property AdjustDropDownPos;
+    property ShowLineHint;
+    property HorizontalScroll;
+    property ItemHeight;
+    property OnDrawItem;
+    property OnMeasureItem;
+    property DropDownAlignment;
+    property ShowGripper;
+
+    {< ELSCROLLBAR}
+    property VertScrollBarStyles;
+    property HorzScrollBarStyles;
+    property UseCustomScrollBars;
+    property RightAlignedView;
+    {> ELSCROLLBAR}
+
+    property OnSelect;
+    property AutoHistory default False;
+    property AutoHistoryDirection;
+    property AutoHistoryLimit;
+    // property OnAutoCompletion;
+    property OnAutoHistoryItemAdd;
+    property OnAutoHistoryItemMove;
+
+    // inherited from TCustomElButtonEdit
+    property AlignBottom;
+    property CharCase;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property AutoSize;
+    property MaxLength;
+    property BorderSides;
+    property Transparent;
+    property HandleDialogKeys;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+
+    property ImageForm;
+
+    property IncrementalSearchTimeout;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnSelectionChange;
+    property OnKeyPressEx;
+
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    // inherited from TCustomElEdit
+    property StressShortCut;
+    property Flat;
+    property ActiveBorderType;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property UseSystemMenu;
+
+    property Alignment;
+    property AutoSelect default true;
+
+    property Background;
+    property ButtonCaption;
+
+    property ButtonClickSound;
+    property ButtonDownSound;
+    property ButtonUpSound;
+    property ButtonSoundMap;
+
+    property ButtonColor;
+    property ButtonEnabled;
+    property ButtonFlat;
+    property ButtonHint;
+    property ButtonOldStyled;
+    property ButtonShortcut;
+    property ButtonTransparent;
+    property ButtonThinFrame;
+    property ButtonShowBorder;
+    property ButtonVisible;
+    property ButtonWidth;
+
+    property AltButtonCaption;
+
+    property AltButtonClickSound;
+    property AltButtonDownSound;
+    property AltButtonUpSound;
+    property AltButtonSoundMap;
+
+    property AltButtonColor;
+    property AltButtonDown;
+    property AltButtonEnabled;
+    property AltButtonFlat;
+    property AltButtonGlyph;
+    property AltButtonHint;
+    property AltButtonIsSwitch;
+    property AltButtonIcon;
+    property AltButtonNumGlyphs;
+    property AltButtonOldStyled;
+    property AltButtonPopupPlace;
+    property AltButtonPosition;
+    property AltButtonPullDownMenu;
+    property AltButtonShowBorder;
+    property AltButtonShortcut;
+    property AltButtonThinFrame;
+    property AltButtonTransparent;
+    property AltButtonUseIcon;
+    property AltButtonVisible;
+    property AltButtonWidth;
+    property OnAltButtonClick;
+
+    // VCL properties
+    property BorderStyle;
+    property Enabled;
+    property TabStop default True;
+    property TabOrder;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property OnEnter;
+    property OnExit;
+    property OnClick;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+
+    property OnEndDock;
+
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property DoubleBuffered;
+    property DragKind;
+    property OnCloseUp;
+  end;
+
+var
+  cAutoCompletionTimeOut: TDateTime;
+
+{$ENDIF LMD_UNICODE}
+
+implementation
+
+end.

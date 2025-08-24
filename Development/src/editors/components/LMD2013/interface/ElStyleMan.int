@@ -1,0 +1,151 @@
+unit ElStyleMan;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElStyleMan unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses Classes,
+     Windows,
+     Messages,
+     Graphics,
+     ImgList,
+     Controls,
+     Forms,
+     StdCtrls,
+     TypInfo,
+     SysUtils,
+     LMDDebugUnit,
+     LMDTypes,
+     ElVCLUtils,
+     LMDFiles,
+     ElImgLst,
+     ElIni,
+     ElComponent,
+     {$ifdef LMD_UNICODE}
+     LMDUnicodeStrings,
+     {$endif}
+     LMDObjectList;
+
+type
+
+  TElStyleMgrChangeLink = class;
+  TElStyleManager = class;
+
+  TElStyleManager = class(TElComponent)
+  private
+  protected
+    FStyles      : TElIniFile;
+    FLinksList   : TLMDObjectList;
+    FUpdateCount : integer;
+    FOnChange    : TNotifyEvent;
+    FUsesList,
+    FValues      : TStringList;
+    procedure TriggerChange; virtual;
+    procedure NotifyLinks; virtual;
+    procedure DoApplyStyle(AComponent : TComponent; StyleName : string);
+    procedure WriteStyle(Stream: TStream);
+    procedure ReadStyle(Stream: TStream);
+    procedure DefineProperties(Filer : TFiler); override;
+    procedure Loaded; override;
+    procedure AssignTo(Dest : TPersistent); override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    procedure RegisterChanges(Value: TElStyleMgrChangeLink);
+    procedure UnregisterChanges(Value: TElStyleMgrChangeLink);
+    destructor Destroy; override;
+    procedure ApplyStyle(AComponent : TComponent; StyleName : string);
+    procedure LoadFromFile(FileName: TLMDString);
+    procedure SaveToFile(FileName: TLMDString);
+    procedure LoadFromStream(Stream : TStream);
+    procedure SaveToStream(Stream : TStream);
+    procedure Clear;
+    procedure GetStyleNames(SL : TStrings);
+    function GetAncestorStyle(StyleName : string): string;
+    procedure GetProperties(StyleName : string; PropNames : TStrings);
+    property Styles:TElIniFile read FStyles;
+  published
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TElStyleMgrChangeLink = class(TObject)
+  private
+    FSender: TElStyleManager;
+    FOnChange: TNotifyEvent;
+  public
+    destructor Destroy; override;
+    procedure Change; dynamic;
+    property Sender: TElStyleManager read FSender;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TElStyleController = class(TElComponent)
+  private
+    FStyleMgrLink: TElStyleMgrChangeLink;
+  protected
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FComponent: TComponent;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure Notification(AComponent : TComponent; Operation : TOperation);
+        override;
+    procedure SetStyleName(const Value: string);
+    procedure UpdateStyle;
+    procedure SetComponent(Value: TComponent);
+    procedure StyleMgrChange(Sender : TObject);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+  published
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property Component: TComponent read FComponent write SetComponent;
+  end;
+
+const sDefaultStyleName = '(Default)';
+      sTempStyleName    = '...Temp';
+
+function DefaultStyleManager : TElStyleManager;
+
+implementation
+
+end.

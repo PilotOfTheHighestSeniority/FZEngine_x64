@@ -1,0 +1,870 @@
+unit LMDInsPropInsp;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsPropInsp unit (YB)
+------------------------
+TLMDPropertyInspector and Property Editors unit
+
+Changes
+-------
+Release 4.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, Controls, Grids, Graphics, Windows, Messages, Forms,
+  Dialogs, TypInfo, Menus, Masks, RTLConsts, Variants, Types, intfLMDBase,
+  LMDUnicode, LMDUnicodeStrings, LMDTypes, LMDHashTable, LMDInsClass, LMDInsCst,
+  LMDInsPropPage, LMDInsEditorUtils, LMDInsEditorWnds;
+
+type
+  ELMDPropertyInspector         = class(Exception);
+  TLMDCustomPropertyInspector   = class;
+  TLMDPropertyInspectorPageItem = class;
+
+  ELMDPropEditor                = class(Exception);
+  TLMDPropEditor                = class;
+  TLMDPropEditorClass           = class of TLMDPropEditor;
+               
+  { ****************************** ILMDProperty ****************************** }
+
+  ILMDProperty = class
+  public
+    function  Name: TLMDString; virtual; abstract;
+    function  PropType: TLMDTypeInfo; virtual; abstract;
+    function  RTTIPropInfo: TLMDPropInfo; virtual;
+    function  IsReadable: Boolean; virtual; abstract;
+    function  IsWritable: Boolean; virtual; abstract;
+    function  IsDefaultValue(Instance: TPersistent): Boolean; virtual; abstract;
+    function  GetFloatValue(Instance: TPersistent): Extended; virtual;
+    function  GetInt64Value(Instance: TPersistent): Int64; virtual;
+    function  GetOrdValue(Instance: TPersistent): Longint; virtual;
+    function  GetStrValue(Instance: TPersistent): string; virtual;
+    function  GetWideStrValue(Instance: TPersistent): WideString; virtual;
+    function  GetVariantValue(Instance: TPersistent): Variant; virtual;
+    function  GetObjectValue(Instance: TPersistent): TObject; virtual;
+    procedure SetFloatValue(Instance: TPersistent; AValue: Extended); virtual;
+    procedure SetInt64Value(Instance: TPersistent; AValue: Int64); virtual;
+    procedure SetOrdValue(Instance: TPersistent; AValue: Longint); virtual;
+    procedure SetStrValue(Instance: TPersistent; const AValue: string); virtual;
+    procedure SetWideStrValue(Instance: TPersistent; const AValue: WideString); virtual;
+    procedure SetVariantValue(Instance: TPersistent; const AValue: Variant); virtual;
+    procedure SetObjectValue(Instance: TPersistent; AValue: TObject); virtual;
+  end;
+
+  { ***************************** TLMDPropEditor ***************************** }
+
+  TLMDPropAttr  = (praValueList, praSubProperties, praDialog, praMultiSelect,
+                   praSortList, praReadOnly, praVolatileSubProperties,
+                   praNotNestable, praAutoUpdate, praOwnerDrawValues,
+                   praComponentRef);
+  TLMDPropAttrs = set of TLMDPropAttr;
+
+  TLMDPropEditorPropListItem = record
+    Instance: TPersistent;
+    PropInfo: ILMDProperty;
+  end;
+
+  TLMDPropertyInspectorEditorDescr = record
+    TypeInfo:    TLMDTypeInfo;
+    ObjectClass: TClass;
+    PropName:    TLMDString;
+    EditorClass: TLMDPropEditorClass;
+  end;
+
+  PLMDPropEditorPropList = ^TLMDPropEditorPropList;
+  TLMDPropEditorPropList = array[0..1023 { Range not used }] of TLMDPropEditorPropListItem;
+
+  TLMDPropEditor = class
+  private
+    FPropInsp:        TLMDCustomPropertyInspector;
+    FPageItem:        TLMDPropertyInspectorPageItem;
+    FPropList:        PLMDPropEditorPropList;
+    FOwnPropList:     Boolean;
+    FPropCount:       Integer;
+    FTmpData:         TLMDDataTag;
+    FParentObjEditor: TLMDPropEditor;
+
+    function  DoGetValue: TLMDString;
+    function  GetPropTypeInfo: TLMDTypeInfo;
+  protected
+    procedure Change;
+    procedure SetPropEntry(AIndex: Integer; AInstance: TPersistent;
+                           APropInfo: ILMDProperty);
+    function  GetValue: TLMDString; virtual;
+    procedure SetValue(const Value: TLMDString); virtual;
+    function  GetAttrs: TLMDPropAttrs; virtual;
+    procedure GetValues(AValues: TLMDStrings); virtual;
+    procedure GetSubProps(AResult: TList); virtual; // Returns a list of TLMDPropEditor.
+    function  GetPropName: TLMDString; virtual;
+    function  AllEqual: Boolean; virtual;
+    procedure Edit; virtual;
+    procedure ValuesMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas;
+                                  var AHeight: Integer); virtual;
+    procedure ValuesMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas;
+                                 var AWidth: Integer); virtual;
+    procedure ValuesDrawValue(const AValue: TLMDString; ACanvas: TCanvas;
+                              const ARect: TRect; ASelected: Boolean); virtual;
+  protected
+    function  GetFloatValue(AIndex: Integer): Extended;
+    function  GetInt64Value(AIndex: Integer): Int64;
+    function  GetOrdValue(AIndex: Integer): Longint;
+    function  GetStrValue(AIndex: Integer): string;
+    function  GetWideStrValue(AIndex: Integer): WideString;
+    function  GetVarValue(AIndex: Integer): Variant;
+    function  GetObjectValue(AIndex: Integer): TObject;
+    function  GetEventValue(AIndex: Integer): TLMDString;
+    function  GetDefaultEventHandlerName(AIndex: Integer): TLMDString;
+    procedure GetExistingEventHandlers(AResult: TLMDStrings);
+    function  GetCompRef(const ACompName: TLMDString): TComponent;
+    function  GetCompRefName(AComponent: TComponent): TLMDString;
+    procedure GetCompRefList(AClass: TComponentClass; AResult: TList);
+
+    procedure SetFloatValue(Value: Extended);
+    procedure SetInt64Value(Value: Int64);
+    procedure SetOrdValue(Value: Longint);
+    procedure SetStrValue(const Value: string);
+    procedure SetWideStrValue(const Value: WideString);
+    procedure SetVarValue(const Value: Variant);
+    procedure SetObjectValue(const Value: TObject);
+    procedure SetEventValue(const Value: TLMDString);
+    procedure ShowEventHandler(const AValue: TLMDString);
+
+    procedure GetPropEditors(AParentObjEditor: TLMDPropEditor; AObjList: TList;
+                             AOnlyNestable, AIsSubProp: Boolean; AResult: TList);
+  public
+    constructor Create(APropInsp: TLMDCustomPropertyInspector;
+                       AParentObjEditor: TLMDPropEditor; APropCount: Integer;
+                       APropList: Pointer = nil); virtual;
+    destructor Destroy; override;
+
+    function CreateEditorWndCbs(AEditedObject: TPersistent;
+              out AResult: TLMDEditorWindowCallbacks): Boolean;
+
+    function GetPropInfo(AIndex: Integer): ILMDProperty;
+    function GetInstance(AIndex: Integer): TPersistent;
+    function IsWrittenProperty: Boolean;
+    property PropInsp: TLMDCustomPropertyInspector read FPropInsp;
+    property PropName: TLMDString read GetPropName;
+    property PropTypeInfo: TLMDTypeInfo read GetPropTypeInfo;
+    property PropCount: Integer read FPropCount;
+    property Value: TLMDString read DoGetValue write SetValue;
+    property ParentObjEditor: TLMDPropEditor read FParentObjEditor;
+  end;
+
+  { ************************* TLMDNestedPropEditor *************************** }
+
+  TLMDNestedPropEditor = class(TLMDPropEditor)
+  protected
+    function GetPropName: TLMDString; override;
+  public
+    constructor Create(AParent: TLMDPropEditor); reintroduce;
+    destructor Destroy; override;
+  end;
+
+  { ********************* TLMDPropertyInspectorPageItem ********************** }
+
+  TLMDPropertyInspectorPageItem = class(TLMDPropsPageItem)
+  private
+    FEditor:        TLMDPropEditor;
+    FDisplayValue:  TLMDString;
+    FEditValue:     TLMDString;
+
+    procedure DeGetPickList(AResult: TLMDStrings);
+    procedure SetEditor(const Value: TLMDPropEditor);
+  protected
+    function  GetDisplayValue: TLMDString; override;
+    function  GetEditValue: TLMDString; override;
+    procedure SetEditValue(const Value: TLMDString; AForce: Boolean); override;
+    procedure GetEditPickList(APickList: TLMDStrings); override;
+    procedure EditButtonClick; override;
+    procedure EditDblClick; override;
+    procedure PickListMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas;
+                                    var AHeight: Integer); override;
+    procedure PickListMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas;
+                                   var AWidth: Integer); override;
+    procedure PickListDrawValue(const AValue: TLMDString; ACanvas: TCanvas;
+                                const ARect: TRect; ASelected: Boolean); override;
+  public
+    destructor Destroy; override;
+
+    procedure UpdateParams;
+    function  CanEdit: Boolean;
+    procedure Edit;
+    property  Editor: TLMDPropEditor read FEditor write SetEditor; // Editor is destroyed
+                                                                   // with "Self"
+  end;
+
+  { *********************** TLMDPropertyInspectorItem ************************ }
+
+  TLMDPropertyInspectorItems      = class;
+  TLMDPropertyInspectorItem       = class;
+  TLMDPropertyInspectorCategory   = class;
+  TLMDPropertyInspectorCategories = class;
+
+  TLMDPropertyInspectorItem = class
+  private
+    FItems:      TList;
+    FOwnerItems: TLMDPropertyInspectorItems;
+    FParent:     TLMDPropertyInspectorItem;
+    FPageItem:   TLMDPropertyInspectorPageItem;
+
+    procedure InsertItem(AItem: TLMDPropertyInspectorItem);
+    procedure RemoveItem(AItem: TLMDPropertyInspectorItem);
+    procedure Clear;
+    function  GetItems(AIndex: Integer): TLMDPropertyInspectorItem;
+    function  GetActive: Boolean;
+    function  GetExpanded: Boolean;
+    function  GetLevel: Integer;
+    function  GetOwner: TLMDCustomPropertyInspector;
+    function  GetPropInfo(AIndex: Integer): ILMDProperty;
+    procedure SetActive(const Value: Boolean);
+    function  GetCount: Integer;
+    function  GetTypeInfo: TLMDTypeInfo;
+    function  GetPropName: TLMDString;
+    function  GetValue: TLMDString;
+    procedure SetValue(const Value: TLMDString);
+    function  GetParentCategory: TLMDPropertyInspectorCategory;
+  public
+    constructor Create(AOwnerItems: TLMDPropertyInspectorItems;
+                       AParent: TLMDPropertyInspectorItem;
+                       APageItem: TLMDPropertyInspectorPageItem);
+    destructor Destroy; override;
+
+    procedure Expand;
+    procedure Collapse;
+    function  CanEdit: Boolean;
+    procedure Edit;
+    function  DisplayRect(ACaption, AValue: Boolean): TRect;
+    function  IndexOf(AItem: TLMDPropertyInspectorItem): Integer;
+    function  Find(const APropName: TLMDString;
+                   ATypeInfo: TLMDTypeInfo = nil): TLMDPropertyInspectorItem;
+    function  ItemBy(const APropName: TLMDString;
+                     ATypeInfo: TLMDTypeInfo = nil): TLMDPropertyInspectorItem;
+    property  PropName: TLMDString read GetPropName;
+    property  PropInfo[AIndex: Integer]: ILMDProperty read GetPropInfo;
+    property  TypeInfo: TLMDTypeInfo read GetTypeInfo;
+    property  Value: TLMDString read GetValue write SetValue;
+    property  Owner: TLMDCustomPropertyInspector read GetOwner;
+    property  Parent: TLMDPropertyInspectorItem read FParent;
+    property  ParentCategory: TLMDPropertyInspectorCategory read GetParentCategory;
+    property  Active: Boolean read GetActive write SetActive;
+    property  Expanded: Boolean read GetExpanded;
+    property  Level: Integer read GetLevel;
+    property  Count: Integer read GetCount;
+    property  Items[AIndex: Integer]: TLMDPropertyInspectorItem read GetItems; default;
+  end;
+
+  { *********************** TLMDPropertyInspectorItems *********************** }
+
+  TLMDPropertyInspectorItems = class
+  private
+    FItems: TList;
+    FOwner: TLMDCustomPropertyInspector;
+
+    procedure InsertItem(AItem: TLMDPropertyInspectorItem);
+    procedure RemoveItem(AItem: TLMDPropertyInspectorItem);
+    procedure Clear;
+    function  GetCount: Integer;
+    function  GetItems(AIndex: Integer): TLMDPropertyInspectorItem;
+  public
+    constructor Create(AOwner: TLMDCustomPropertyInspector);
+    destructor Destroy; override;
+
+    function IndexOf(AItem: TLMDPropertyInspectorItem): Integer;
+    function Find(const APropName: TLMDString;
+                  ATypeInfo: TLMDTypeInfo = nil): TLMDPropertyInspectorItem;
+    function ItemBy(const APropName: TLMDString;
+                    ATypeInfo: TLMDTypeInfo = nil): TLMDPropertyInspectorItem;
+    property Owner: TLMDCustomPropertyInspector read FOwner;
+    property Count: Integer read GetCount;
+    property Items[AIndex: Integer]: TLMDPropertyInspectorItem read GetItems; default;
+  end;
+
+  { ******************** TLMDPropertyInspectorCategory *********************** }
+
+  TLMDPropertyInspectorCategory = class
+  private
+    FOwnerCategories: TLMDPropertyInspectorCategories;
+    FPageItem:        TLMDPropertyInspectorPageItem;
+
+    function  GetCount: Integer;
+    function  GetItems(AIndex: Integer): TLMDPropertyInspectorItem;
+    function  GetExpanded: Boolean;
+    function  GetName: TLMDString;
+    function  GetOwner: TLMDCustomPropertyInspector;
+    function  GetActive: Boolean;
+    procedure SetActive(const Value: Boolean);
+  public
+    constructor Create(AOwnerCategories: TLMDPropertyInspectorCategories;
+                       APageItem: TLMDPropertyInspectorPageItem);
+    destructor Destroy; override;
+
+    procedure Expand;
+    procedure Collapse;
+    function  DisplayRect: TRect;
+    function  IndexOf(AItem: TLMDPropertyInspectorItem): Integer;
+    function  Find(const APropName: TLMDString;
+                   ATypeInfo: TLMDTypeInfo = nil): TLMDPropertyInspectorItem;
+    function  ItemBy(const APropName: TLMDString;
+                     ATypeInfo: TLMDTypeInfo = nil): TLMDPropertyInspectorItem;
+    property  Count: Integer read GetCount;
+    property  Items[AIndex: Integer]: TLMDPropertyInspectorItem read GetItems; default;
+    property  Name: TLMDString read GetName;
+    property  Owner: TLMDCustomPropertyInspector read GetOwner;
+    property  Expanded: Boolean read GetExpanded;
+    property  Active: Boolean read GetActive write SetActive;
+  end;
+
+  { ******************* TLMDPropertyInspectorCategories ********************** }
+
+  TLMDPropertyInspectorCategories = class
+  private
+    FItems: TList;
+    FOwner: TLMDCustomPropertyInspector;
+
+    procedure InsertItem(AItem: TLMDPropertyInspectorCategory);
+    procedure RemoveItem(AItem: TLMDPropertyInspectorCategory);
+    procedure Clear;
+    function  GetCount: Integer;
+    function  GetItems(AIndex: Integer): TLMDPropertyInspectorCategory;
+  public
+    constructor Create(AOwner: TLMDCustomPropertyInspector);
+    destructor Destroy; override;
+
+    function IndexOf(AItem: TLMDPropertyInspectorCategory): Integer;
+    function Find(const AName: TLMDString): TLMDPropertyInspectorCategory;
+    function ItemBy(const AName: TLMDString): TLMDPropertyInspectorCategory;
+    property Owner: TLMDCustomPropertyInspector read FOwner;
+    property Count: Integer read GetCount;
+    property Items[AIndex: Integer]: TLMDPropertyInspectorCategory read GetItems; default;
+  end;
+
+  { ******************** TLMDPropertyInspectorDefiner ************************ }
+
+  TLMDPropertyInspectorDefiner = class
+  private
+    FOwner:  TLMDCustomPropertyInspector;
+    FResult: TList;
+  public
+    constructor Create(AOwner: TLMDCustomPropertyInspector; AResult: TList);
+    procedure   DefineProperty(const AName: TLMDString; AType: TLMDTypeInfo;
+                               AIsReadable: Boolean = True;
+                               AIsWritable: Boolean = True;
+                               AUserData: TLMDDataTag = nil);
+  end;
+
+  { ********************* TLMDPropertyInspectorDynValue ********************** }
+
+  TLMDPropertyInspectorDynValue = class
+  private
+    FType:      TLMDTypeInfo;
+    FBuffer:    Pointer;
+    FIsDefault: PBoolean;
+
+    procedure CheckType(AKinds: TTypeKinds);
+    function  GetIsDefault: Boolean;
+    function  GetAsFloat: Extended;
+    function  GetAsInt64: Int64;
+    function  GetAsObject: TObject;
+    function  GetAsOrd: Longint;
+    function  GetAsStr: string;
+    function  GetAsVariant: Variant;
+    function  GetAsWideStr: WideString;
+    procedure SetIsDefault(AValue: Boolean);
+    procedure SetAsFloat(AValue: Extended);
+    procedure SetAsInt64(AValue: Int64);
+    procedure SetAsOrd(AValue: Longint);
+    procedure SetAsStr(const AValue: string);
+    procedure SetAsWideStr(const AValue: WideString);
+    procedure SetAsVariant(const AValue: Variant);
+    procedure SetAsObject(AValue: TObject);
+  public
+    constructor Create(AType: TLMDTypeInfo; ABuffer: Pointer;
+                       AIsDefault: PBoolean);
+
+    property IsDefault: Boolean read GetIsDefault write SetIsDefault;
+    property AsFloat: Extended read GetAsFloat write SetAsFloat;
+    property AsInt64: Int64 read GetAsInt64 write SetAsInt64;
+    property AsOrd: Longint read GetAsOrd write SetAsOrd;
+    property AsStr: string read GetAsStr write SetAsStr;
+    property AsWideStr: WideString read GetAsWideStr write SetAsWideStr;
+    property AsVariant: Variant read GetAsVariant write SetAsVariant;
+    property AsObject: TObject read GetAsObject write SetAsObject;
+  end;
+
+  { *************** Other definitions for property inspector ***************** }
+
+  TLMDPropertyInspectorOnFilterProp = procedure(Sender: TObject;
+    AInstance: TPersistent; APropInfo: ILMDProperty; AIsSubProp: Boolean;
+    var AIncludeProp: Boolean) of object;
+
+  TLMDPropertyInspectorOnGetCaptionColor = procedure(Sender: TObject;
+    AItem: TLMDPropertyInspectorItem; var AColor: TColor) of object;
+
+  TLMDPropertyInspectorOnGetEditorClass = procedure(Sender: TObject;
+    AInstance: TPersistent; APropInfo: ILMDProperty;
+    var AEditorClass: TLMDPropEditorClass) of object;
+
+  TLMDPropertyInspectorOnCompare = procedure(Sender: TObject;  AInstance: TPersistent;
+    APropInfo1, APropInfo2: ILMDProperty; var ACompare: Integer) of object;
+
+  TLMDPropertyInspectorItemEvent = procedure(Sender: TObject;
+    AItem: TLMDPropertyInspectorItem) of object;
+
+  TLMDPropertyInspectorCategoryEvent = procedure(Sender: TObject;
+    ACategory: TLMDPropertyInspectorCategory) of object;
+
+  TLMDPropertyInspectorOnTranslateProp = procedure(Sender: TObject;
+    const APropName: TLMDString; var ATranslatedName: TLMDString) of object;
+
+  TLMDPropertyInspectorOnGetCompRef = procedure(Sender: TObject;
+    const ACompName: TLMDString; var AComponent: TComponent) of object;
+
+  TLMDPropertyInspectorOnGetCompRefName = procedure(Sender: TObject;
+    AComponent: TComponent; var AName: TLMDString) of object;
+    TLMDPropertyInspectorOnGetCompRefList = procedure(Sender: TObject;
+    AClass: TComponentClass; AResult: TList) of object;
+
+  TLMDPropertyInspectorOnGetUniqueCompName = procedure(Sender: TObject;
+    const ABaseName: TLMDString; var AUniqueName: TLMDString) of object;
+
+  TLMDPropertyInspectorOnGetEventValue = procedure(Sender: TObject;
+    AInstance: TPersistent; APropInfo: ILMDProperty;
+    var AResult: TLMDString) of object;
+
+  TLMDPropertyInspectorOnSetEventValue = procedure(Sender: TObject;
+    AInstance: TPersistent; APropInfo: ILMDProperty;
+    const AValue: TLMDString) of object;
+
+  TLMDPropertyInspectorOnGetDefaultEventHandlerName = procedure(Sender: TObject;
+    AInstance: TPersistent; const AEventName: TLMDString;
+    AEventTypeInfo: TLMDTypeInfo; var AResult: TLMDString) of object;
+
+  TLMDPropertyInspectorOnGetExistingEventHandlers = procedure(Sender: TObject;
+    AEventTypeInfo: TLMDTypeInfo; AResult: TLMDStrings) of object;
+
+  TLMDPropertyInspectorOnEnsureEventHandlerSource = procedure(Sender: TObject;
+    const AName, AOldName: TLMDString; AEventTypeInfo: TLMDTypeInfo;
+    AShowSource: Boolean) of object;
+
+  TLMDPropertyInspectorOnDynPropsDefine = procedure(Sender: TObject;
+    AInstance: TPersistent; ADefiner: TLMDPropertyInspectorDefiner) of object;
+
+  TLMDPropertyInspectorOnDynPropGetValue = procedure(Sender: TObject;
+    AInstance: TPersistent; AProperty: ILMDProperty; AUserData: TLMDDataTag;
+    AResult: TLMDPropertyInspectorDynValue) of object;
+
+  TLMDPropertyInspectorOnDynPropSetValue = procedure(Sender: TObject;
+    AInstance: TPersistent; AProperty: ILMDProperty; AUserData: TLMDDataTag;
+    AValue: TLMDPropertyInspectorDynValue) of object;
+
+  TLMDPropertyInspectorState       = set of (pisObjectsLocked, pisVolatilingSubProperties);
+  TLMDPropertyInspectorPropKind    = (pkProperties, pkEvents, pkReadOnly);
+  TLMDPropertyInspectorPropKinds   = set of TLMDPropertyInspectorPropKind;
+  TLMDPropertyInspectorSortType    = (stCaption, stNone, stCustom);
+  TLMDPropertyInspectorArrangeKind = (akByName, akByCategory);
+  TLMDPropertyInspectorMenuOptions = set of (pimoAddDefaultItems);
+
+  { ********************* TLMDCustomPropertyInspector ************************ }
+
+  TLMDCustomPropertyInspector = class(TLMDCustomPropsPage, ILMDComponent)
+  private
+    FState:                        TLMDPropertyInspectorState;
+    FItems:                        TLMDPropertyInspectorItems;
+    FCategories:                   TLMDPropertyInspectorCategories;
+    FObjectsCategories:            TLMDStrings;
+    FEditors:                      array of TLMDPropertyInspectorEditorDescr;
+    FAutoCompRefs:                 Boolean;
+    FAutoEvents:                   Boolean;
+    FOnChange:                     TNotifyEvent;
+    FPropKinds:                    TLMDPropertyInspectorPropKinds;
+    FOnFilterProp:                 TLMDPropertyInspectorOnFilterProp;
+    FComponentRefColor:            TColor;
+    FComponentRefPropColor:        TColor;
+    FExpandComponentRefs:          Boolean;
+    FReadOnly:                     Boolean;
+    FDesigner:                     TLMDDataTag;
+    FCategoryList:                 TObject;
+    FTempMenu:                     TPopupMenu;
+    FOnGetCaptionColor:            TLMDPropertyInspectorOnGetCaptionColor;
+    FOnGetEditorClass:             TLMDPropertyInspectorOnGetEditorClass;
+    FSortType:                     TLMDPropertyInspectorSortType;
+    FOnCompare:                    TLMDPropertyInspectorOnCompare;
+    FOnExpanded:                   TLMDPropertyInspectorItemEvent;
+    FOnCollapsed:                  TLMDPropertyInspectorItemEvent;
+    FOnCategoryExpanded:           TLMDPropertyInspectorCategoryEvent;
+    FOnTranslateProp:              TLMDPropertyInspectorOnTranslateProp;
+    FArrangeKind:                  TLMDPropertyInspectorArrangeKind;
+    FHighlightNonDefaultValues:    Boolean;
+    FExpandedCategories:           Boolean;
+    FMenuOptions:                  TLMDPropertyInspectorMenuOptions;
+    FOnGetCompRef:                 TLMDPropertyInspectorOnGetCompRef;
+    FOnGetCompRefList:             TLMDPropertyInspectorOnGetCompRefList;
+    FOnGetCompRefName:             TLMDPropertyInspectorOnGetCompRefName;
+    FOnGetEventValue:              TLMDPropertyInspectorOnGetEventValue;
+    FOnSetEventValue:              TLMDPropertyInspectorOnSetEventValue;
+    FOnGetExistingEventHandlers:   TLMDPropertyInspectorOnGetExistingEventHandlers;
+    FOnEnsureEventHandlerSource:   TLMDPropertyInspectorOnEnsureEventHandlerSource;
+    FOnGetDefaultEventHandlerName: TLMDPropertyInspectorOnGetDefaultEventHandlerName;
+    FOnGetUniqueCompName:          TLMDPropertyInspectorOnGetUniqueCompName;
+    FOnDynPropsDefine:             TLMDPropertyInspectorOnDynPropsDefine;
+    FOnDynPropGetValue:            TLMDPropertyInspectorOnDynPropGetValue;
+    FOnDynPropSetValue:            TLMDPropertyInspectorOnDynPropSetValue;
+
+    procedure AddDefaultMenuItems(AMenu: TPopupMenu);
+    procedure ClearTempMenuItems(AMenu: TPopupMenu);
+    procedure RecreateItems(ARestoreState: Boolean = True);
+    procedure CreateItemOrCategory(APageItem: TLMDPropertyInspectorPageItem);
+    function  PageItems: TLMDPropsPageItems;
+    function  ActivePageItem: TLMDPropsPageItem;
+    procedure PageItemVolatileCollapses(AItem: TLMDPropertyInspectorPageItem);
+    procedure EditorChange(AEditor: TLMDPropEditor);
+    procedure RegisterStandatdEditors;
+    procedure RegisterStandardCategories;
+    function  GetTypeKindEditorClass(ATypeInfo: TLMDTypeInfo): TLMDPropEditorClass;
+    function  IndexOfEditor(ATypeInfo: TLMDTypeInfo; AObjectClass: TClass;
+                            const APropName: TLMDString;
+                            AEditorClass: TLMDPropEditorClass): Integer;
+    procedure DoRegisterPropCategory(const ACategoryName: TLMDString;
+                                     ATypeInfo: TLMDTypeInfo;
+                                     AObjectClass: TClass; const APropName: TLMDString);
+    procedure DoUnregisterPropCategory(const ACategoryName: TLMDString;
+                                       ATypeInfo: TLMDTypeInfo; AObjectClass: TClass;
+                                       const APropName: TLMDString);
+    procedure CheckObjectsLock;
+    function  GetActiveItem: TLMDPropertyInspectorItem;
+    function  GetActiveCategory: TLMDPropertyInspectorCategory;
+    procedure SetPropKinds(const Value: TLMDPropertyInspectorPropKinds);
+    procedure SetComponentRefColor(const Value: TColor);
+    procedure SetComponentRefPropColor(const Value: TColor);
+    procedure SetExpandComponentRefs(const Value: Boolean);
+    procedure SetReadOnly(const Value: Boolean);
+    procedure SetDesigner(const Value: TLMDDataTag);
+    procedure SetSortType(const Value: TLMDPropertyInspectorSortType);
+    procedure SetArrangeKind(const Value: TLMDPropertyInspectorArrangeKind);
+    procedure SetHighlightNonDefaultValues(const Value: Boolean);
+    procedure SetExpandedCategories(const Value: Boolean);
+  protected
+    function  CreateItem(AParent: TLMDPropsPageItem): TLMDPropsPageItem; override;
+    procedure ItemDestroying(AItem: TLMDPropsPageItem); override;
+    procedure ItemExpanded(AItem: TLMDPropsPageItem); override;
+    procedure ItemCollapsed(AItem: TLMDPropsPageItem); override;
+    function  GetItemCaptionColor(AItem: TLMDPropsPageItem): TColor; override;
+    procedure DoContextPopup(MousePos: TPoint; var Handled: Boolean); override;
+    procedure GetObjects(AResult: TList); virtual; abstract;
+    procedure SetObjects(AObjects: TList); virtual; abstract;
+    function  DetectEditorWindowManager(AEditedObject: TPersistent): TLMDEditorWindowManager; virtual;
+    procedure ObjectsChanged; virtual;
+    procedure DoDynPropsDefine(AInstance: TPersistent; ADefiner: TLMDPropertyInspectorDefiner); virtual;
+    procedure DoDynPropGetValue(AInstance: TPersistent; AProperty: ILMDProperty;
+                                AUserData: TLMDDataTag;
+                                AResult: TLMDPropertyInspectorDynValue); virtual;
+    procedure DoDynPropSetValue(AInstance: TPersistent; AProperty: ILMDProperty;
+                                AUserData: TLMDDataTag;
+                                AValue: TLMDPropertyInspectorDynValue); virtual;
+    procedure DoGetCompRef(AEditor: TLMDPropEditor; const ACompName: TLMDString;
+                           var AComponent: TComponent); virtual;
+    procedure DoGetCompRefName(AEditor: TLMDPropEditor; AComponent: TComponent;
+                               var AName: TLMDString); virtual;
+    procedure DoGetCompRefList(AEditor: TLMDPropEditor; AClass: TComponentClass;
+                               AResult: TList); virtual;
+    procedure DoGetEventValue(AEditor: TLMDPropEditor; AInstance: TPersistent;
+                              APropInfo: ILMDProperty; var AResult: TLMDString); virtual;
+    procedure DoSetEventValue(AEditor: TLMDPropEditor; AInstance: TPersistent;
+                              APropInfo: ILMDProperty; const AValue: TLMDString); virtual;
+    procedure DoGetDefaultEventHandlerName(AEditor: TLMDPropEditor; AInstance: TPersistent;
+                                           const AEventName: TLMDString; AEventTypeInfo: TLMDTypeInfo;
+                                           var AResult: TLMDString); virtual;
+    procedure DoGetExistingEventHandlers(AEditor: TLMDPropEditor; AEventTypeInfo: TLMDTypeInfo;
+                                         AResult: TLMDStrings); virtual;
+    procedure DoEnsureEventHandlerSource(AEditor: TLMDPropEditor; const AName, AOldName: TLMDString;
+                                         AEventTypeInfo: TLMDTypeInfo; AShowSource: Boolean); virtual;
+    procedure DoGetUniqueCompName(AComponent: TComponent; var AUniqueName: TLMDString); virtual;
+    procedure DoChange(AEditor: TLMDPropEditor); virtual;
+    procedure GetEditorClass(AIsSubProp: Boolean; AInstance: TPersistent;
+                             APropInfo: ILMDProperty;
+                             var AEditorClass: TLMDPropEditorClass); virtual;
+    procedure FilterProp(AInstance: TPersistent; APropInfo: ILMDProperty;
+                         AIsSubProp: Boolean; var AIncludeProp: Boolean); virtual;
+    function  TranslateProp(const APropName: TLMDString): TLMDString;
+    procedure Expanded(AItem: TLMDPropertyInspectorItem); virtual;
+    procedure Collapsed(AItem: TLMDPropertyInspectorItem); virtual;
+    procedure CategoryExpanded(ACategory: TLMDPropertyInspectorCategory); virtual;
+    procedure CategoryCollapsed(ACategory: TLMDPropertyInspectorCategory); virtual;
+    procedure GetCaptionColor(AItem: TLMDPropertyInspectorItem; var AColor: TColor); virtual;
+    procedure CustomCompare(AInstance: TPersistent; APropInfo1,
+                            APropInfo2: ILMDProperty; var ACompare: Integer); virtual;
+    property  State: TLMDPropertyInspectorState read FState;
+    property  ActiveItem: TLMDPropertyInspectorItem read GetActiveItem;
+    property  ActiveCategory: TLMDPropertyInspectorCategory read GetActiveCategory;
+    property  Items: TLMDPropertyInspectorItems read FItems;
+    property  Categories: TLMDPropertyInspectorCategories read FCategories;
+    property  ObjectsCategories: TLMDStrings read FObjectsCategories;
+    property  Designer: TLMDDataTag read FDesigner write SetDesigner;
+    property  PropKinds: TLMDPropertyInspectorPropKinds read FPropKinds write SetPropKinds default [pkProperties];
+    property  ComponentRefColor: TColor read FComponentRefColor write SetComponentRefColor default clMaroon;
+    property  ComponentRefPropColor: TColor read FComponentRefPropColor write SetComponentRefPropColor default clGreen;
+    property  ExpandComponentRefs: Boolean read FExpandComponentRefs write SetExpandComponentRefs default True;
+    property  ReadOnly: Boolean read FReadOnly write SetReadOnly default False;
+    property  SortType: TLMDPropertyInspectorSortType read FSortType write SetSortType default stCaption;
+    property  ArrangeKind: TLMDPropertyInspectorArrangeKind read FArrangeKind write SetArrangeKind default akByName;
+    property  HighlightNonDefaultValues: Boolean read FHighlightNonDefaultValues write SetHighlightNonDefaultValues default True;
+    property  ExpandedCategories: Boolean read FExpandedCategories write SetExpandedCategories default False;
+    property  MenuOptions: TLMDPropertyInspectorMenuOptions read FMenuOptions write FMenuOptions default [];
+    property  OnFilterProp: TLMDPropertyInspectorOnFilterProp read FOnFilterProp write FOnFilterProp;
+    property  OnTranslateProp: TLMDPropertyInspectorOnTranslateProp read FOnTranslateProp write FOnTranslateProp;
+    property  OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property  OnGetCaptionColor: TLMDPropertyInspectorOnGetCaptionColor read FOnGetCaptionColor write FOnGetCaptionColor;
+    property  OnGetEditorClass: TLMDPropertyInspectorOnGetEditorClass read FOnGetEditorClass write FOnGetEditorClass;
+    property  OnCompare: TLMDPropertyInspectorOnCompare read FOnCompare write FOnCompare;
+    property  OnExpanded: TLMDPropertyInspectorItemEvent read FOnExpanded write FOnExpanded;
+    property  OnCollapsed: TLMDPropertyInspectorItemEvent read FOnCollapsed write FOnCollapsed;
+    property  OnCategoryExpanded: TLMDPropertyInspectorCategoryEvent read FOnCategoryExpanded write FOnCategoryExpanded;
+    property  OnCategoryCollapsed: TLMDPropertyInspectorCategoryEvent read FOnCategoryExpanded write FOnCategoryExpanded;
+    property  OnGetCompRef: TLMDPropertyInspectorOnGetCompRef read FOnGetCompRef write FOnGetCompRef;
+    property  OnGetCompRefName: TLMDPropertyInspectorOnGetCompRefName read FOnGetCompRefName write FOnGetCompRefName;
+    property  OnGetCompRefList: TLMDPropertyInspectorOnGetCompRefList read FOnGetCompRefList write FOnGetCompRefList;
+    property  OnGetEventValue: TLMDPropertyInspectorOnGetEventValue read FOnGetEventValue write FOnGetEventValue;
+    property  OnSetEventValue: TLMDPropertyInspectorOnSetEventValue read FOnSetEventValue write FOnSetEventValue;
+    property  OnGetDefaultEventHandlerName: TLMDPropertyInspectorOnGetDefaultEventHandlerName read FOnGetDefaultEventHandlerName write FOnGetDefaultEventHandlerName;
+    property  OnGetExistingEventHandlers: TLMDPropertyInspectorOnGetExistingEventHandlers read FOnGetExistingEventHandlers write FOnGetExistingEventHandlers;
+    property  OnEnsureEventHandlerSource: TLMDPropertyInspectorOnEnsureEventHandlerSource read FOnEnsureEventHandlerSource write FOnEnsureEventHandlerSource;
+    property  OnGetUniqueCompName: TLMDPropertyInspectorOnGetUniqueCompName read FOnGetUniqueCompName write FOnGetUniqueCompName;
+    property  OnDynPropsDefine: TLMDPropertyInspectorOnDynPropsDefine read FOnDynPropsDefine write FOnDynPropsDefine;
+    property  OnDynPropGetValue: TLMDPropertyInspectorOnDynPropGetValue read FOnDynPropGetValue write FOnDynPropGetValue;
+    property  OnDynPropSetValue: TLMDPropertyInspectorOnDynPropSetValue read FOnDynPropSetValue write FOnDynPropSetValue;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    { ILMDComponent }
+    function getLMDPackage: TLMDPackageID;    
+
+    procedure UpdateContent;
+    procedure UpdateItems;
+
+    procedure RegisterPropEditor(ATypeInfo: TLMDTypeInfo; AObjectClass: TClass;
+                                 const APropName: TLMDString;
+                                 AEditorClass: TLMDPropEditorClass);
+    procedure UnregisterPropEditor(ATypeInfo: TLMDTypeInfo; AObjectClass: TClass;
+                                   const APropName: TLMDString;
+                                   AEditorClass: TLMDPropEditorClass);
+
+    procedure RegisterPropCategory(const ACategoryName: TLMDString;
+                                   const APropName: TLMDString); overload;
+    procedure UnregisterPropCategory(const ACategoryName: TLMDString;
+                                     const APropName: TLMDString); overload;
+    procedure RegisterPropCategory(const ACategoryName: TLMDString;
+                                   AObjectClass: TClass;
+                                   const APropName: TLMDString); overload;
+    procedure UnregisterPropCategory(const ACategoryName: TLMDString;
+                                     AObjectClass: TClass;
+                                     const APropName: TLMDString); overload;
+    procedure RegisterPropCategory(const ACategoryName: TLMDString;
+                                   ATypeInfo: TLMDTypeInfo;
+                                   const APropName: TLMDString); overload;
+    procedure UnregisterPropCategory(const ACategoryName: TLMDString;
+                                     ATypeInfo: TLMDTypeInfo;
+                                     const APropName: TLMDString); overload;
+    procedure RegisterPropCategory(const ACategoryName: TLMDString;
+                                   ATypeInfo: TLMDTypeInfo); overload;
+    procedure UnregisterPropCategory(const ACategoryName: TLMDString;
+                                     ATypeInfo: TLMDTypeInfo); overload;
+    function  HideCategory(const ACategoryName: TLMDString): Boolean;
+    function  ShowCategory(const ACategoryName: TLMDString): Boolean;
+    procedure ShowAllCategories;
+    procedure HideAllCategories;
+    procedure ExpandAllCategories;
+    procedure CollapseAllCategories;
+    function  IsRegisteredCategoryHidden(const ACategoryName: TLMDString): Boolean;
+
+    function  ItemAtPos(AX, AY: Integer): TLMDPropertyInspectorItem;
+    function  CategoryAtPos(AX, AY: Integer): TLMDPropertyInspectorCategory;
+  end;
+
+  { ************************ TLMDSimplePropInspector ************************* }
+
+  TLMDSimplePropInspector = class;
+
+  TLMDSimplePropInspObjects = class
+  private
+    FPropInsp:    TLMDSimplePropInspector;
+    FItems:       TList;
+    FUpdateCount: Integer;
+    FChanged:     Boolean;
+
+    function  GetCount: Integer;
+    function  GetItem(AIndex: Integer): TPersistent;
+    procedure Changed;
+  public
+    constructor Create(APropInsp: TLMDSimplePropInspector);
+    destructor Destroy; override;
+
+    procedure Clear;
+    procedure Add(AItem: TPersistent);
+    procedure Delete(AIndex: Integer);
+    procedure Remove(AItem: TPersistent);
+    function  IndexOf(AItem: TPersistent): Integer;
+    procedure SetItems(AItems: TList);
+    procedure GetItems(AResult: TList);
+    procedure SetOne(AItem: TPersistent);
+    procedure BeginUpdate;
+    procedure EndUpdate;
+
+    property  Count: Integer read GetCount;
+    property  Item[AIndex: Integer]: TPersistent read GetItem; default;
+  end;
+
+  TLMDSimplePropInspector = class(TLMDCustomPropertyInspector, ILMDComponent)
+  private
+    FAbout:         TLMDAboutVar;
+    FObjects:       TLMDSimplePropInspObjects;
+    FEditorUtils:   TLMDEditorUtils;
+    FEditorWindows: TLMDEditorWindowManager;
+
+    procedure ReadDeprecatedEventProp(Reader: TReader);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+    function  DetectEditorWindowManager(AEditedObject: TPersistent): TLMDEditorWindowManager; override;
+    procedure GetObjects(AResult: TList); override;
+    procedure SetObjects(AObjects: TList); override;
+    procedure DoChange(AEditor: TLMDPropEditor); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    property Objects: TLMDSimplePropInspObjects read FObjects;
+    property EditorWindows: TLMDEditorWindowManager read FEditorWindows;
+    property State;
+    property ActiveItem;
+    property ActiveCategory;
+    property Designer;
+    property Items;
+    property Categories;
+    property ObjectsCategories;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property PropKinds;
+    property ComponentRefColor;
+    property ComponentRefPropColor;
+    property ExpandComponentRefs;
+    property MenuOptions;
+    property ReadOnly;
+    property SortType;
+    property ArrangeKind;
+    property ToolTips;
+    property GridColor;
+    property GridVisible;
+    property GutterVisible;
+    property GutterColor;
+    property GutterLineColor;
+    property CursorVisible;
+    property SelectionStyle;
+    property FlatSelectionBackgroundColor;
+    property FlatSelectionColor;
+    property CategoryBackgroundColor;
+    property CategoryFont;
+    property DefaultPropName;
+    property Splitter;
+    property ValuesColor;
+    property HighlightNonDefaultValues;
+    property ExpandedCategories;
+    property Align;
+    property Anchors;
+    property BiDiMode;
+    property BorderStyle;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property Visible;
+    property OnExpanded;
+    property OnCollapsed;
+    property OnCategoryExpanded;
+    property OnCategoryCollapsed;
+    property OnFilterProp;
+    property OnTranslateProp;
+    property OnChange;
+    property OnGetCaptionColor;
+    property OnGetEditorClass;
+    property OnCompare;
+    property OnDynPropsDefine;
+    property OnDynPropGetValue;
+    property OnDynPropSetValue;
+    property OnGetCompRef;
+    property OnGetCompRefName;
+    property OnGetCompRefList;
+    property OnGetEventValue;
+    property OnSetEventValue;
+    property OnGetDefaultEventHandlerName;
+    property OnGetExistingEventHandlers;
+    property OnEnsureEventHandlerSource;
+    property OnGetUniqueCompName;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnMouseWheelDown;
+    property OnMouseWheelUp;
+    property OnStartDock;
+    property OnStartDrag;
+  end;
+
+implementation
+
+end.

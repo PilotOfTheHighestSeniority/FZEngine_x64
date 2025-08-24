@@ -1,0 +1,170 @@
+unit LMDFormPersistent;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDFormPersistent unit (RM)
+---------------------------
+
+Changes
+-------
+Release 8.0 (April 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Classes, Controls, Messages, Graphics, Forms, Menus, 
+  LMDClass, LMDCont, LMDGraph, LMDStrings, LMDProcs, LMDWndProcComponent, LMDIniCtrl;
+
+type
+
+  {------------------------- TLMDFormPersistent -----------------------------------------}
+  TLMDSizingChangeEvent=procedure(Sender:TObject;xsize, ysize, flag:Word) of object;
+  TLMDMaxInfoEvent=procedure(Sender:TObject; var xpos, ypos, MaxWidth, MaxHeight:Integer) of object;
+  TLMDMovingEvent=procedure(Sender:TObject; x,y:Integer; var Cancel:Boolean) of object;
+  TLMDTrackInfoEvent=procedure(Sender:TObject; var MinWidth, MinHeight, MaxWidth,
+                               MaxHeight:Integer) of object;
+
+  {Ini-Support}
+  TLMDFormIniSaveOption=(soColor, soFont, soPos, soSize, soState);
+  TLMDFormIniSaveOptions=set of TLMDFormIniSaveOption;
+
+  {general}
+  TLMDFormOption=(foAutoCenter, foAutoShow, foTryAdaptRes, foRestoreOnce, foWriteOnClose);
+  TLMDFormOptions=set of TLMDFormOption;
+
+  TLMDFormPersistent=class(TLMDWndProcComponent)
+  private
+    {Ini-Support}
+    FIniLink       : TLMDIniCtrl;
+    FIniUse        : TLMDIniUse;
+    FSection,
+    FKey           : String;
+    FIniOptions    : TLMDFormIniSaveOptions;
+    FOptions       : TLMDFormOptions;
+    {resolution problem}
+    FDesignPPI     : Integer;
+    FInternal,
+    FRestored      : Boolean;
+    FTrackInfo,
+    FMaximized     : TRect;
+    FMaximizedHeight,
+    FMaximizedWidth,
+    FMaxHeight,
+    FMaxWidth,
+    FMinHeight,
+    FMinWidth,
+    FMaximizedPosX,
+    FMaximizedPosY : Integer;
+    FWriteChanges: boolean;
+
+    FOnDisplayChange:TLMDSizingChangeEvent;
+    FOnFontChange   :TNotifyEvent;
+    FOnSysColorChange:TNotifyEvent;
+    FOnMaximize     :TLMDMaxInfoEvent;
+    FOnMove         :TNotifyEvent;
+    FOnMoving       :TLMDMovingEvent;
+    FOnSize         :TLMDSizingChangeEvent;
+    FOnTrackInfoEvent:TLMDTrackInfoEvent;
+
+    FOwnerFormClose: TCloseEvent;
+    FOwnerFormShow,    
+    FOwnerFormDestroy: TNotifyEvent;
+
+    {3.01}
+    FOnNoData       :TNotifyEvent;
+    procedure OwnerFormShow(Sender:TObject);
+    procedure OwnerFormDestroy(Sender:TObject);
+    procedure OwnerFormClose(Sender: TObject; var Action: TCloseAction);
+    function GetRealValue(aValue:Integer; vertical:Boolean):Integer;
+    procedure HandleMessage(var Message:TMessage);
+    procedure SetInteger(Index:Integer; aValue:Integer);
+    procedure SetIniLink(aValue:TLMDIniCtrl);
+    function SaveKey:Boolean;
+    function SaveSection:Boolean;
+    function GetWorkRect: TRect;
+  protected
+    procedure Loaded; override;
+    procedure Init; override;
+    procedure Notification(AComponent:TComponent;Operation:TOperation);override;
+    procedure ReadState(Reader: TReader); override;
+    procedure SetRunTimeValues;
+    procedure WndProc(var Message: TMessage);override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetMaximizedRect(aRect:TRect);
+    procedure SetTrackMaxValues(aValue:TPoint);
+    procedure SetTrackMinValues(aValue:TPoint);
+    procedure AdaptResolution;
+    function GetIniString:String;
+    procedure SetIniString(const aString:String);
+    {3.01}
+    procedure ReadData;
+    procedure WriteData;
+    property ScreenWorkArea:TRect read GetWorkRect;
+  published
+    property About;
+    {Ini-Support}
+    property IniLink:TLMDIniCtrl read FIniLink write SetIniLink;
+    property IniUse:TLMDIniUse read FIniUse write FIniUse default ioNone; {not active by default}
+    property IniSaveOptions:TLMDFormIniSaveOptions read FIniOptions write FIniOptions default [soPos, soSize, soState];
+    property Section:String read FSection write FSection stored SaveSection;
+    property IniKey:String read FKey write FKey stored SaveKey;
+    {Additional Features}
+    property DesignPPI:Integer read FDesignPPI write FDesignPPI default 96;
+    property Options:TLMDFormOptions read FOptions write FOptions default [foAutoShow];
+    property Enabled;
+    property MaximizedHeight:Integer index 4 read FMaximizedHeight write SetInteger default 0;
+    property MaximizedWidth:Integer index 5 read FMaximizedWidth write SetInteger default 0;
+    property MaximizedPosX:Integer index 6 read FMaximizedPosX write SetInteger default 0;
+    property MaximizedPosY:Integer index 7 read FMaximizedPosY write SetInteger default 0;
+    property TrackMaxHeight:Integer index 0 read FMaxHeight write SetInteger default 0;
+    property TrackMaxWidth:Integer index 1 read FMaxWidth write SetInteger default 0;
+    property TrackMinHeight:Integer index 2 read FMinHeight write SetInteger default 0;
+    property TrackMinWidth:Integer index 3 read FMinWidth write SetInteger default 0;
+    {Events}
+    property OnNoRestoreData:TNotifyEvent read FOnNoData write FOnNoData;
+    property OnDisplayChange:TLMDSizingChangeEvent read FOnDisplayChange write FOnDisplayChange;
+    property OnFontChange:TNotifyEvent read FOnFontChange write FOnFontCHange;
+    property OnMaximizeInfo:TLMDMaxInfoEvent read FOnMaximize write FOnMaximize;
+    property OnMove:TNotifyEvent read FOnMove write FOnMove;
+    property OnMoving:TLMDMovingEvent read FOnMoving write FOnMoving;
+    property OnSize:TLMDSizingChangeEvent read FOnSize write FOnSize;
+    property OnSysColorChange:TNotifyEvent read FOnSysColorChange write FOnSysColorChange;
+    property OnTrackInfo:TLMDTrackInfoEvent read FOnTrackInfoEvent write FOnTrackInfoEvent;
+  end;
+
+implementation
+
+end.

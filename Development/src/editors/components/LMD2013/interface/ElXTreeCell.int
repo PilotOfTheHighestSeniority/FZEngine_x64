@@ -1,0 +1,677 @@
+unit ElXTreeCell;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXTreeCell unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  Controls,
+  Messages,
+  Math,
+  Windows,
+  Graphics,
+  Forms,
+  StdCtrls,
+  ExtCtrls,
+  CommCtrl,
+  Types,
+  LMDTypes,
+  LMDProcs,
+  ImgList,
+  Buttons,
+  Menus,
+  UxTheme, Themes,
+  Variants,
+  {$ifndef VER90}
+  ActiveX,
+{$endif}
+
+  ElStyleMan,
+  ElHook,
+  ElXPThemedControl,
+  ElHeader,
+  ElSBCtrl,
+  ElScrollBar,
+  ElHintWnd,
+  ElInputProcessor,
+  ElIni,
+  ElImgFrm,
+  ElDragDrop,
+  ElTreeInplaceEditors,
+  ElVCLUtils,
+
+  LMDClass,
+  LMDObjectList,
+  LMDStrings,
+  LMDThemes,
+{$ifdef LMD_UNICODE}
+  LMDUnicodeStrings,
+{$endif}
+  LMDGlyphs,
+  LMDSysIn,
+  LMDHTMLUnit,
+  LMDGraphUtils,
+  LMDGraph,
+  LMDElConst;
+
+const
+  CDefaultTextFlags = DT_NOPREFIX or DT_SINGLELINE or DT_VCENTER or DT_LEFT or DT_END_ELLIPSIS;
+
+type
+  EStyleNotAssigned = class(Exception);
+  TElXCustomTreeCell = class;
+  TElXCellControl = class;
+  TElXTreeCustomCellRange = class;
+  {$HPPEMIT 'class DELPHICLASS TElXTreeCustomCellRange;'}
+//  TElXTreeCustomCellRangeArray = array of TElXTreeCustomCellRange;
+
+  TElXTreeCellColorType = (cctTextColor, cctTextBackGroundColor, cctCellBackGroundColor,
+    {cctRowBackGroundColor,} cctBorderSpaceColor, cctStrikedLineColor);
+
+  TElSTIState = (
+    stsCut,
+    stsUnderlined,
+    stsBold,
+    stsItalic,
+    stsExpanded,
+    stsStrikeOut
+  );
+
+  TElSTIStates = set of TElSTIState;
+
+  PStyleInfo = ^TStyleInfo;
+
+  TStyleInfo = record
+    FBorderStyle: TElItemBorderStyle;
+    FCellBackGroundColor: TColor;
+    FTextBackGroundColor: TColor;
+    FTextColor: TColor;
+    FTextFlags: DWORD;
+    FPicture: TBitmap;
+    FCellType: TElFieldType;
+    FDrawStyle: TElSectionStyle;
+    FOwnerProps: Boolean;
+    FUseBackGroundColor: Boolean;
+    FFontSize: integer;
+    FFontStyles: TFontStyles;
+    FTextAlignment: TAlignment;
+    FBorderSpaceColor: TColor;
+    FBorderSides: TLMDBorderSides;
+    FStrikedLineColor: TColor;
+    FStrikedOutLine: boolean;
+    FTag: Integer;
+    FParentColors: Boolean;
+    FState: TElSTIStates;
+  end;
+
+  TElXTreeViewColorHelper = class(TObject)
+  private
+//    FOverColors: Boolean;
+    FRowOvColors: Boolean;
+    FVisible: TLMDObjectList;
+  public
+    constructor Create;
+    destructor Destroy; override;
+//    property OverColors: Boolean read FOverColors write FOverColors;
+    property RowOvColors: Boolean read FRowOvColors write FRowOvColors;
+    property Visible: TLMDObjectList read FVisible;
+  end;
+
+  TElXCellStyleAncestor = class;
+
+  TElXCellFont = class(TFont)
+  private
+  protected
+    FOwner: TElXCellStyleAncestor;
+    procedure Changed; override;
+  public
+    constructor Create(AOwner: TElXCellStyleAncestor);
+  end;
+
+  TElXCellStyleAncestor = class(TPersistent)
+  private
+  protected
+    FParentColors: Boolean;
+    FState: TElSTIStates;
+    FIsUpdating: Boolean;
+    FTag: Integer;
+    FItem: TPersistent;
+    FCell: TElXCustomTreeCell;
+    FCellBackGroundColor: TColor;
+    FTextBackGroundColor: TColor;
+
+    FTextFlags: DWORD;
+    FCellType: TElFieldType;
+    FDrawStyle: TElSectionStyle;
+    //FOwnerProps: Boolean;
+
+    FControl: TElXCellControl;
+    FUseBackGroundColor: Boolean;
+    FBorderStyle: TElItemBorderStyle;
+    FFont: TElXCellFont;
+    FTextAlignment: TAlignment;
+
+    FBorderSpaceColor: TColor;
+    FStrikedLineColor: TColor;
+    FStrikedOutLine: boolean;
+    FBorderSides: TLMDBorderSides;
+    FOnChange: TNotifyEvent;
+    procedure DoChangeEvent;
+//    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure SetParentColors(const Value: Boolean);
+    procedure SetBorderSpaceColor(const Value: TColor);
+    procedure SetStrikedLineColor(const Value: TColor);
+
+//    procedure TriggerVirtualStyleNeeded;
+    procedure SetControl(newValue: TElXCellControl);
+    function GetFontSize: Integer;
+    procedure SetFontSize(newValue: integer);
+    function GetFontStyles: TFontStyles;
+    procedure SetFontStyles(newValue: TFontStyles);
+    function GetFontName: TFontName;
+    procedure SetFontName(newValue: TFontName);
+    //procedure SetOwnerColors(newValue: Boolean);
+    procedure SetDrawStyle(newValue: TElSectionStyle);
+    function GetCellBackGroundColor: TColor;
+    procedure SetCellBackGroundColor(newValue: TColor);
+    function GetTextBackGroundColor: TColor;
+    procedure SetTextBackGroundColor(newValue: TColor);
+    function GetTextColor: TColor;
+    procedure SetTextColor(newValue: TColor);
+    procedure SetTextFlags(newValue: DWORD);
+    procedure SetUseBackGroundColor(Value: Boolean);
+    procedure SetBorderStyle(Value: TElItemBorderStyle);
+    procedure ColumnSizeUpdate;
+    procedure SetTextAlignment(Value: TAlignment);
+    function GetTextAlignment:TAlignment;
+    procedure SetStrikedOutLine(Value: boolean);
+    function GetState(AIndex: integer): Boolean;
+    procedure SetState(AIndex: integer; AValue: Boolean);
+  public
+    constructor Create(AItem: TPersistent {TElXTreeItem}; ACell: TElXCustomTreeCell);
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent);override;
+    procedure Update;
+    procedure LoadFromStream(Stream : TStream);virtual;
+    procedure WriteToStream(Stream : TStream);virtual;
+  end;
+
+  TElXCellStyleRead = class(TElXCellStyleAncestor)
+  public
+    property IsUpdating: Boolean read FIsUpdating;
+    property Item: TPersistent read FItem;
+    property Cell: TElXCustomTreeCell read FCell;
+  published
+    property BorderSides: TLMDBorderSides read FBorderSides;
+    property ParentColors: Boolean read FParentColors;
+    property Tag: Integer read FTag;
+    property Control: TElXCellControl read FControl;
+    property CellBackGroundColor: TColor read GetCellBackGroundColor;
+    property TextBackGroundColor: TColor read GetTextBackGroundColor;
+    property TextColor: TColor read GetTextColor;
+    property TextFlags: DWORD read FTextFlags;
+    property CellType: TElFieldType read FCellType default sftText;
+    property DrawStyle: TElSectionStyle read FDrawStyle;
+    property FontSize: integer read GetFontSize;
+    property FontStyles: TFontStyles read GetFontStyles;
+    property FontName: TFontName read GetFontName;
+    property UseBackGroundColor: Boolean read FUseBackGroundColor;
+    property BorderStyle: TElItemBorderStyle read FBorderStyle;
+    property TextAlignment: TAlignment read FTextAlignment;
+
+    property BorderSpaceColor: TColor read FBorderSpaceColor;
+    property StrikedLineColor: TColor read FStrikedLineColor;
+    property StrikedOutLine: boolean read FStrikedOutLine;
+
+//    property Cut: Boolean index stsCut read GetState;
+    property Bold: Boolean index stsBold read GetState;
+    property Underlined: Boolean index stsUnderlined read GetState;
+    property Italic: Boolean index stsItalic read GetState;
+    property StrikeOut: Boolean index stsStrikeOut read GetState;
+  end;
+
+  TElXCellStyle = class(TElXCellStyleRead)
+  public
+    property IsUpdating: Boolean read FIsUpdating write FIsUpdating;
+    property Owner: TPersistent read FItem; // deprecated, use Item or Cell instead
+    property Item: TPersistent read FItem;
+    property Cell: TElXCustomTreeCell read FCell;
+  published
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property BorderSides: TLMDBorderSides read FBorderSides write FBorderSides default [ebsLeft, ebsRight, ebsTop, ebsBottom];
+    property ParentColors: Boolean read FParentColors write SetParentColors default True;
+    property Tag: Integer read FTag write FTag default 0;
+    property Control: TElXCellControl read FControl write SetControl; { Published }
+    property CellBackGroundColor: TColor read GetCellBackGroundColor write SetCellBackGroundColor default clNone;
+    property TextBackGroundColor: TColor read GetTextBackGroundColor write SetTextBackGroundColor default clNone;
+    property TextColor: TColor read GetTextColor write SetTextColor default clWindowText;
+    property TextFlags: DWORD read FTextFlags write SetTextFlags default CDefaultTextFlags;
+    property CellType: TElFieldType read FCellType write FCellType default sftText;
+    property DrawStyle: TElSectionStyle read FDrawStyle write SetDrawStyle default elhsText;
+    property FontSize: integer read GetFontSize write SetFontSize;
+    property FontStyles: TFontStyles read GetFontStyles write SetFontStyles;
+    property FontName: TFontName read GetFontName write SetFontName;
+    property UseBackGroundColor: Boolean read FUseBackGroundColor write SetUseBackGroundColor default true;
+    property BorderStyle: TElItemBorderStyle read FBorderStyle write SetBorderStyle default ibsNone;
+    property TextAlignment: TAlignment read FTextAlignment write SetTextAlignment default taLeftJustify;
+    property BorderSpaceColor: TColor read FBorderSpaceColor write SetBorderSpaceColor default clWindow;
+    property StrikedLineColor: TColor read FStrikedLineColor write SetStrikedLineColor default clNone;
+    property StrikedOutLine: boolean read FStrikedOutLine write SetStrikedOutLine default False;
+//    property Cut: Boolean index stsCut read GetState write SetState;
+    property Bold: Boolean index stsBold read GetState write SetState default False;
+    property Underlined: Boolean index stsUnderlined read GetState write SetState default False;
+    property Italic: Boolean index stsItalic read GetState write SetState default False;
+    property StrikeOut: Boolean index stsStrikeOut read GetState write SetState default False;
+  end;
+
+  TElXCellControl = class(TComponent)
+  private
+    FPopupMenu: TPopupMenu;
+    FOwner: TElXCellStyleAncestor;
+    FCaption: TLMDString;
+    //FBoundsRect : TRect;
+    FVisible: Boolean;
+    FEnabled: boolean;
+
+    FOnClick: TNotifyEvent;
+    FOnMouseDown: TMouseEvent;
+    FOnMouseUp: TMouseEvent;
+    FOnDblClick: TNotifyEvent;
+    FOnMouseMove: TMouseMoveEvent;
+    FFont: TFont;
+//    FSelected: Boolean;
+
+    procedure SetPopupMenu(newValue: TPopupMenu);
+    procedure FontChanged(Sender: TObject);
+    procedure SetFont(newValue: TFont);
+  protected
+       //procedure SetBoundsRect(newValue : TRect); virtual;
+    FBorderWidth: Integer;
+//    procedure SetSelected(const ASelected: Boolean);
+    procedure SetCaption(newValue: TLMDString); virtual;
+    procedure SetVisible(newValue: Boolean); virtual;
+    procedure SetEnabled(newValue: Boolean); virtual;
+
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetBorderWidth(Value: Integer);
+  public
+    procedure TriggerClickEvent; virtual;
+    procedure TriggerMouseUpEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); virtual;
+    procedure TriggerDblClickEvent; virtual;
+    procedure TriggerMouseMoveEvent(Shift: TShiftState; X, Y: Integer); virtual;
+    procedure TriggerMouseDownEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); virtual;
+    function PassClicks: Boolean; virtual;
+    procedure SetControlActive; virtual;
+    procedure Update; virtual;
+
+    procedure Assign(Source: TElXCellControl); reintroduce; virtual;
+
+    procedure Paint(ACell: TElXCustomTreeCell; Canvas: TCanvas; Rect: TRect); virtual;
+    constructor Create; reintroduce; virtual;
+    destructor Destroy; override;
+//    property Selected: Boolean read FSelected write SetSelected;
+  published
+    property BorderWidth: Integer read FBorderWidth write SetBorderWidth;
+    property Font: TFont read FFont write SetFont;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property Owner : TElXCellStyleAncestor read FOwner write FOwner;
+    property Enabled: Boolean read FEnabled write SetEnabled default True;
+    property Visible: Boolean read FVisible write SetVisible default True;
+    property OnClick: TNotifyEvent read FOnClick write FOnClick;
+    property OnMouseDown: TMouseEvent read FOnMouseDown write FOnMouseDown;
+    property OnMouseUp: TMouseEvent read FOnMouseUp write FOnMouseUp;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
+    property OnMouseMove: TMouseMoveEvent read FOnMouseMove write FOnMouseMove;
+    property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
+  end;
+
+  TElXCellControlClass = class of TElXCellControl;
+
+  TElXCellCheckBox = class(TElXCellControl)
+  private
+    FAlignment : TAlignment;
+    FState     : TCheckBoxState;
+    FAllowGrayed : boolean;
+    FCheckBoxType: TElCheckBoxType;
+    procedure SetState(newValue : TCheckBoxState);
+    procedure SetAllowGrayed(newValue : Boolean);
+    function GetChecked : Boolean;
+    procedure SetChecked(newValue : Boolean);
+    procedure SetAlignment(newValue : TAlignment);
+    procedure SetCheckBoxType(newValue : TElCheckBoxType);
+  protected
+  public
+    procedure TriggerClickEvent; override;
+    procedure TriggerMouseDownEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure TriggerMouseUpEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure Assign(Source: TElXCellControl); override;
+    constructor Create; override;
+    destructor Destroy; override;
+    procedure Paint(ACell: TElXCustomTreeCell; Canvas: TCanvas; R: TRect); override;
+  published
+    property State : TCheckBoxState read FState write SetState;
+    property Checked : boolean read GetChecked write SetChecked;
+    property AllowGrayed : Boolean read FAllowGrayed write SetAllowGrayed; { Published }
+    property Alignment : TAlignment read FAlignment write SetAlignment default taRightJustify; { Protected }
+    property CheckBoxType: TElCheckBoxType read FCheckBoxType write SetCheckBoxType;
+  end;
+
+  TElXCellButtonGlyph = class(TLMDButtonGlyph)
+    property ImageList;
+    property ImageIndex;
+    property UseImageList;
+  end;
+
+  TElXCellButton = class(TElXCellControl)
+  private
+    FGlyph: TElXCellButtonGlyph;
+    FLayout: TButtonLayout;
+    FFixClick: Boolean;
+    FDown: Boolean;
+    function GetGlyph: TBitmap;
+    procedure SetGlyph(newValue: TBitmap);
+    procedure GlyphChanged(Sender: TObject);
+    procedure SetDown(newValue: Boolean);
+    procedure SetLayout(newValue: TButtonLayout);
+    function GetUseImageList : Boolean;
+    procedure SetUseImageList(newValue : Boolean);
+    function GetImageList : TCustomImageList;
+    procedure SetImageList(newValue : TCustomImageList);
+    function GetImageIndex : Integer;
+    procedure SetImageIndex(newValue : Integer);
+  protected
+  public
+    procedure TriggerMouseUpEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure TriggerMouseDownEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure Assign(Source: TElXCellControl); override;
+    constructor Create; override;
+    destructor Destroy; override;
+    procedure Paint(ACell: TElXCustomTreeCell; Canvas: TCanvas; R: TRect); override;
+  published
+    property UseImageList : Boolean read GetUseImageList write SetUseImageList;  { Public }
+    property ImageList : TCustomImageList read GetImageList write SetImageList;  { Public }
+    property ImageIndex : Integer read GetImageIndex write SetImageIndex;  { Public }
+
+    property Glyph: TBitmap read GetGlyph write SetGlyph;
+    property FixClick: Boolean read FFixClick write FFixClick;
+    property Down: Boolean read FDown write SetDown default False;
+    property Layout: TButtonLayout read FLayout write SetLayout default blGlyphLeft;
+  end;
+
+  TElXCellProgressBar = class(TElXCellControl)
+  private
+  protected
+    FMinValue: Integer;
+    FMaxValue: Integer;
+    FValue: Integer;
+    FBarColor: TColor;
+    FShowProgressText: Boolean;
+    FTextAlignment: TAlignment;
+    FFrameColor: TColor;
+    FColor: TColor;
+    procedure SetMinValue(Value: Integer);
+    procedure SetMaxValue(Value: Integer);
+    procedure SetValue(Value: Integer);
+    procedure SetBarColor(Value: TColor);
+    procedure SetShowProgressText(Value: Boolean);
+    procedure SetTextAlignment(Value: TAlignment);
+    procedure SetFrameColor(Value: TColor);
+    procedure SetColor(Value: TColor);
+  public
+    constructor Create; override;
+    procedure Assign(Source: TElXCellControl); override;
+    procedure Paint(ACell: TElXCustomTreeCell; Canvas: TCanvas; R: TRect); override;
+    function PassClicks: Boolean; override;
+  published
+    property MinValue: Integer read FMinValue write SetMinValue;
+    property MaxValue: Integer read FMaxValue write SetMaxValue default 100;
+    property Value: Integer read FValue write SetValue;
+    property BarColor: TColor read FBarColor write SetBarColor default clHighlight;
+    property TextAlignment: TAlignment read FTextAlignment write SetTextAlignment default taCenter;
+    property ShowProgressText: Boolean read FShowProgressText write SetShowProgressText default true;
+    property FrameColor: TColor read FFrameColor write SetFrameColor default clWindowText;
+    property Color: TColor read FColor write SetColor default clWindow;
+  end;
+
+  TJointCellRole = (jcrSingle, jcrMaster, jcrSlave);
+
+  TElXBaseCell = class
+  private
+  protected
+    FOwner: TPersistent;
+    FText: TLMDString;
+    FJointCellRole: TJointCellRole;
+    FJointCellMaster: TElXBaseCell;
+    FJointRowCount: Integer;
+    FJointColumnCount: Integer;
+    function GetText: TLMDString; virtual;
+    procedure SetText(const AValue: TLMDString); virtual;
+    function GetJointRangeMasterCell: TElXBaseCell; virtual;
+    procedure LoadFromStream(Stream : TStream);virtual;
+    procedure WriteToStream(Stream : TStream);virtual;
+    function GetIndex: Integer; virtual;abstract;
+    function GetRowIndex: Integer;virtual;abstract;
+    property Owner: TPersistent read FOwner write FOwner; // TElXTreeItem for TElXTreeCustomCell
+  public
+    constructor Create(AOwner: TPersistent);virtual;
+    destructor Destroy; override;
+    function GetOwner: TPersistent; virtual;
+    procedure Join(ARowCount, AColumnCount: Integer); virtual;abstract;
+    procedure Split; virtual;abstract;
+    property Index: Integer read GetIndex;
+    property Text: TLMDString read GetText write SetText;
+    property JointCellMaster: TElXBaseCell read FJointCellMaster;
+    property JointCellRole: TJointCellRole read FJointCellRole;
+    property JointRowCount: Integer read FJointRowCount;
+    property JointColumnCount: Integer read FJointColumnCount;
+    property RowIndex: Integer read GetRowIndex;
+  end;
+
+  TElXCustomTreeCell = class(TElXBaseCell)
+  private
+    FPicture: TBitmap;
+    procedure SetUseOwnStyle(const Value: Boolean);
+    function GetUseOwnStyle: Boolean;
+    procedure SetHTMLControlsVisible(const Value: boolean);
+  protected
+    FCellRect: TRect;
+    FTag: Integer;
+    FUserText: Boolean;
+    FSelected: Boolean;
+    FObject: TObject;
+    FWidth: Integer;
+    FOwnStyle: TElXCellStyle;
+    FVirtStyle: TElXCellStyle;
+    FShowCheckBox: boolean;
+    FData          : Pointer; // generic data
+
+    FUseOwnStyle: boolean;
+    FTextTooLarge: Boolean; // value to reduce MeasureCellText calls
+    FHTMLControlsVisible: boolean;
+
+    function IsSelected: Boolean;
+    procedure SetPicture(newValue: TBitmap);
+    function GetJointRangeMasterCell: TElXCustomTreeCell; reintroduce;
+    function GetIndex: Integer; override;
+    function GetControl: TElXCellControl;
+    function GetText: TLMDString; override;
+    procedure SetText(const AValue: TLMDString); override;
+    function GetOwnStyle: TElXCellStyle;
+    function GetCurrentStyle: TElXCellStyleRead;
+
+    function GetHeaderSection: TPersistent; virtual;
+    function GetAbsoluteRowIndex: Integer; virtual;
+    function GetRowIndex: Integer; override;
+
+    function GetVisible: Boolean; virtual;
+
+    function GetLeft: Integer; virtual;
+    function GetTop: Integer; virtual;
+    function GetHeight: Integer; virtual;
+    function GetWidth: Integer; virtual;
+
+    procedure SetLeft(const Value: Integer); virtual;
+    procedure SetTop(const Value: Integer); virtual;
+    procedure SetHeight(const Value: Integer); virtual;
+    procedure SetWidth(const Value: Integer); virtual;
+
+    procedure SetVisible(const Value: Boolean); virtual;
+
+    procedure SetSelected(const ASelected: Boolean);
+    procedure SetStyleProps(const ACanvas: TCanvas; const AStyle: TElXCellStyleRead);
+    procedure SetSelDropColors(const ACanvas: TCanvas);
+    procedure SetRowDragColors(const ACanvas: TCanvas);
+    procedure NoStylesItemDraw(const ACanvas: TCanvas; var ARect: TRect; AStyle: TElXCellStyleRead; AUsePartialCheck: boolean = true);
+    procedure CalcTextRect(const ACanvas: TCanvas; var ATextRect, AR: TRect;
+      const AText: TLMDString; AUsePartialCheck: boolean = true);
+    procedure SetHtmlProps(const ACanvas: TCanvas;
+      var ATextRect: TRect; const AText: TLMDString; const ARect: TRect; AUsePartialCheck: boolean = true);
+    procedure HtmlOutput(const ACanvas: TCanvas; var ATextRect: TRect; const AR, AR1: TRect;
+      const AVAlign: Integer; AUsePartialCheck: boolean = true);
+    procedure NonHtmlOutput(const ACanvas: TCanvas; var ATextRect: TRect; const AR, AR1: TRect;
+      const AVAlign, AHAlign: Integer; const AText: TLMDString);
+    procedure SetStyledFontProps(const ACanvas: TCanvas;
+      const ACurStyle: TElXCellStyleRead);
+    procedure SetSelItemColors(const ACanvas: TCanvas);
+    procedure SetDropTrgItemColors(const ACanvas: TCanvas);
+    procedure AdjustTextRect(const ACanvas: TCanvas; var ATextRect: TRect;
+      var AR: TRect; const AItemWholeRect: TRect;
+      const AHAlign: Integer; var AVAlign: Integer);
+    procedure PictureOutput(const ACanvas: TCanvas; const ARect: TRect);
+    procedure TreeLinesOffsetRect(var R: TRect);
+    procedure DrawNodeButtons(const ACanvas: TCanvas; var ARect: TRect);
+    procedure DrawItemCheckBox(const ACanvas:TCanvas; ABitmap:TBitmap; var ARect: TRect);
+    procedure DrawItemImages(const ACanvas:TCanvas; ABitmap:TBitmap; var ARect: TRect);
+    procedure DrawBox(const ACanvas: TCanvas; const ARect: TRect;
+      const AStyle: TElXCellStyleRead);
+    procedure DrawCellBk(const ACanvas: TCanvas; const ARect: TRect; AAbsIndex: integer = -1; AVisIndex: integer = -1);
+    procedure DrawFocusedCellBk(const ACanvas: TCanvas; const APosition: Integer; var ARect: TRect);
+    procedure DrawCellBorders(const ACanvas: TCanvas; const ARect: TRect);
+    procedure DrawCellTextLocal(const ACanvas: TCanvas; var ARect: TRect; AUsePartialCheck: boolean = true);
+    procedure DrawVerticalLines(const ACanvas: TCanvas; const ARect: TRect;
+      ACurStyle: TElXCellStyleRead);
+    procedure DrawHorizontalLines(const ACanvas: TCanvas; const ARect: TRect;
+      ACurStyle: TElXCellStyleRead);
+    procedure PaintStrikedOutLine(const ACanvas: TCanvas; const ARect: TRect);
+
+    property Selected: Boolean read FSelected write SetSelected;
+    property Control: TElXCellControl read GetControl;
+    property Style: TElXCellStyle read GetOwnStyle;
+    property HeaderSection: TPersistent read GetHeaderSection;
+
+    property UserText: Boolean read FUserText write FUserText;
+    property UseOwnStyle: Boolean read GetUseOwnStyle write SetUseOwnStyle;
+    procedure LoadFromStream(Stream : TStream; ver: integer);reintroduce;
+    procedure WriteToStream(Stream : TStream);override;
+    function GetJointCellMaster: TElXCustomTreeCell;
+    property CurrentStyle: TElXCellStyleRead read GetCurrentStyle;
+  public
+    constructor Create(AOwner: TPersistent);override;
+    destructor Destroy; override;
+    procedure Assign(Source: TElXCustomTreeCell); virtual;
+    procedure Join(ARowCount, AColumnCount: Integer); override;
+    procedure Split; override;
+    procedure Paint(const ACanvas: TCanvas; const ARect: TRect; AUsePartialCheck: boolean = true; AAbsIndex: integer = -1; AVisIndex: integer = -1); virtual;
+    function CreateControl(AControlClass: TElXCellControlClass): TElXCellControl;
+    property JointCellMaster: TElXCustomTreeCell read GetJointCellMaster;
+    property Visible: Boolean read GetVisible write SetVisible;
+    property CellObject: TObject read FObject write FObject;
+    property AbsoluteRowIndex: Integer read GetAbsoluteRowIndex;
+    property Top: Integer read GetTop write SetTop;
+    property Left: Integer read GetLeft write SetLeft;
+    property Height: Integer read GetHeight write SetHeight;
+    property Width: Integer read GetWidth write SetWidth;
+    property Picture: TBitmap read FPicture write SetPicture;
+    property Tag: Integer read FTag write FTag;
+    property Data: Pointer read FData write FData;
+    property CellRect: TRect read FCellRect write FCellRect;
+    property HTMLControlsVisible: boolean read FHTMLControlsVisible write SetHTMLControlsVisible default true;
+  end;
+
+  // cell horizontal row
+  TElXBaseCellRow = class(TLMDObjectList)
+  protected
+    function GetCell(AIndex: Integer): TElXBaseCell;virtual;
+    function IntGetCount: Integer; virtual;
+    function GetCount: Integer;
+    constructor Create;
+    property Cell[AIndex: Integer]: TElXBaseCell read GetCell; default;
+    property Count: Integer read GetCount;
+  public
+    procedure Delete(AIndex: Integer); override;
+    function IndexOf(ACell: TElXBaseCell): Integer; virtual;
+  end;
+
+  TElXTreeCustomCellRow = class(TElXBaseCellRow)
+  protected
+    function GetCell(AIndex: Integer): TElXCustomTreeCell;reintroduce;
+    property Cell[AIndex: Integer]: TElXCustomTreeCell read GetCell; default;
+  public
+    function IndexOf(ACell: TElXCustomTreeCell): Integer;reintroduce;
+  end;
+
+  TElXTreeCustomCellRange = class(TLMDObjectList)
+  protected
+    FRowStart,
+    FRowEnd,
+    FColStart,
+    FColEnd: Integer;
+  public
+    procedure Split;
+    function CanSplit: Boolean;
+    function CanMerge: Boolean;
+    procedure CheckBorderValues;
+    property RowStart: Integer read FRowStart;
+    property RowEnd: Integer read FRowEnd;
+    property ColStart: Integer read FColStart;
+    property ColEnd: Integer read FColEnd;
+  end;
+
+procedure DrawFlatCheckboxFrame(ATree: TCustomControl; DC: HDC; R: TRect; Enabled: boolean);
+procedure DrawFlatRadioButtonFrame(ATree: TCustomControl; DC: HDC; R: TRect; Enabled: boolean);
+procedure DrawCellFrame(Cell: TElXCustomTreeCell;const ACanvas: TCanvas; const ARect: TRect; grfFlags: UINT; IsDot: Boolean = False; CheckMaster: Boolean = False);
+
+implementation
+
+end.

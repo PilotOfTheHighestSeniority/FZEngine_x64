@@ -1,0 +1,81 @@
+unit pLMDPluginWizardInfo;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPluginWizardInfo unit (AIH)
+-----------------------------
+Design time constuctor to LMDPluginDataModule
+
+Changes
+-------
+Release 1.0 (July 2008)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdCtrls, ComCtrls, ExtCtrls;
+
+type
+  TLMDPluginWizardInfo = class(TForm)
+    pnlMain: TPanel;
+    grpPluginInfo: TGroupBox;
+    lblAuthor: TLabel;
+    Label1: TLabel;
+    edAuthor: TEdit;
+    edMajor: TEdit;
+    udMajor: TUpDown;
+    edMinor: TEdit;
+    udMinor: TUpDown;
+    grpProjectFolder: TGroupBox;
+    edProjectFolder: TEdit;
+    btnChooseFolder: TButton;
+    btnOK: TButton;
+    btnCancel: TButton;
+    procedure udMajorClick(Sender: TObject; Button: TUDBtnType);
+    procedure udMinorClick(Sender: TObject; Button: TUDBtnType);
+    procedure btnChooseFolderClick(Sender: TObject);
+    procedure edMajorKeyPress(Sender: TObject; var Key: Char);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  LMDPluginWizardInfo: TLMDPluginWizardInfo;
+
+implementation
+
+end.

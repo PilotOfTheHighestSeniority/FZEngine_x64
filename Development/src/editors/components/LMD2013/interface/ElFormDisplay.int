@@ -1,0 +1,269 @@
+unit ElFormDisplay;
+
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElFormDisplay unit
+------------------
+
+Changes
+-------
+ - Usage of forms from resource DLLs fixed
+ + DetachForm method added
+ - "Container property is not defined" issue fixed
+
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+
+  Windows,
+  Classes,
+  Forms,
+  Messages,
+  Controls,
+  SysUtils,
+  Graphics,
+
+  LMDElConst,
+  LMDProcs,
+  LMDHTMLUnit,
+  LMDTypes,
+
+  ElPanel,
+  ElHTMLLbl,
+  ElFormContainer;
+
+type
+  TElFormDisplay = class;
+  TElFDHTMLForm = class;
+
+  TElAlignment=(agTopLeft, agTopCenter, agTopRight, agCenterLeft,
+                 agCenter, agCenterRight, agBottomLeft, agBottomCenter,
+                 agBottomRight);
+  TElFormDisplayChangeEvent=procedure(Sender:TObject; NewForm:TCustomForm; var Cancel:Boolean) of object;
+  TElFDMessageEvent=procedure(Sender:TObject; var Message:TMessage) of object;
+  TElFormDisplayPosition=(fdpTopLeft, fdpTopCenter, fdpTopRight,
+                           fdpCenterLeft, fdpCenter, fdpCenterRight,
+                           fdpBottomLeft, fdpBottomCenter, fdpBottomRight, fdpClient);
+
+  {*************************** TElFormDisplayChangeLink  ********************}
+  TElFormDisplayChangeLink = class
+  private
+    FSender:TElFormDisplay;
+    FOnChange:TNotifyEvent;
+  public
+    destructor Destroy; override;
+    procedure Change; dynamic;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property Sender: TElFormDisplay read FSender write FSender;
+  end;
+
+  {--------------------- TElFormDisplay --------------------------------------}
+  TElFormDisplay = class(TCustomElPanel)
+  private
+    FClients: TList;
+    FFormContainer: TElFormContainer;
+    FChangeLink:TElFormContainerChangeLink;
+    FCloseInactiveForms: boolean;
+    FDHTMLForm: TElFDHTMLForm;
+    FDHTMLFormColor:TColor;
+    FAssignColor,
+    FHook,
+    FUseRes,
+    FSaveResources:Boolean;
+    FOldWndProc:TWndMethod;
+    FOnMessage:TElFDMessageEvent;
+
+    FActiveFormIndex:Integer;
+    FPosition:TElFormDisplayPosition;
+
+    FOnChange:TNotifyEvent;
+    FOnChanging:TElFormDisplayChangeEvent;
+
+    procedure DoFormChange(Sender: TObject);
+    function GetActiveForm:TCustomForm;
+    //procedure SetForm(aValue:TForm);
+    procedure SetActiveForm(aValue:TCustomForm);
+    procedure SetActiveFormIndex(aValue:Integer);
+    procedure SetPosition(aValue:TElFormDisplayPosition);
+    procedure SetFormContainer(aValue: TElFormContainer);
+
+    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SetFocus;
+  protected
+    FOnLinkClick : TElHTMLLinkClickEvent;
+    procedure AlignControls(AControl: TControl;var Rect : TRect); override;
+    procedure GetChange(Sender:TObject);//override;
+    procedure Loaded;override;
+    procedure NewWndProc(var Message:TMessage);
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    procedure Paint;override;
+    procedure Resize;override;
+    procedure TriggerLinkClickEvent(HRef : string); virtual;
+  public
+    constructor Create(AOwner:TComponent);override;
+    destructor Destroy;override;
+    procedure DetachForm(AXPos: integer = 0; AYPos: integer = 0; AWidth: integer = 0; AHeight: integer = 0; ABorderStyle: TFormBorderStyle = bsSizeable; ABorderIcons: TBorderIcons = [biSystemMenu, biMinimize, biMaximize]; AModal: boolean = false);
+
+    function FindNextForm(CurForm:TCustomForm; GoForward:Boolean): TCustomForm;
+    procedure CloseActiveForm;
+    procedure HideActiveForm;
+    procedure SelectNextForm(GoForward: Boolean);
+
+    procedure RegisterChanges(aValue: TElFormDisplayChangeLink);
+    procedure UnRegisterChanges(aValue: TElFormDisplayChangeLink);
+
+    property ActiveForm:TCustomForm read GetActiveForm write SetActiveForm;
+  published
+    property HookWindowProc:Boolean read FHook write FHook default false;
+    property SaveResources:Boolean read FSaveResources write FSaveResources default False;
+    property UseResForms:Boolean read FUseRes write FUseRes default false;
+    property AssignColor:Boolean read FAssignColor write FAssignColor default false;
+    property HTMLFormBackColor:TColor read FDHTMLFormColor write FDHTMLFormColor default clNone;
+    property Position:TElFormDisplayPosition read FPosition write SetPosition default fdpClient;
+    property OnChange:TNotifyEvent read FOnChange write FOnChange;
+    property OnChanging:TElFormDisplayChangeEvent read FOnChanging write FOnChanging;
+
+    property OnLinkClick : TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnMessage:TElFDMessageEvent read FOnMessage write FOnMessage;
+    // ---
+    property FormContainer: TElFormContainer read FFormContainer write SetFormContainer;
+    property ActiveFormIndex:Integer read FActiveFormIndex write SetActiveFormIndex stored true;
+    property CloseInactiveForms: boolean read FCloseInactiveForms write FCloseInactiveForms;
+    // ---
+    property AlphaLevel;
+    property AlwaysPaintBackground;
+    property Background;
+    property BackgroundType;
+    property GradientEndColor;
+    property GradientStartColor;
+    property GradientSteps;
+    property Alignment;
+    property Layout;
+    property OwnerDraw;
+    property ImageForm;
+    property Resizable;
+    property Movable;
+    property OnMove;
+    property OnPaint;
+
+    property SizeGrip;
+    property Align nodefault;
+    property AutoSize;
+    property BevelInner;
+    property BevelOuter;
+    property BevelSpaceColor;
+    property BevelWidth;
+    property BorderStyle;
+    property BorderWidth;
+    property TransparentXPThemes;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property Color;
+
+    property DragCursor;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+
+    property Locked;
+    property MouseCapture default False;
+
+    property ParentColor;
+
+    property ParentCtl3D;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowFocus;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Transparent;
+    property Visible;
+    property Caption;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnStartDrag;
+
+    property Anchors;
+    property Constraints;
+    property DockSite;
+    property DockOrientation;
+    property BevelKind;
+    property DoubleBuffered default False;
+    property DragKind;
+    property OnContextPopup;
+  end;
+
+  {--------------------- TElFDHTMLForm ----------------------------------------}
+  TElFDHTMLForm = class (TCustomForm)
+  private
+    FHTMLLabel: TElHTMLLabel;
+    procedure HTMLLabelLinkClick(Sender: TObject; HRef: TLMDString);
+  public
+    constructor CreateNew(AOwner: TComponent; Dummy: Integer); override;
+    property HTMLLabel: TElHTMLLabel read  FHTMLLabel write FHTMLLabel;
+  end;
+
+  {--------------------- Exceptions -------------------------------------------}
+  EElFormDisplay = class (Exception)
+  end;
+
+procedure ElFreeResources(aControl:TWinControl);
+function ElAlignRect(Alignment:TElAlignment; srcRect, destRect:TRect):TRect;
+procedure ElGetRectWH(const srcRect:TRect; var w,h:Integer);
+function ElStrEmpty(const aValue:String):Boolean;
+
+implementation
+
+end.

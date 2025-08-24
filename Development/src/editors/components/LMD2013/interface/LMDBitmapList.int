@@ -1,0 +1,122 @@
+unit LMDBitmapList;
+{$I lmdcmps.INC}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDBitmapList unit (RM)
+-----------------------
+TLMDBitmapList container component.
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Classes, Graphics, Consts, Controls, Imglist, 
+  LMDClass, LMDGraph, LMDCustomImageList, LMDBaseController, LMDCustomContainer
+  ;
+
+type
+
+  {****************************************************************************}
+  {----------------------TLMDBitmapListItem------------------------------------}
+  TLMDBitmapListItem = class(TLMDListItem)
+  private
+    FBitmap:TBitmap;
+    FPixelFormat:TLMDSavePixelFormat;
+    function GetBitmap:TBitmap;
+    procedure SetBitmap(aValue:TBitmap);
+  protected
+    function  GetEmpty:Boolean;override;
+    procedure DefineProperties(Filer: TFiler);override;
+    procedure ReadData(Stream:TStream);override;
+    procedure WriteData(Stream:TStream);override;
+    function  WriteFlag:Byte; override;
+    procedure ReadState(Reader: TReader);override;
+  public
+    constructor Create(aOwner:TComponent);override;
+    destructor Destroy;override;
+    procedure Assign(Source:TPersistent);override;
+    procedure FreeData; override;
+  published
+    property Bitmap:TBitmap read GetBitmap write SetBitmap stored false;
+    property Compressed;
+    property Ident stored false;
+    property Description stored false;
+    property PixelFormat:TLMDSavePixelFormat read FPixelFormat write FPixelFormat default spfDefault;
+  end;
+
+  {----------------------TLMDBitmapList----------------------------------------}
+  TLMDBitmapList=class(TLMDCustomImageList)
+  private
+    function GetArrayItem(Index:Integer):TLMDBitmapListItem;
+    function GetArrayNameItem(Index:String):TLMDBitmapListItem;
+    function GetBitmap:TBitmap;
+  protected
+  public
+    constructor Create(aOwner:TComponent);override;
+    destructor Destroy;override;
+    {common helpers for components}
+    function BmpCanvas(index:Integer):TCanvas;override; {3.10}
+    function ItemRect(index, item:Integer):TRect;override; {3.10}
+    function Dimensions(index:Integer; tp:Byte):Integer;override;
+    function IsValidItem(index, item:Integer):Boolean;override;
+    procedure GetBitmapItem(index, item:Integer; tb:TBitmap);override;
+    function ItemCount(index:Integer):Integer;override;
+    function Masked(index:Integer):Boolean; override;
+    function Palette(index:Integer):HPalette;override;
+    function TransparentColor(index, item:Integer):TColor;override;
+    function GetColorAtPoint(aPoint: TPoint; index, item:Integer): TColor; override;
+    {Drawing}
+    procedure Draw(Canvas: TCanvas; X, Y: Integer; ListIndex, Index: Integer);override;
+    function DrawExt(Canvas:TCanvas; target:TRect; flags:Word; ListIndex, Index:Integer):TRect;override;
+    {Extended Drawing}
+    procedure ClipDraw(Canvas:TCanvas; target:TRect; flags:WORD;
+                       pos:LongInt; transColor:TColor; ListIndex, index:Integer);override;
+    {properties}
+    property Item:TBitmap read GetBitmap;
+    {Array-> Eigenschaft}
+    property Items[Index:Integer]:TLMDBitmapListItem read GetArrayItem;default;
+    property ItemByName[Index:String]:TLMDBitmapListItem read GetArrayNameItem;
+  published
+    property DefaultCompressed;
+    property DefaultPixelFormat;
+  end;
+
+function LMDBMLGetItem(const FileName:String; index:Integer; aBitmap:TBitmap):Boolean;
+
+implementation
+
+end.

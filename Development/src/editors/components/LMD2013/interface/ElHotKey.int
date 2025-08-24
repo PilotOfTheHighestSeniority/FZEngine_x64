@@ -1,0 +1,205 @@
+unit ElHotKey;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHotKey unit
+-------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Dialogs,
+  Menus,
+
+  Types,
+
+  LMDTypes,
+  LMDGraphUtils,
+  LMDElConst,
+  ElVCLUtils,
+  ElXPThemedControl,
+  ElEdits;
+
+type
+  TElHKInvalidKey = (hcShift, hcAlt, hcCtrl, hcAltShift, hcAltCtrl, hcCtrlShift,
+    hcCtrlAlftShift);
+  TElHKInvalidKeys = set of TElHKInvalidKey;
+  TElHKModifier = (hkShift, hkAlt, hkCtrl);
+  TElHKModifiers = set of TElHKModifier;
+
+  TElHotKey = class(TCustomElEdit)
+  private
+    { Private declarations }
+    FText: TLMDString;
+    FKeyPressed: boolean;
+    FInvalidKeys: TElHKInvalidKeys;
+    FModifiers: TElHKModifiers;
+    FShiftState: TShiftState;
+    procedure SetShortCut(newValue: TShortCut);
+    procedure WMChar(var Message: TWMChar); message WM_CHAR;
+    procedure WMKeyUp(var Message: TWMKeyUp); message WM_KEYUP;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMSysKeyDown(var Message: TWMKeyDown); message WM_SYSKEYDOWN;
+    procedure SetInvalidKeys(Value: TElHKInvalidKeys);
+    procedure SetModifiers(Value: TElHKModifiers);
+    function ShiftStateToText(state: TShiftState): TLMDString;
+    function GetShortCut: TShortCut;
+    function GetShiftState(state: TShiftState): TShiftState;
+  protected
+    { Protected declarations }
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyUp(var Key: Word; Shift: TShiftState); override;
+  public
+    { Public declarations }
+    constructor Create(AOwner: TComponent); override;
+
+  published
+    { Published declarations }
+    property HotKey: TShortCut read GetShortCut write SetShortCut;
+    property InvalidKeys: TElHKInvalidKeys read FInvalidKeys write
+      SetInvalidKeys;
+    property Modifiers: TElHKModifiers read FModifiers write SetModifiers;
+
+    property AutoSize;
+    property Alignment;
+    property Background;
+    property BorderSides;
+    property UseBackground;
+    property RightAlignedView;
+    property Transparent;
+    property ReadOnly;
+    property LeftMargin;
+    property RightMargin;
+    property TopMargin;
+    property BorderStyle;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+
+    property ImageForm;
+
+    property ActiveBorderType;
+    property Flat;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+
+    property Align;
+
+    property Anchors;
+
+    property Color;
+
+    property Constraints;
+
+    property Ctl3D;
+    property DragCursor;
+
+    property DragKind;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+    property OnEndDock;
+
+    property OnContextPopup;
+
+  end;
+
+const
+  nshift: array[0..6] of string = (SLMDShiftP,
+    SLMDAltP,
+    SLMDCtrlP,
+    SLMDLeftP,
+    SLMDRightP,
+    SLMDMiddleP,
+    SLMDDoubleP);
+
+  VK_LEFTWINDOW = 91;
+  VK_RIGHTWINDOW = 92;
+  VK_APPLICATION = 93;
+
+implementation
+
+end.

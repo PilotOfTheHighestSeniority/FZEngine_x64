@@ -1,0 +1,136 @@
+unit LMDBaseMRUList;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDBaseMRUList unit (RM)
+------------------------
+
+Changes
+-------
+Release 8.0 (May 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Menus, ComCtrls,
+  LMDCustomIniComponent;
+
+type
+  {------------------------- TLMDBaseMRUList ----------------------------------}
+  TLMDMRUListOption=(moFileNameOnly, moShowAccel, moSubIfEmpty, moSubClearOption);
+  TLMDMRUListOptions=set of TLMDMRUListOption;
+
+  TLMDMRUDisplay=(mdFileName, mdDefault);
+  TLMDMRUListStyle=(msAfterItem, msBeforeItem, msCreateSubMenu);
+
+  TLMDMRUClickEvent=procedure(Sender:TObject; const aValue:String; var Remove:Boolean) of object;
+
+  TLMDBaseMRUList = class(TLMDCustomIniComponent)
+  private
+    FMaxEntries,
+    FMaxLength:Byte;
+    FMenuItem:TMenuItem;
+    FHelpContext:THelpContext;
+    FHint:String;
+    FItems:TStrings;
+    FOnClick:TLMDMRUClickEvent;
+    FOnChange:TNotifyEvent;
+    FOptions:TLMDMRUListOptions;
+    FOnClearListClick:TNotifyEvent;
+    FStyle:TLMDMRUListStyle;
+    FShared:Boolean;
+    //5.0
+    FDisplay:TLMDMRUDisplay;
+    //8.0
+    FToolButton:TToolButton;
+    procedure SetDisplay(aValue:TLMDMRUDisplay);
+    procedure SetHelpContext(aValue:THelpContext);
+    procedure SetHint(const aValue:String);
+    procedure SetMaxEntries(aValue:Byte);
+    procedure SetMaxLength(aValue:Byte);
+    procedure SetMenuItem(aValue:TMenuItem);
+    procedure SetStyle(aValue:TLMDMRUListStyle);
+    procedure SetToolButton(aValue:TToolButton);
+    procedure HandleMenuClick(Sender:TObject);
+  protected
+    FPopUpMenu:TPopupMenu;
+    procedure AssignPopupMenu;virtual;
+    procedure CreateSectionDefault(var aValue:String);override;
+    function InternalPopupRequired:Boolean;virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure UpdateMenu;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Add(const aValue:String);
+    procedure AddItems(aValue:TStrings);
+    procedure ClearMenu;
+    procedure Remove(const aValue:String);
+    procedure RemoveAll;
+    procedure ShareList(aValue:TStrings);
+    procedure RestoreState;override;
+    procedure SaveState;override;
+    procedure ReadData;
+    procedure WriteData;
+    //4.0
+    procedure CheckSharedFile(const aValue:String);
+    procedure CheckClearList(Sender:TObject);
+
+    property Items:TStrings read FItems;
+  published
+    property About;
+    property HelpContext:THelpContext read FHelpContext write SetHelpContext default 0;
+    property Display:TLMDMRUDisplay read FDisplay write SetDisplay default mdFileName;
+    property Hint:String read FHint write SetHint;
+    property MaxEntries:Byte read FMaxEntries write SetMaxEntries default 4;
+    property MaxLength:Byte read FMaxLength write SetMaxLength default 255;
+    property MenuItem:TMenuItem read FMenuItem write SetMenuItem;
+    property Options:TLMDMRUListOptions read FOptions write FOptions default [moShowAccel, moSubIfEmpty];
+    property Shared:Boolean read FShared write FShared default false;
+    property Style:TLMDMRUListStyle read FStyle write SetStyle default msAfterItem;
+    property IniLink;
+    property IniUse;
+    property Section;
+    // 8.0
+    property ToolButton:TToolButton read FToolButton write SetToolButton;
+    // --
+    {Events}
+    property OnClick:TLMDMRUClickEvent read FOnClick write FOnClick;
+    property OnClearListClick:TNotifyEvent read FOnClearListClick write FOnClearListClick;
+    property OnChange:TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+implementation
+
+end.

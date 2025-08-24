@@ -1,0 +1,376 @@
+unit LMDHTMLUnit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDHTMLUnit unit - Core HTML Library (VB)
+-----------------------------------------
+Description
+
+ToDo
+----
+* Check DrawBevel;
+
+Changes
+-------
+Release 9.1 (June 2009)
+ - Fixed incorrect images with different heights drawing (elpack newsgroup
+   "Wrong Displaying of Images in HTML (ElPack6/7)" 10.06.2009)
+
+Release 8.0 (May 2006)
+ * Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, SysUtils, Math, Forms, Windows, Graphics, Types, Controls,
+  LMDList, LMDStack, LMDGraphUtils, LMDStrings, LMDUnicode, LMDTypes,
+  LMDHookComponent,  Messages, StdCtrls;
+
+const
+  flIsLink = 1;
+  flSub = 2;
+  flSuper = 4;
+  flAbsInd = 8;
+  flIsParE = $80000000;
+
+  def_LMDLinkStyle = [fsUnderline];
+  def_LMDLinkColor = clBlue;
+
+type
+  TLMDHTMLItem = class;
+  //TLMDString = LMDTypes.TLMDString;
+  //{$EXTERNALSYM TLMDString}
+
+  // TLMDHTMLVariableNeededEvent <- TLMDGetVariableEvent in TextPack
+  TLMDHTMLVariableNeededEvent = procedure(Sender: TObject; const aVarName: TLMDString; var aVarValue: TLMDString) of object;
+
+  // TLMDHTMLImageNeededEvent supports arbitrary graphics type
+  TLMDHTMLImageNeededEvent = procedure(Sender: TObject; SourceName: TLMDString; Image: TPicture) of object;
+  TLMDHTMLLinkClickEvent = procedure(Sender: TObject; HRef: TLMDString) of object;
+  TLMDHTMLControlCreatedEvent = procedure(Sender : TObject; aControl: TControl) of object;
+  TLMDHTMLControlPositionNeededEvent = procedure(Sender : TObject; aControl: TControl; aData: Pointer; var X, Y: Integer) of object;
+  TLMDHTMLControlVisibilityNeededEvent = procedure(Sender : TObject; aControl: TControl; aData: Pointer; var aVisible: boolean) of object;
+
+  TLMDHTMLTagFoundEvent = procedure(Sender: TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean) of object;
+
+  // ElPack compatibility
+  //TLMDString = LMDTypes.TLMDString;
+  //{$EXTERNALSYM TLMDString}
+  TElHTMLImageNeededEvent = procedure(Sender: TObject; Src: TLMDString; var Image: Graphics.TBitmap) of object;
+  TElHTMLLinkClickEvent = procedure(Sender : TObject; HRef: TLMDString) of object;
+  TElHTMLLinkOverEvent = procedure(Sender : TObject; HRef: TLMDString; X, Y: Integer) of object;
+
+  TLMDHTMLItemType = (hitChar, hitSoftBreak, hitBreak, hitPara, hitBitmap, hitHR, hitLI, hitUL, hitOL, hitIndent, hitInput, hitControl, hitVar);
+  TLMDHTMLInputType = (itCheckBox, itRadioButton);
+  //TLMDHTMLItemTypes = set of TLMDHTMLItemType;     // never used
+
+  TLMDHTMLRender = class;
+  TLMDHTMLData = class;
+  TLMDHTMLInputItem = class;
+  TLMDHTMLInputItemChangedEvent = procedure(Sender : TObject; InputItem: TLMDHTMLInputItem) of object;
+
+  { ********************** TLMDHTMLItem ************************************** }
+  TLMDHTMLItem = class
+  private
+    FOwner: TLMDHTMLData;
+    FItemType: TLMDHTMLItemType;
+    FText: TLMDString;
+    FontStyle: TFontStyles;
+    FontHeight: integer;
+    FontBgColor,
+    FontColor: TColor;
+    FLinkRef: TLMDString;
+    FFontRef: TLMDString;
+    FFntCnt: integer;
+    FTWidth,
+    FWidth,
+    FHeight: Word;
+    FIndent: integer;
+    FBoolState: integer;
+    FTransparent: boolean;
+    FTag: integer;
+    function GetIsLink: Boolean;
+    procedure SetIsLink(Value: Boolean);
+    function GetIsSub: Boolean;
+    procedure SetIsSub(Value: Boolean);
+    function GetIsSuper: Boolean;
+    procedure SetIsSuper(Value: Boolean);
+  protected
+    function GenerateHTML: TLMDString; virtual;
+  public
+    procedure Assign(Source: TLMDHTMLItem);
+    constructor Create(Owner: TLMDHTMLData); virtual;
+    destructor Destroy; override;
+    function GetWidth: integer; virtual;
+    function GetHeight(var BaseLine: integer): integer; virtual;
+    property IsLink: Boolean read GetIsLink write SetIsLink;
+    property IsSub: Boolean read GetIsSub write SetIsSub;
+    property IsSuper: Boolean read GetIsSuper write SetIsSuper;
+    property LinkRef: TLMDString read FLinkRef write FLinkRef;
+    property Text: TLMDString read FText write FText;
+    property Transparent: Boolean read FTransparent write FTransparent;
+    property ItemType: TLMDHTMLItemType read FItemType;
+  end;
+
+  { ********************** TLMDHTMLBreakItem ********************************* }
+  TLMDHTMLBreakItem = class(TLMDHTMLItem)
+  private
+    FParams: integer;
+    FListLevel: integer;
+    FListItemN: integer;
+
+  public
+    function GetHeight(var BaseLine: integer): integer; override;
+    function GetWidth: integer; override;
+    procedure Assign(Source: TLMDHTMLItem);
+    procedure AssignBreakProps(Source: TLMDHTMLBreakItem);
+    constructor Create(Owner: TLMDHTMLData); override;
+  end;
+
+  { ********************** TLMDHTMLControlPainter ********************************* }
+  TLMDHTMLControlPainter = class(TObject)
+  protected
+    FInputItem: TLMDHTMLInputItem;
+  public
+    constructor Create(AInputItem: TLMDHTMLInputItem);
+    procedure PaintTo(Canvas: TCanvas;const ARect: TRect);virtual;
+  end;
+
+  { ********************** TLMDHTMLCheckBoxPainter ********************************* }
+  TLMDHTMLCheckBoxPainter = class(TLMDHTMLControlPainter)
+  public
+    procedure PaintTo(Canvas: TCanvas; const ARect: TRect);override;
+  end;
+
+  { ********************** TLMDHTMLInputItem ********************************* }
+  TLMDHTMLInputItem = class(TLMDHTMLItem)
+  protected
+    FChecked: Boolean;
+    FInputType: TLMDHTMLInputType;
+    FName, FValue: TLMDString;
+    FControlPainter: TLMDHTMLControlPainter;
+    procedure ReCreateControlPainter;
+    procedure SetInputType(Value: TLMDHTMLInputType);
+    procedure ProcessAtributes(AList: TLMDMemoryStrings);
+    procedure SetChecked(AValue: Boolean);
+    procedure SetValue(AValue: TLMDString);
+    function GenerateHTML: TLMDString; override;
+  public
+    constructor Create(Owner: TLMDHTMLData); override;
+    procedure Click;
+    destructor Destroy; override;
+    procedure KeyDownTransfer(var Key: Word; Shift: TShiftState);
+    procedure Assign(Source: TLMDHTMLItem);
+    property Checked: Boolean read FChecked write SetChecked;
+    property Name: TLMDString read FName;
+    property Value: TLMDString read FValue write SetValue;
+    property InputType: TLMDHTMLInputType read FInputType write SetInputType;
+  end;  
+  
+  { ********************** TLMDHTMLControlItem ************************************** }
+  TLMDHTMLControlItem = class(TLMDHTMLItem)
+  private
+    function GetControl: TControl;
+  protected
+    FControlHook: TLMDHookComponent;
+    FControlClass : TLMDString;
+    FControlPropList : TLMDMemoryStrings;
+    FControl: TControl;
+    procedure ProcessAtributes(AList: TLMDMemoryStrings);
+    procedure BeforeHook(Sender: TObject; var Message: TMessage; var Handled: boolean);
+    function GenerateHTML: TLMDString; override;
+  public
+    constructor Create(Owner: TLMDHTMLData); override;
+    destructor Destroy; override;
+    procedure Assign(Source: TLMDHTMLItem);
+    property Control: TControl read GetControl;
+  end;
+  { ********************** TLMDHTMLData ************************************** }
+  TLMDHTMLData = class
+  protected
+    FArray: TLMDList;
+    FControlsArray: TLMDList;
+    FRadioList: TLMDMemoryStrings;
+    FRender: TLMDHTMLRender;
+    FLinkColor: TColor;
+    FDefaultColor: TColor;
+    FLinkStyle: TFontStyles;
+    FDefaultStyle: TFontStyles;
+    FDefaultHeight: Integer;
+    FCharset: TFontCharset;
+    FDefaultFont: string;
+    FLineSpacing: Integer;
+    FLineGap: Integer;
+    FMaxWidth: Integer;
+
+    FDefaultBgColor: TColor;
+    FHighlightBgColor: TColor;
+    FHighlightColor: TColor;
+    FSelectedItem: TLMDHTMLItem;
+    FRect: TRect;
+
+    FTextSize: TSize;
+    FActiveItem: TLMDHTMLInputItem;
+    FHOffset, FVOffset: integer;
+    FAuxData: Pointer;
+
+    procedure SetSelectedItem(const Value: TLMDHTMLItem);
+    procedure SetActiveItem(const Value: TLMDHTMLInputItem);
+    function GetItemCount: integer;
+    function GetItem(Index: Integer): TLMDHTMLItem;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure ClearArray;
+    property ControlsArray: TLMDList read FControlsArray;
+    function LineCount: integer;
+    property ItemCount: integer read GetItemCount;
+    property Item[Index: Integer]: TLMDHTMLItem read GetItem;
+    function GenerateHTML: TLMDString;
+    property TextSize: TSize read FTextSize;
+    property LinkColor: TColor read FLinkColor write FLinkColor;
+    property DefaultBgColor: TColor read FDefaultBgColor write FDefaultBgColor;
+    property DefaultColor: TColor read FDefaultColor write FDefaultColor;
+    property LinkStyle: TFontStyles read FLinkStyle write FLinkStyle;
+    property LineSpacing: Integer read FLineSpacing write FLineSpacing;
+    property LineGap: Integer read FLineGap write FLineGap;
+    property DefaultStyle: TFontStyles read FDefaultStyle write FDefaultStyle;
+    property DefaultHeight: Integer read FDefaultHeight write FDefaultHeight;
+    property DefaultFont: string read FDefaultFont write FDefaultFont;
+    property Charset: TFontCharset read FCharset write FCharset;
+    property MaxWidth: Integer read FMaxWidth write FMaxWidth;
+    property HighlightBgColor: TColor read FHighlightBgColor write FHighlightBgColor;
+    property HighlightColor: TColor read FHighlightColor write FHighlightColor;
+    property SelectedItem: TLMDHTMLItem read FSelectedItem write SetSelectedItem;
+    property Rect: TRect read FRect write FRect;
+    property ActiveItem: TLMDHTMLInputItem read FActiveItem write SetActiveItem;
+    property HOffset: integer read FHOffset write FHOffset;
+    property VOffset: integer read FVOffset write FVOffset;
+    property AuxData: Pointer read FAuxData write FAuxData;
+  end;
+
+  { ********************** TLMDHTMLREnder ************************************ }
+  TLMDHTMLRender = class
+  private
+    FLinkSelect: Boolean;
+    FHook: TLMDHookComponent;
+    FOnImageNeededEx: TLMDHTMLImageNeededEvent;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FCurListItem: integer;
+    FIntData,
+    FData: TLMDHTMLData;
+    FCanvas: TCanvas;
+    FBitmap: TBitmap;
+    FSaveObj: HGDIOBJ;
+    FOnChange: TNotifyEvent;
+    FOnInputItemChecked, FOnInputItemTextChanged: TLMDHTMLInputItemChangedEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnAdjustControlPosition: TLMDHTMLControlPositionNeededEvent;
+    FOnSetControlVisibility: TLMDHTMLControlVisibilityNeededEvent;
+    FOnControlCreated: TLMDHTMLControlCreatedEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+
+    function GetControl: TControl;
+    procedure SetControl(const Value: TControl);
+  protected
+    FDoubleBuffered: Boolean;
+    procedure CalcTokenSizes(FCurData: TLMDHTMLData);
+    function FindItemAt(Point: TPoint; SrcPoint: TPoint; R: TRect):TLMDHTMLItem;
+    function GetTextSize: TSize;
+    procedure TriggerImageNeededEvent(Src: TLMDString; Image: TPicture); overload; virtual;
+    procedure TriggerImageNeededEvent(Src: TLMDString; var Image: Graphics.TBitmap); overload; virtual;
+    procedure TriggerInputItemChecked(InputItem: TLMDHTMLInputItem);
+    procedure TriggerInputItemTextChanged(InputItem: TLMDHTMLInputItem);
+    procedure TriggerVariableNeededEvent(aName: TLMDString; var aValue: TLMDString);
+    procedure TriggerAdjustControlPositionEvent(aControl: TControl; aData: Pointer; var X: integer; var Y: integer);
+    procedure TriggerControlVisibilityNeededEvent(aControl: TControl; aData: Pointer; var aVisible: boolean);
+    procedure TriggerControlCreated(aControl: TControl);
+    procedure TriggerTagFound(var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean); virtual;
+    procedure BeforeHook(Sender: TObject; var Message: TMessage; var Handled: boolean);
+  public
+    function AsText: TLMDString;
+    constructor Create;
+    function CreateData: TLMDHTMLData;
+    destructor Destroy; override;
+    procedure DestroyData(Data: TLMDHTMLData);
+    procedure Change;
+    procedure DrawText(Canvas: TCanvas; SrcPoint: TPoint; R: TRect;
+      AdjustFromColor: TColor);
+    procedure DrawTextEx(ACanvas: TCanvas; ASrcPoint: TPoint; AR: TRect;
+      UseOverColors: boolean; AColor, ABkColor, ASelColor, ASelBkColor: TColor;
+      AAdjustFromColor: TColor);
+    function IsCursorOverLink(Point: TPoint; SrcPoint: TPoint; R: TRect; var
+      href: TLMDString): Boolean;
+
+    procedure PrepareText(const Text: TLMDString; MaxWidth: integer; AutoWrap: boolean);
+    procedure PrepareToData(const Text: TLMDString; MaxWidth: integer; AutoWrap: boolean;
+                            var CurData: TLMDHTMLData);
+    procedure SetDC(DC: HDC);
+    procedure SetData(NewData: TLMDHTMLData);
+    procedure SelectLinkAt(Point: TPoint; SrcPoint: TPoint; R: TRect);
+    procedure SelectNextLink;
+    procedure SelectPrevLink;
+    procedure SelectNextSuitableItem;
+    procedure SelectPrevSuitableItem;
+    function FindInputItemByName(AName: TLMDString; const FindFrom: TLMDHTMLItem = nil): TLMDHTMLInputItem;
+    procedure MouseMoveTransfer(Shift: TShiftState; X, Y: Integer; R: TRect);
+    procedure ClickTransfer(X, Y: Integer; R: TRect);
+    procedure KeyDownTransfer(var Key: Word; Shift: TShiftState);
+    property Data: TLMDHTMLData read FData;
+    property DoubleBuffered: Boolean read FDoubleBuffered write FDoubleBuffered default true;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnImageNeededEx: TLMDHTMLImageNeededEvent read FOnImageNeededEx write FOnImageNeededEx;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnInputItemChecked: TLMDHTMLInputItemChangedEvent read FOnInputItemChecked write FOnInputItemChecked;
+    property OnInputItemTextChanged: TLMDHTMLInputItemChangedEvent read FOnInputItemTextChanged write FOnInputItemTextChanged;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+    property OnAdjustControlPosition: TLMDHTMLControlPositionNeededEvent read FOnAdjustControlPosition write FOnAdjustControlPosition;
+    property OnSetControlVisibility: TLMDHTMLControlVisibilityNeededEvent read FOnSetControlVisibility write FOnSetControlVisibility;
+    property OnControlCreated: TLMDHTMLControlCreatedEvent read FOnControlCreated write FOnControlCreated;
+    property OnTagFound: TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+    property Control: TControl read GetControl write SetControl;
+    property LinkSelect: Boolean read FLinkSelect write FLinkSelect;
+  end;
+
+procedure InitHTMLRender;
+function SpecialCharsFunc(aText: string): TLMDChar;
+function LMDColorToRGB(aValue: TColor): string;
+function LMDHTMLDrawText(Canvas: TCanvas; szStr: string; ARect: TRect;
+  uFlags: TOwnerDrawState; LineGap: integer; bCalcOnly: Boolean = False):
+    Integer; overload;
+function LMDHTMLDrawText(Canvas: TCanvas; szStr: string; ARect: TRect;
+  uFlags: TOwnerDrawState; bCalcOnly: Boolean = False): Integer; overload;
+
+implementation
+
+end.

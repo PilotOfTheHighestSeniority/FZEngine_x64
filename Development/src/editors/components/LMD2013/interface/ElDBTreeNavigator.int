@@ -1,0 +1,237 @@
+unit ElDBTreeNavigator;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBTreeNavigator unit
+----------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+   LMDDebugUnit,
+   ElPanel,
+   ElDBXTree,
+   ImgList,
+   ElToolbar,
+   ElPopBtn,
+   ElACtrls,
+   ElMaskEdit,
+   ElCheckCtl,
+   ElCheckItemGrp,
+{$ifdef LMD_UNICODE}
+   LMDUnicodeStrings,
+   LMDUtils,
+{$endif}
+
+   Forms,
+   Windows,
+   Controls,
+   StdCtrls,
+   Graphics,
+   Messages,
+   Dialogs,
+
+   ElPromptDlg,
+   ElEdits,
+
+   Types,
+   LMDThemes,
+   Themes, UxTheme,
+   LMDGlyphs,
+   Classes,
+   SysUtils,
+   LMDElDBConst,
+   ElVCLUtils,
+   LMDGraph;
+
+type
+  THElXDBTree =  class(TCustomElDBXTree);
+  THElXDBTreeItem =  class(TElDBXTreeItem);
+
+  TElDBTreeNavButtonRole = (tnbrFirstRootItem, tnbrFirst, tnbrPrior, tnbrNext, tnbrLast, tnbrLastRootItem,
+                      tnbrInsert, tnbrInsertChild, tnbrDelete, tnbrEdit, {tnbrPost,
+                      tnbrCancel,} tnbrRefresh, tnbrCustom);
+
+  TElDBTreeNavButton = class(TCustomElToolButton)
+  protected
+    FRole: TElDBTreeNavButtonRole;
+
+    FCustomAction: Boolean;
+    FUseCustomImages: Boolean;
+
+    procedure SetRole(Value: TElDBTreeNavButtonRole);
+
+    function GetDetails: TThemedElementDetails; override;
+    procedure FillStateForDetails(var ADetails: TThemedElementDetails);
+    function GetArrowDetails: TThemedElementDetails; override;
+
+    procedure SetUseImageList(newValue : Boolean); override;
+    procedure SetUseCustomImage(Value : Boolean);
+    procedure Loaded; override;
+    procedure SetImageList(newValue : TCustomImageList); override;
+    procedure SetImageIndex(newValue : Integer); override;
+
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+    public
+    procedure AClick(Arrow : boolean); override;
+    constructor Create(AOwner : TComponent); override;
+  published
+    property Role: TElDBTreeNavButtonRole read FRole write SetRole default tnbrCustom;
+    property UseCustomImage:Boolean read FUseCustomImages write SetUseCustomImage default False;
+    property Wrap;
+    property LargeGlyph;
+    property NumLargeGlyphs;
+    property Glyph;
+    property NumGlyphs;
+    property OwnerSettings;
+
+    property PullDownMenu;
+    property PopupPlace;
+    property DisableAutoPopup;
+    property Flat;
+    property Layout;
+    property Margin;
+    property Spacing;
+    property UseArrow;
+    property ShadowFollowsColor;
+    property ShowGlyph;
+    property ShowText ;
+    property OnArrowClick;
+    property Icon;
+    property TextDrawType;
+    property ThinFrame;
+
+    property DownSound;
+    property UpSound;
+    property ClickSound;
+    property ArrowClickSound;
+    property SoundMap;
+
+    property UseIcon;
+    property ImageIndex;
+    property UseImageList;
+    property OldStyled;
+    property Background;
+    property DownBackground;
+    property BackgroundDrawBorder;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    // VCL properties
+    property Caption;
+    property Enabled;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+
+    property OnClick;
+    property OnDblClick;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnStartDrag;
+
+    property Action;
+    property Constraints;
+
+    property OnContextPopup;
+    property CustomAction: Boolean read FCustomAction write FCustomAction default
+        false;
+
+  end;
+
+  {$warnings off}
+  TElDBTreeNavigator = class(TElToolbar)
+  private
+    FDeleteRecordQuestion : string;
+    FTree: TCustomElDBXTree;
+    function GetTree: TCustomElDBXTree;
+    procedure SetTree(Value: TCustomElDBXTree);
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    protected
+    FConfirmDelete: Boolean;
+    FIsToolbar: Boolean;
+    FIntImageList: TCustomImageList;
+    function GetButtonClass: TElToolButtonClass; override;
+    procedure SetIsToolbar(Value: Boolean);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Loaded; override;
+    procedure CheckButtonsState;
+
+    procedure CMControlChange(var Msg : TCMControlChange); message CM_CONTROLCHANGE;
+
+    procedure ScrollTree;
+  public
+    constructor Create(AOwner : TComponent); override;
+    function FindButtonByRole(Role : TElDBTreeNavButtonRole): TElDBTreeNavButton;
+    function AddButton(Role : TElDBTreeNavButtonRole): TElDBTreeNavButton;
+    procedure AddButtons(const Roles : array of TElDBTreeNavButtonRole);
+    destructor Destroy; override;
+    published
+    property DeleteRecordQuestion : string read FDeleteRecordQuestion write FDeleteRecordQuestion;
+    property ElDBXTree: TCustomElDBXTree read GetTree write SetTree;
+    property ConfirmDelete: Boolean read FConfirmDelete write FConfirmDelete
+        default true;
+    property IsToolbar: Boolean read FIsToolbar write SetIsToolbar default false;
+    property BtnOffsHorz default 0;
+    property BtnOffsVert default 0;
+    property BevelOuter default bvNone;
+    property UseImageList default True;
+  end;
+  {$warnings on}
+
+Var
+
+  ElDBTreeNavButtonsHint :array[Low(TElDBTreeNavButtonRole)..Pred(tnbrCustom)] of PResStringRec =
+  (
+    @SLMDTnbrFirstRoot, @SLMDTnbrFirst, @SLMDTnbrPrior, @SLMDTnbrNext, @SLMDTnbrLast, @SLMDTnbrLastRoot,
+    @SLMDTnbrInsert, @SLMDTnbrInsertSubItem, @SLMDTnbrDelete, @SLMDTnbrEdit,{ @SLMDTnbrPost,
+    @SLMDTnbrCancel,} @SLMDTnbrRefresh
+  );
+  implementation
+
+end.

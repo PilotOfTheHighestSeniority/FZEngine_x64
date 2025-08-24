@@ -1,0 +1,415 @@
+unit LMDInsPropEditors;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsPropEditors unit (YB)
+---------------------------
+Standard property editors unit.
+
+Changes
+-------
+Release 4.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, SysUtils, Controls, Graphics, Forms, Dialogs, TypInfo,
+  Menus, Masks, RTLConsts, Variants, Types, LMDTypes, LMDUnicode,
+  LMDUnicodeStrings, LMDInsClass, LMDInsCst, LMDInsEditorWnds, LMDInsPropInsp
+  {$IFDEF LMDCOMP16},UITypes{$ENDIF};
+
+type
+  { Standard property editors }
+
+  { ************************ TLMDOrdinalPropEditor *************************** }
+
+  TLMDOrdinalPropEditor = class(TLMDPropEditor)
+  protected
+    function AllEqual: Boolean; override;
+  end;
+
+  { ************************ TLMDIntegerPropEditor *************************** }
+
+  TLMDIntegerPropEditor = class(TLMDOrdinalPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ************************** TLMDCharPropEditor **************************** }
+
+  TLMDCharPropEditor = class(TLMDOrdinalPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ************************** TLMDEnumPropEditor **************************** }
+
+  TLMDEnumPropEditor = class(TLMDOrdinalPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+  end;
+
+  { ************************* TLMDFloatPropEditor **************************** }
+
+  TLMDFloatPropEditor = class(TLMDPropEditor)
+  protected
+    function  AllEqual: Boolean; override;
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ************************* TLMDStringPropEditor *************************** }
+
+  TLMDStringPropEditor = class(TLMDPropEditor)
+  protected
+    function  AllEqual: Boolean; override;
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { *********************** TLMDWideStringPropEditor ************************* }
+
+  TLMDWideStringPropEditor = class(TLMDPropEditor)
+  protected
+    function  AllEqual: Boolean; override;
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ************************* TLMDSetElemPropEditor ************************** }
+
+  TLMDSetElemPropEditor = class(TLMDNestedPropEditor)
+  private
+    FElement: Integer;
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    function  GetPropName: TLMDString; override;
+    function  AllEqual: Boolean; override;
+  public
+    constructor Create(AParent: TLMDPropEditor; AElement: Integer);
+    property    Element: Integer read FElement;
+  end;
+
+  { *************************** TLMDSetPropEditor **************************** }
+
+  TLMDSetPropEditor = class(TLMDOrdinalPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetSubProps(AResult: TList); override;
+  end;
+
+  { ************************** TLMDClassPropEditor *************************** }
+
+  TLMDClassPropEditor = class(TLMDPropEditor)
+  private
+    function  GetObjects(AResult: TList): Boolean;
+  protected
+    function  GetValue: TLMDString; override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetSubProps(AResult: TList); override;
+  end;
+
+  { ************************ TLMDComponentPropEditor ************************* }
+
+  TLMDComponentPropEditor = class(TLMDPropEditor)
+  protected
+    function  AllEqual: Boolean; override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetSubProps(AResult: TList); override;
+    function  GetValue: TLMDString; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ********************** TLMDVariantTypePropEditor ************************* }
+
+  TLMDVariantTypePropEditor = class(TLMDNestedPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    function  GetPropName: TLMDString; override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    function  AllEqual: Boolean; override;
+  end;
+
+  { ************************ TLMDVariantPropEditor *************************** }
+
+  TLMDVariantPropEditor = class(TLMDPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetSubProps(AResult: TList); override;
+  end;
+
+  { ************************* TLMDInt64PropEditor **************************** }
+
+  TLMDInt64PropEditor = class(TLMDPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  AllEqual: Boolean; override;
+  end;
+
+  { ********************* TLMDComponentNamePropEditor ************************ }
+
+  TLMDComponentNamePropEditor = class(TLMDStringPropEditor)
+  protected
+    function GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************** TLMDDatePropEditor **************************** }
+
+  TLMDDatePropEditor = class(TLMDPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************** TLMDTimePropEditor **************************** }
+
+  TLMDTimePropEditor = class(TLMDPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************ TLMDDateTimePropEditor ************************** }
+
+  TLMDDateTimePropEditor = class(TLMDPropEditor)
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************** TLMDEventPropEditor *************************** }
+
+  TLMDEventPropEditor = class(TLMDPropEditor)
+  protected
+    function  AllEqual: Boolean; override;
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    procedure Edit; override;
+  end;
+
+  { VCL property editors }
+
+  { ************************* TLMDCaptionPropEditor ************************** }
+
+  TLMDCaptionPropEditor = class(TLMDStringPropEditor)
+  protected
+    function GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************** TLMDColorPropEditor *************************** }
+
+  TLMDColorPropEditor = class(TLMDIntegerPropEditor)
+  private
+    FValues: TStrings;                    // Vcl GetColorValues expects
+    procedure AddValue(const LS: string); // non-Unicode strings.
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure Edit; override;
+    procedure ValuesMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas;
+                                  var AHeight: Integer); override;
+    procedure ValuesMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas;
+                                 var AWidth: Integer); override;
+    procedure ValuesDrawValue(const AValue: TLMDString; ACanvas: TCanvas;
+                              const ARect: TRect; ASelected: Boolean); override;
+  end;
+
+  { ************************** TLMDCursorPropEditor ************************** }
+
+  TLMDCursorPropEditor = class(TLMDIntegerPropEditor)
+  private
+    FValues: TStrings;                    // Vcl GetCursorValues expects
+    procedure AddValue(const LS: string); // non-Unicode strings.
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure ValuesMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas;
+                                  var AHeight: Integer); override;
+    procedure ValuesMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas;
+                                 var AWidth: Integer); override;
+    procedure ValuesDrawValue(const AValue: TLMDString; ACanvas: TCanvas;
+                              const ARect: TRect; ASelected: Boolean); override;
+  end;
+
+  { ************************ TLMDFontCharsetPropEditor *********************** }
+
+  TLMDFontCharsetPropEditor = class(TLMDIntegerPropEditor)
+  private
+    FValues: TStrings;                    // Vcl GetCharsetValues expects
+    procedure AddValue(const LS: string); // non-Unicode strings.
+  protected
+    function  GetValue: TLMDString; override;
+    procedure SetValue(const Value: TLMDString); override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    function  GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************* TLMDFontNamePropEditor ************************* }
+
+  TLMDFontNamePropEditor = class(TLMDStringPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+  end;
+
+  { ************************* TLMDImeNamePropEditor ************************** }
+
+  TLMDImeNamePropEditor = class(TLMDStringPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+  end;
+
+  { *************************** TLMDFontPropEditor *************************** }
+
+  TLMDFontPropEditor = class(TLMDClassPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure Edit; override;
+  end;
+
+  { *********************** TLMDModalResultPropEditor ************************ }
+
+  TLMDModalResultPropEditor = class(TLMDIntegerPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    function  GetValue: TLMDString; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ************************* TLMDPenStylePropEditor ************************* }
+
+  TLMDPenStylePropEditor = class(TLMDEnumPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure ValuesMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas;
+                                  var AHeight: Integer); override;
+    procedure ValuesMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas;
+                                 var AWidth: Integer); override;
+    procedure ValuesDrawValue(const AValue: TLMDString; ACanvas: TCanvas;
+                              const ARect: TRect; ASelected: Boolean); override;
+  end;
+
+  { ************************ TLMDBrushStylePropEditor ************************ }
+
+  TLMDBrushStylePropEditor = class(TLMDEnumPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure ValuesMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas;
+                                  var AHeight: Integer); override;
+    procedure ValuesMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas;
+                                 var AWidth: Integer); override;
+    procedure ValuesDrawValue(const AValue: TLMDString; ACanvas: TCanvas;
+                              const ARect: TRect; ASelected: Boolean); override;
+  end;
+
+  { ************************* TLMDTabOrderPropEditor ************************* }
+
+  TLMDTabOrderPropEditor = class(TLMDIntegerPropEditor)
+  protected
+    function GetAttrs: TLMDPropAttrs; override;
+  end;
+
+  { ************************* TLMDShortCutPropEditor ************************* }
+
+  TLMDShortCutPropEditor = class(TLMDOrdinalPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    function  GetValue: TLMDString; override;
+    procedure GetValues(AValues: TLMDStrings); override;
+    procedure SetValue(const Value: TLMDString); override;
+  end;
+
+  { ************************** TLMDStringsPropEditor ************************* }
+
+  TLMDStringsPropEditor = class(TLMDClassPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure Edit; override;
+  end;
+
+  { ************************ TLMDWideStringsPropEditor *********************** }
+
+  TLMDWideStringsPropEditor = class(TLMDClassPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    procedure Edit; override;
+  end;
+
+  { ************************ TLMDCollectionPropEditor ************************ }
+
+  TLMDCollectionPropEditor = class(TLMDPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    function  GetValue: TLMDString; override;
+    procedure Edit; override;
+  end;
+
+  { ************************* TLMDMenuItemPropEditor ************************* }
+
+  TLMDMenuItemPropEditor = class(TLMDPropEditor)
+  protected
+    function  GetAttrs: TLMDPropAttrs; override;
+    function  GetValue: TLMDString; override;
+    procedure Edit; override;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,30 @@
+unit pLMDPrintPE;
+{$I LMDCmps.inc}
+
+interface
+
+uses
+  Classes, TypInfo, Dialogs,
+  DesignIntf, DesignEditors, VCLEditors,
+  pLMDCommon, LMDTypes;
+
+type
+
+  { ********************* class TLMDPrinterEditor ******************* }
+  TLMDPrinterEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+  { ********************* class TLMDPrintTemplateProperty ******************* }
+  TLMDPrintTemplateProperty = class(TClassProperty)
+  public
+    function  GetAttributes: TPropertyAttributes; override;
+    procedure Edit; override;
+  end;
+
+implementation
+
+end.

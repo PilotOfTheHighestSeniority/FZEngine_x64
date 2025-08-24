@@ -1,0 +1,52 @@
+unit pLMDComAboutDlg;
+{$I LMDCmps.inc}
+interface
+
+uses
+  Windows, ComCtrls, Classes, Graphics, Forms, Controls, Dialogs, buttons,
+  StdCtrls, ExtCtrls, CheckLst,
+  DesignIntf, DesignEditors,
+  pLMDURLLabel, pLMDCst, pLMDCommon, LMDTypes;
+
+type
+  TLMDAboutDlg = class(TForm)
+    ok: TButton;
+    Panel1: TPanel;
+    Image1: TImage;
+    Button1: TButton;
+    lblversion: TLabel;
+    lblversionExt: TLabel;
+    lbldesc: TLabel;
+    lblcopyright: TLabel;
+    bv: TBevel;
+    lblwebsite: TLMDURLLabel;
+    lblsysinfo: TLabel;
+    btnReg: TButton;
+    lblquestion: TLabel;
+    lblsupport: TLMDURLLabel;
+    Bevel1: TBevel;
+    Bevel2: TBevel;
+    Button2: TButton;
+    procedure FormShow(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure btnRegClick(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+  private
+    FApp,
+    FClipText,
+    FPack: string;
+    FPackageID:TLMDPackageID;
+  end;
+
+  {-------------------  Class TLMDAboutProperty -------------------------}
+  TLMDAboutProperty = class(TStringProperty)
+    //procedure GetVersionValues(aForm:TLMDAboutDlg);virtual;abstract;
+    function GetAttributes: TPropertyAttributes; override;
+    procedure Edit; override;
+    function GetValue: string; override;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,230 @@
+unit ElTimers;
+
+{$I lmdcmps.inc}
+{$J+}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTimers unit
+-------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+// variant of working through the object of synchronization or through Sleep
+//{.$define run_thread_timer_over_sleep} // if it is defined then work over Sleep
+
+{todo: We need to test, what is better:  sleep or
+       the object of synchronization (WaitForSingleObject)
+       See $define run_thread_timer_over_sleep
+ todo: We need to correct the depending modules about using the property Precise
+ todo: Variant with eltThread should work on LINUX also.
+ So,the port of module on LINUX is possible}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  Classes,
+  MMSystem,
+  SysUtils,
+
+  ElComponent,
+  LMDTypes,
+  LMDElConst,
+  LMDUtils;
+
+type
+
+  TCustomElTimer = class (TObject)
+  private
+    FEnabled: Boolean;
+    FInterval: Cardinal;
+    FOneTime: Boolean;
+    FOnTimer: TNotifyEvent;
+    FTag: Integer;
+    procedure SetInterval(const Value: Cardinal);
+  protected
+    procedure DoTick; virtual;
+    procedure DoTimer; virtual;
+    procedure SetEnabled(const Value: Boolean); virtual;
+    property Enabled: Boolean read FEnabled write SetEnabled;
+    property Interval: Cardinal read FInterval write SetInterval default 1000;
+    property OneTime: Boolean read FOneTime write FOneTime;
+    property OnTimer: TNotifyEvent read FOnTimer write FOnTimer;
+    property Tag: Integer read FTag write FTag;
+  public
+    constructor Create; virtual;
+  end;
+
+  TTimerThread = class;
+
+  TElTimer = class (TCustomElTimer)
+  private
+    FTimerID: UINT;
+    FWnd: HWND;
+    procedure WndProc(var Message: TMessage);
+  protected
+    procedure SetEnabled(const Value: boolean); override;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+    property Enabled;
+    property Interval;
+    property OneTime;
+    property OnTimer;
+    property Tag;
+  end;
+
+  TElTimerPool = class;
+  TElTimerPoolItem = class;
+
+  TElPoolTimer = class (TCustomElTimer)
+  private
+    FElapsed: Cardinal;
+    FOwner: TElTimerPoolItem;
+  protected
+    procedure SetEnabled(const Value: boolean); override;
+  public
+    procedure Tick(TickCount : integer);
+    property Elapsed: Cardinal read FElapsed write FElapsed;
+    property Enabled;
+    property Interval;
+    property OneTime;
+    property OnTimer;
+    property Owner: TElTimerPoolItem read FOwner;
+    property Tag;
+  end;
+
+  TElTimerPoolItem = class (TCollectionItem)
+  private
+    FTimer: TElPoolTimer;
+    FOnTimer: TNotifyEvent;
+    function GetEnabled: Boolean;
+    function GetInterval: Cardinal;
+    function GetOneTime: Boolean;
+    function GetOnTimer: TNotifyEvent;
+    function GetTag: Integer;
+    procedure SetEnabled(const Value: Boolean);
+    procedure SetInterval(const Value: Cardinal);
+    procedure SetOneTime(const Value: Boolean);
+    procedure SetOnTimer(const Value: TNotifyEvent);
+    procedure SetTag(const Value: Integer);
+
+    procedure TimerTransfer(Sender : TObject);
+  public
+    constructor Create(Collection: TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+    property Timer: TElPoolTimer read FTimer;
+  published
+    property Enabled: Boolean read GetEnabled write SetEnabled;
+    property Interval: Cardinal read GetInterval write SetInterval default 1000;
+    property OneTime: Boolean read GetOneTime write SetOneTime;
+    property OnTimer: TNotifyEvent read GetOnTimer write SetOnTimer;
+    property Tag: Integer read GetTag write SetTag;
+  end;
+
+  TElTimerPoolItems = class (TCollection)
+  private
+    FOwner: TElTimerPool;
+    function GetItem(Index: integer): TElTimerPoolItem;
+    procedure SetItem(Index: integer; const Value: TElTimerPoolItem);
+  protected
+    function GetOwner: TPersistent; override;
+    procedure Update(Item: TCollectionItem); override;
+  public
+    constructor Create(AOwner: TElTimerPool);
+    function Add: TElTimerPoolItem;
+    function AddTimer(Enabled:Boolean; Interval :Cardinal; OneTime: Boolean; OnTimerEvent: TNotifyEvent):TElTimerPoolItem;
+    property Items[Index: integer]: TElTimerPoolItem read GetItem write SetItem; default;
+  end;
+
+  TTimerThread = class(TThread)
+    private
+     fuDelay,
+     fuResolution :UINT;
+     flpFunction  :TFNTimeCallBack;
+     fdwUser      :DWORD;
+    protected
+     procedure Execute; override;
+    public
+     constructor Create;
+     // MMSystem.pas api emulation:
+     class function timeSetEvent(uDelay, uResolution: UINT;
+              lpFunction: TFNTimeCallBack;
+              dwUser: DWORD; uFlags: UINT):  MMRESULT ;
+     class procedure timeKillEvent(var uTimerID:  UINT );
+  end;
+
+  TElTimerMode = (eltWindows, eltMMedia, eltThread);
+
+  {$warnings off}
+  TElTimerPool = class(TElComponent)
+  private
+    FEnableCount : integer;
+    FItems: TElTimerPoolItems;
+    FTimerID:  UINT ;
+    FLastTick: DWORD;
+    FTimerMode: TElTimerMode;
+    FWnd: HWND;
+    FBlockEvents : boolean;
+    procedure SetItems(Value: TElTimerPoolItems);
+    procedure WndProc(var Msg: TMessage);
+    procedure SetTimerMode(const Value: TElTimerMode);
+    function GetPrecise: boolean;  deprecated;
+    procedure SetPrecise(newValue : boolean); virtual;  deprecated;
+    procedure ReadTimerModeAsBool(Reader : TReader);
+  protected
+    procedure KillCurrTimer;
+    procedure EnableTimer(Enable: boolean); virtual;
+    procedure Loaded; override;
+    procedure DefineProperties(Filer: TFiler); override;
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Tick(TickCount : integer);
+    function AddTimer(Enabled:Boolean; Interval :Cardinal; OneTime: Boolean; OnTimerEvent: TNotifyEvent):TElTimerPoolItem;
+    property Precise : boolean read GetPrecise write SetPrecise; // deprecated
+  published
+    property Items   : TElTimerPoolItems read FItems write SetItems;
+    property TimerMode: TElTimerMode read FTimerMode write SetTimerMode default eltWindows;
+  end;
+  {$warnings on}
+
+implementation
+
+end.

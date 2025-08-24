@@ -1,0 +1,144 @@
+unit pLMDGlobalEditors;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDGlobalEditors unit (RM)
+---------------------------
+Global available Designtime Editors
+
+ToDo
+----
+* Delphi 7 writes item BOLD, when it is not default and  when it will be saved
+  to DFM. This must be recognized by LMD editors as well.
+* Picture and Graphic editors might be recreated with cool new editor -> In
+  Delphi 7 there is still nothing new.
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Menus,
+  DesignIntf, DesignEditors, VCLEditors, DesignMenus, ColnEdit,
+  Windows, Classes, Sysutils, Dialogs, Graphics, TypInfo, Forms, ComCtrls;
+
+type
+  //   --> LMD-Tools 7.X: New version?, search for // (old code)
+  {********************* Class TLMDGraphicProperty ****************************}
+  {----------------------------------------------------------------------------}
+{  TLMDGraphicProperty = class(TGraphicProperty)
+  public
+    //procedure Edit; override; --> Thomas: ReCreate
+    procedure PropDrawValue(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+//  end;
+
+  {----------------------------------------------------------------------------}
+{  TLMDPictureProperty = class(TPictureProperty)
+  public
+    // procedure Edit; override; --> Thomas: ReCreate
+    procedure PropDrawValue(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+//  end;
+
+  {*********************** TLMDBrushProperty **********************************}
+  TLMDBrushProperty = class(TClassProperty, ICustomPropertyDrawing)
+  public
+    procedure Edit; override;
+    function GetAttributes: TPropertyAttributes; override;
+    { CustomPropertyDrawing }
+    procedure PropDrawValue(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+    procedure PropDrawName(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+  end;
+
+  {************************** TLMDDateTimeProperty ****************************}
+  TLMDDateTimeProperty = class(TClassProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes: TPropertyAttributes; override;
+  end;
+
+  {************************** TLMDFileNameProperty ****************************}
+  TLMDFileNameProperty = class (TStringProperty)
+     function GetAttributes: TPropertyAttributes; override;
+     procedure Edit; override;
+  end;
+
+  {************************** TLMDHintProperty ********************************}
+  TLMDHintProperty=class(TStringProperty)
+     function GetAttributes: TPropertyAttributes; override;
+     procedure Edit; override;
+  end;
+
+  {*********************** TLMDHotkeyProperty *********************************}
+  TLMDHotkeyProperty = class(TShortCutProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes: TPropertyAttributes; override;
+  end;
+
+  {************************** TLMDStringProperty ******************************}
+  TLMDStringProperty= class(TStringProperty)
+     function GetAttributes: TPropertyAttributes; override;
+     procedure Edit; override;
+  end;
+
+  {************************* TLMDStdCaptionProperty ***************************}
+  TLMDStdCaptionProperty= class(TLMDStringProperty)
+     function GetAttributes: TPropertyAttributes; override;
+  end;
+
+  {*********************** TLMDCollectionItemsEditor **************************}
+  // useful for collection items which again are collection properties
+  TLMDCollectionItemsEditor = class(TCollectionEditor)
+  protected
+    FItemMenu: TMenuItem;
+    FItemButton: TToolButton;
+    procedure Loaded; override;
+    procedure OpenEditor(Sender:TObject);
+    function GetWorkCollection(index:Integer):TCollection;virtual;abstract;
+  end;
+
+  {*********************** TLMDWideStringsProperty ****************************}
+  TLMDWideStringsProperty = class(TClassProperty)
+  public
+    function  GetAttributes: TPropertyAttributes; override;
+    procedure Edit; override;
+  end;
+
+  // get standard bitmaps for e.g. LMD Collection editor
+  function LMDGetToolBitmap:TBitmap;
+
+implementation
+
+end.

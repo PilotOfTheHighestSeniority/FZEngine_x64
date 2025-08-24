@@ -1,0 +1,339 @@
+unit LMDTaskDlg;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDTaskDlg unit (AH)
+--------------------
+
+
+Changes
+-------
+Release 8.0 (December 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Graphics, Forms, Classes, Windows, intfLMDBase, LMDProcs, LMDSysIn,
+  {$IFDEF LMDCOMP11}CommCtrl,{$ENDIF} LMDTypes, LMDCustomComponent, LMDTaskDialog,
+  LMDClass;
+
+type
+  TLMDTaskDialog = class;
+
+  TLMDTaskDlgProgressState = (tdpsNormal, tdpsError, tdsPaused);
+
+  TLMDTaskDlgIcon = (tdiBlank, tdiWarning, tdiQuestion, tdiError,
+                       tdiInformation, tdiBlankAgain, tdiShield);
+
+  TLMDTaskDialogCommonButton = (tdcbOk, tdcbYes, tdcbNo, tdcbCancel, tdcbRetry, tdcbClose);
+  TLMDTaskDialogCommonButtons = set of TLMDTaskDialogCommonButton;
+
+  TLMDTaskDialogFlag = (tdfEnableHyperlinks,
+                          tdfUseHiconMain,
+                          tdfUseHiconFooter,
+                          tdfAllowDialogCancellation,
+                          tdfUseCommandLinks,
+                          tdfUseCommandLinksNoIcon,
+                          tdfExpandFooterArea,
+                          tdfExpandedByDefault,
+                          tdfVerificationFlagChecked,
+                          tdfShowProgressBar,
+                          tdfShowMarqueeProgressBar,
+                          tdfCallbackTimer,
+                          tdfPositionRelativeToWindow,
+                          tdfRtlLayout,
+                          tdfNoDefaultRadioButton,
+                          tdfCanBeMinimized);
+
+  TLMDTaskDialogFlags = set of TLMDTaskDialogFlag;
+
+  // Custom events for handle task dialog notifications
+  TLMDOnTaskDialogHyperlink = procedure (Sender: TObject; AHref: WideString) of object;
+  TLMDOnTaskDialogTimer = procedure (Sender: TObject; ATickCount: Cardinal) of object;
+  TLMDOnTaskDialogChecked = procedure (Sender: TObject; AState: Boolean) of object;
+  TLMDOnTaskDialogButtonClick = procedure (Sender: TObject; var ANoCloseDialog: Boolean) of object;
+  TLMDOnTaskDialogCommonButtonClick = procedure(Sender: TObject; AButtonId: TLMDTaskDialogCommonButton; var ANoCloseDialog: Boolean) of object;
+
+  TLMDTaskDlgControl = class(TPersistent)
+  protected
+    FOwner: TLMDTaskDialog;
+    procedure InitControl; virtual; abstract;
+  public
+    constructor Create(AOwner: TLMDTaskDialog); virtual;
+  end;
+
+  TLMDTaskProgressBar = class(TLMDTaskDlgControl)
+  private
+    FMin: Integer;
+    FPosition: Integer;
+    FMax: Integer;
+    FState: TLMDTaskDlgProgressState;
+    FMarquee: Boolean;
+    FMarqueeSpeed: Integer;
+    procedure SetMax(const Value: Integer);
+    procedure SetMin(const Value: Integer);
+    procedure SetPosition(const Value: Integer);
+    procedure SetState(const Value: TLMDTaskDlgProgressState);
+    procedure SetMarquee(const Value: Boolean);
+    procedure SetMarqueeSpeed(const Value: Integer);
+  protected
+    procedure InitControl; override;
+  public
+    constructor Create(AOwner: TLMDTaskDialog); override;
+    procedure Assign(Source: TPersistent); override;
+  published
+    property Marquee: Boolean read FMarquee write SetMarquee default False;
+    property MarqueSpeed: Integer read FMarqueeSpeed write SetMarqueeSpeed default 0;
+    property State: TLMDTaskDlgProgressState read FState write SetState default tdpsNormal;
+    property Min: Integer read FMin write SetMin default 0;
+    property Max: Integer read FMax write SetMax default 100;
+    property Position: Integer read FPosition write SetPosition default 0;
+  end;
+
+  TLMDTaskDlgBaseButton = class(TCollectionItem)
+  private
+    FButtonId: Integer;
+    FCaption: WideString;
+    FEnabled: Boolean;
+    function GetTaskDialog: TLMDTaskDialog;
+  protected
+    function GetIsDefault: Boolean; virtual; abstract;
+    procedure InitButton; virtual; abstract;
+    procedure SetEnabled(const Value: Boolean); virtual; abstract;
+    procedure SetIsDefault(const Value: Boolean); virtual; abstract;
+    property TaskDialog: TLMDTaskDialog read GetTaskDialog;
+  public
+    procedure Click; virtual; abstract;
+  published
+    property ButtonId: Integer read FButtonId write FButtonId;
+    property Caption: WideString read FCaption write FCaption;
+    property Enabled: Boolean read FEnabled write SetEnabled default True;
+    property IsDefault: Boolean read GetIsDefault write SetIsDefault default False;
+  end;
+
+  TLMDTaskDlgRadioButton = class(TLMDTaskDlgBaseButton)
+  private
+    FOnClick: TNotifyEvent;
+  protected
+    function GetIsDefault: Boolean; override;
+    procedure TriggerClick(Sender: TObject); virtual;
+    procedure SetEnabled(const Value: Boolean); override;
+    procedure SetIsDefault(const Value: Boolean); override;
+    procedure InitButton; override;
+  public
+    procedure Click; override;
+    constructor Create(Collection: TCollection); override;
+    procedure Assign(Source: TPersistent); override;
+  published
+    property OnClick: TNotifyEvent read FOnClick write FOnClick;
+  end;
+
+  TLMDTaskDlgButton = class(TLMDTaskDlgBaseButton)
+  private
+    FIsElevationButton: Boolean;
+    FOnClick: TLMDOnTaskDialogButtonClick;
+    procedure SetIsElevationButton(const Value: Boolean);
+  protected
+    procedure TriggerClick(Sender: TObject; var ANoCloseDialog: Boolean); virtual;
+    procedure SetEnabled(const Value: Boolean); override;
+    procedure SetIsDefault(const Value: Boolean); override;
+    procedure InitButton; override;
+    function GetIsDefault: Boolean; override;
+  public
+    procedure Click; override;
+    constructor Create(Collection: TCollection); override;
+    procedure Assign(Source: TPersistent); override;
+  published
+    property IsElevationButton: Boolean read FIsElevationButton write SetIsElevationButton default False;
+    property OnClick: TLMDOnTaskDialogButtonClick read FOnClick write FOnClick;
+  end;
+
+  TLMDTaskDlgButtons = class(TOwnedCollection)
+  private
+    function IntGetOwner: TLMDTaskDialog;
+    function GetButton(Index: Integer): TLMDTaskDlgBaseButton;
+  protected
+    property TaskDialog: TLMDTaskDialog read IntGetOwner;
+    function GetNativeArray: Pointer;
+    procedure FreeNativeArray(AArray: Pointer);
+    public
+    property Buttons[Index: Integer]: TLMDTaskDlgBaseButton read GetButton;
+  end;
+
+  TLMDTaskDialog = class(TLMDCustomComponent, ILMDComponent)
+  private
+    FHandle: THandle;
+    FConfig: TASKDIALOGCONFIG;
+    FResetTimer: Boolean;
+    FIsNavigate: Boolean;
+    FProgressBar: TLMDTaskProgressBar;
+    FFlags: TLMDTaskDialogFlags;
+    FFooterIcon: TLMDTaskDlgIcon;
+    FMainIcon: TLMDTaskDlgIcon;
+    FCustomFooterIcon: TIcon;
+    FCustomMainIcon: TIcon;
+    FRadioButtons: TLMDTaskDlgButtons;
+    FButtons: TLMDTaskDlgButtons;
+    FOnDialogConstructed: TNotifyEvent;
+    FOnHelp: TNotifyEvent;
+    FOnDestroyed: TNotifyEvent;
+    FOnNavigated: TNotifyEvent;
+    FOnCreated: TNotifyEvent;
+    FOnHyperlink: TLMDOnTaskDialogHyperlink;
+    FOnTimer: TLMDOnTaskDialogTimer;
+    FOnVerificationClicked: TLMDOnTaskDialogChecked;
+    FOnExpandoButtonClicked: TLMDOnTaskDialogChecked;
+    FResultRadioButtonId: integer;
+    FResultButtonId: integer;
+    FResultVerificationState: Boolean;
+    FCollapsedControlText: WideString;
+    FVerificationText: WideString;
+    FFooterText: WideString;
+    FExpandedInformation: WideString;
+    FTitle: WideString;
+    FExpandedControlText: WideString;
+    FMainInstruction: WideString;
+    FContent: WideString;
+    FCommonButtons: TLMDTaskDialogCommonButtons;
+    FOnCommonButtonClick: TLMDOnTaskDialogCommonButtonClick;
+    FThemeMode: TLMDThemeMode;
+    FThemeGlobalMode: Boolean;
+    procedure SetHandle(const Value: THandle);
+    procedure SetCollapsedControlText(const Value: WideString);
+    procedure SetContent(const Value: WideString);
+    procedure SetCustomFooterIcon(const Value: TIcon);
+    procedure SetCustomMainIcon(const Value: TIcon);
+    procedure SetExpandedControlText(const Value: WideString);
+    procedure SetExpandedInformation(const Value: WideString);
+    procedure SetFooterText(const Value: WideString);
+    procedure SetFooterIcon(const Value: TLMDTaskDlgIcon);
+    procedure SetMainIcon(const Value: TLMDTaskDlgIcon);
+    procedure SetMainInstruction(const Value: WideString);
+    procedure SetTitle(const Value: WideString);
+    procedure SetVerificationText(const Value: WideString);
+    procedure SetButtons(const Value: TLMDTaskDlgButtons);
+    procedure SetFlags(const Value: TLMDTaskDialogFlags);
+    procedure SetProgressBar(const Value: TLMDTaskProgressBar);
+    procedure SetRadioButtons(const Value: TLMDTaskDlgButtons);
+    function GetWidth: Integer;
+    procedure SetWidth(const Value: Integer);
+    procedure SetCommonButtons(const Value: TLMDTaskDialogCommonButtons);
+    procedure UpdateFlags;
+    procedure SetOnCustomize(const Value: TLMDTaskDlgCustomizationEvent);
+    function GetOnCustomize: TLMDTaskDlgCustomizationEvent;
+    function GetDefaultButton: Integer;
+    procedure SetDefaultButton(const Value: Integer);
+    procedure SetThemeGlobalMode(const Value: Boolean);
+    procedure SetThemeMode(const Value: TLMDThemeMode);
+  protected
+    function GetResetTimer: Boolean;
+    function SendMessageToDialog(Msg: Cardinal; wParam: WPARAM; lParam: LPARAM): Integer;
+    function TriggerButtonClicked(AButtonId: integer): Boolean; virtual;
+
+    //handle theme changes
+    procedure DoThemeChanged; virtual;
+    // UseThemeMode returns active theme, depending on global settings etc.
+    function UseThemeMode: TLMDThemeMode;
+
+    procedure TriggerCreated; virtual;
+    procedure TriggerRadionButtonClicked(AButtonId: integer); virtual;
+    procedure TriggerHyperlink(AHref: WideString); virtual;
+    procedure TriggerNavigated; virtual;
+    procedure TriggerTimer(ATickCount: Dword); virtual;
+    procedure TriggerDestroyed; virtual;
+    procedure TriggerDialogConstructed; virtual;
+    procedure TriggerVerificationClicked(AChecked: Boolean); virtual;
+    procedure TriggerHelp; virtual;
+    procedure TriggerExpandoButtonCliked(AExpanded: Boolean); virtual;
+    procedure TriggerCommonButtonClick(Sender: TObject; AButtonId: TLMDTaskDialogCommonButton; var ANoCloseDialog: Boolean); virtual;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function HandleAllocated: Boolean;
+    procedure InitTaskDialog;
+    procedure BeginNavigate;
+    procedure Navigate;
+    procedure ResetTimer;
+    procedure VerificationClick(ACheckBoxState: Boolean; ASetFocusToVerificationCheckBox: Boolean);
+    function Execute: boolean; overload;
+    function Execute(AParentHandle: THandle): boolean; overload;
+    procedure Assign(Source: TPersistent); override;
+
+    property Handle: THandle read FHandle write SetHandle;
+    property ResultButtonId: Integer read FResultButtonId;
+    property ResultRadioButtonId: integer read FResultRadioButtonId;
+    property ResultVerificationState: Boolean read FResultVerificationState;
+  published
+    property About;
+    property Title: WideString read FTitle write SetTitle;
+    property MainInstruction: WideString read FMainInstruction write SetMainInstruction;
+    property VerificationText: WideString read FVerificationText write SetVerificationText;
+    property ExpandedInformation: WideString read FExpandedInformation write SetExpandedInformation;
+    property ExpandedControlText: WideString read FExpandedControlText write SetExpandedControlText;
+    property CollapsedControlText: WideString read FCollapsedControlText write SetCollapsedControlText;
+    property FooterText: WideString read FFooterText write SetFooterText;
+    property Content: WideString read FContent write SetContent;
+
+    property MainIcon: TLMDTaskDlgIcon read FMainIcon write SetMainIcon default tdiBlank;
+    property CustomMainIcon: TIcon read FCustomMainIcon write SetCustomMainIcon;
+    property FooterIcon: TLMDTaskDlgIcon read FFooterIcon write SetFooterIcon default tdiBlank;
+    property CustomFooterIcon: TIcon read FCustomFooterIcon write SetCustomFooterIcon;
+    property Flags: TLMDTaskDialogFlags read FFlags write SetFlags default [tdfEnableHyperlinks, tdfExpandFooterArea, tdfNoDefaultRadioButton];
+    property ProgressBar: TLMDTaskProgressBar read FProgressBar write SetProgressBar;
+    property RadioButtons: TLMDTaskDlgButtons read FRadioButtons write SetRadioButtons;
+    property Buttons: TLMDTaskDlgButtons read FButtons write SetButtons;
+    property CommonButtons: TLMDTaskDialogCommonButtons read FCommonButtons write SetCommonButtons default [tdcbOk];
+    property DefaultButton: Integer read GetDefaultButton write SetDefaultButton;
+    property Width: Integer read GetWidth write SetWidth default 0;
+
+    property OnCustomize: TLMDTaskDlgCustomizationEvent read GetOnCustomize write SetOnCustomize;
+    property OnCreated: TNotifyEvent read FOnCreated write FOnCreated;
+    property OnHelp: TNotifyEvent read FOnHelp write FOnHelp;
+    property OnNavigated: TNotifyEvent read FOnNavigated write FOnNavigated;
+    property OnDestroyed: TNotifyEvent read FOnDestroyed write FOnDestroyed;
+    property OnDialogConstructed: TNotifyEvent read FOnDialogConstructed write FOnDialogConstructed;
+    property OnHyperlink: TLMDOnTaskDialogHyperlink read FOnHyperlink write FOnHyperlink;
+    property OnTimer: TLMDOnTaskDialogTimer read FOnTimer write FOnTimer;
+    property OnVerificationClicked: TLMDOnTaskDialogChecked read FOnVerificationClicked write FOnVerificationClicked;
+    property OnExpandoButtonClicked: TLMDOnTaskDialogChecked read FOnExpandoButtonClicked write FOnExpandoButtonClicked;
+    property OnCommonButtonClick: TLMDOnTaskDialogCommonButtonClick read FOnCommonButtonClick write FOnCommonButtonClick;
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+  end;
+
+function LMDTaskDialogCommonButtonToID(AButton: TLMDTaskDialogCommonButton): Integer;
+
+implementation
+
+end.

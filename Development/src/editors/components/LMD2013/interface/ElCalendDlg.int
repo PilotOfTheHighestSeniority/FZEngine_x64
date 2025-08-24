@@ -1,0 +1,166 @@
+unit ElCalendDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCalendDlg unit
+----------------
+
+Changes
+-------
+Release 6.0 (March 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Dialogs, SysUtils, Messages, Classes, Graphics, Controls, StdCtrls,
+  Types,TypInfo,
+  ElCalendarDefs, ElDTPick, ElClock,
+  ElStyleMan, ElComponent, ElVCLUtils, ElXPThemedControl,ExtCtrls;
+
+type
+
+  TElCalendarDialog = class(TElBaseDlgComponent)
+  private
+    FDate : TDateTime;
+    FCurrentDayBitmap: TBitmap;
+    FCurrentDayUseBitmap: Boolean;
+    FLineBorderColor : TColor;
+    FShowHolidays : Boolean;
+    FShowPeriods : Boolean;
+    FStartOfWeek : TDayOfWeek;
+    FUseCurrentDate : Boolean;
+    FShowWeekNum : Boolean;
+    FWeekEndDays : TElWeekEndDays;
+    FPeriodStart : TDateTime;
+    FPeriodLength: Word;
+    FPeriodInterval: Word;
+    FPeriodColor : TColor;
+    FHolidayColor : TColor;
+    FWeekEndColor : TColor;
+    FUseSystemStartOfWeek: Boolean;
+    FHolidays : TElHolidays;
+    FShowClock: Boolean;
+    FOnChange : TNotifyEvent;
+
+    procedure PrepareDialog(FrmDialogComponent : TElCalendarForm);
+  protected
+    FSelectionBorder: TElFlatBorderType;
+    FDayCellBorder: TElFlatBorderType;
+    FCurrentDayBorder: TElFlatBorderType;
+    FUseLineColors: Boolean;
+    FLineColorDark: TColor;
+    FLineColorLight: TColor;
+    FTranslateDays: Boolean;
+    FOnDetermineHoliday: TElHolidayEvent;
+    FUseXPThemes: Boolean;
+    FFlatButtons: Boolean;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FGridVertLines: Boolean;
+    FGridHorzLines: Boolean;
+    FGridLineColor: TColor;
+    FOnBeforeCellDraw: TBeforeCellDrawEvent;
+    FOtherMonthDayColor: TColor;
+    FShowOtherMonthDays: Boolean;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure DefineProperties(Filer : TFiler); override;
+    procedure Notification(AComponent : TComponent; Operation : TOperation);
+        override;
+    procedure SetCurrentDayBitmap(Value : TBitmap);
+    //FTitleColor : TColor;
+    //procedure SetTitleColor(FColor : TColor);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    function Execute : boolean; override;
+  published
+    property ShowClock: Boolean read FShowClock write FShowClock;
+    property Date : TDateTime read FDate write FDate;
+    property FlatButtons : Boolean read FFlatButtons write FFlatButtons default true;
+    property ShowHolidays : Boolean read FShowHolidays write FShowHolidays default true;
+    property ShowPeriods : Boolean read FShowPeriods write FShowPeriods;
+    property StartOfWeek : TDayOfWeek read FStartOfWeek write FStartOfWeek;
+    property UseCurrentDate : Boolean read FUseCurrentDate write FUseCurrentDate;
+    property ShowWeekNum : Boolean read FShowWeekNum write FShowWeekNum default false;
+    property WeekEndDays : TElWeekEndDays read FWeekEndDays write FWeekEndDays;
+    property PeriodStart : TDateTime read FPeriodStart write FPeriodStart;
+    property PeriodLength: Word read FPeriodLength write FPeriodLength default 1;
+    property PeriodInterval: Word read FPeriodInterval write FPeriodInterval
+        default 28;
+    property PeriodColor : TColor read FPeriodColor write FPeriodColor default clAqua;
+    property HolidayColor : TColor read FHolidayColor write FHolidayColor;
+    property WeekEndColor : TColor read FWeekEndColor write FWeekEndColor default clBtnText;
+    //property TitleColor : TColor read FTitleColor write SetTitleColor default clBtnFace;
+    property Holidays : TElHolidays read FHolidays;
+
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+    property UseSystemStartOfWeek: Boolean read FUseSystemStartOfWeek write
+        FUseSystemStartOfWeek;
+    property SelectionBorder: TElFlatBorderType read FSelectionBorder write
+        FSelectionBorder;
+    property DayCellBorder: TElFlatBorderType read FDayCellBorder write
+        FDayCellBorder;
+    property CurrentDayBorder: TElFlatBorderType read FCurrentDayBorder write
+        FCurrentDayBorder;
+    property CurrentDayUseBitmap: Boolean read FCurrentDayUseBitmap write FCurrentDayUseBitmap default false;
+    property CurrentDayBitmap: TBitmap read FCurrentDayBitmap write SetCurrentDayBitmap;
+    property UseLineColors: Boolean read FUseLineColors write FUseLineColors;
+    property LineColorDark: TColor read FLineColorDark write FLineColorDark default clBtnShadow;
+    property LineColorLight: TColor read FLineColorLight write FLineColorLight default clWindow;
+    property LineBorderColor: TColor read FLineBorderColor write FLineBorderColor default clWindowText;
+    property TranslateDays: Boolean read FTranslateDays write FTranslateDays
+        default true;
+    property OnDetermineHoliday: TElHolidayEvent read FOnDetermineHoliday write
+        FOnDetermineHoliday;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property UseXPThemes: Boolean read FUseXPThemes write FUseXPThemes default true;
+    property GridVertLines: Boolean read FGridVertLines write FGridVertLines
+        default true;
+    property GridHorzLines: Boolean read FGridHorzLines write FGridHorzLines
+        default true;
+    property GridLineColor: TColor read FGridLineColor write FGridLineColor default
+        clBtnFace;
+    property OnBeforeCellDraw: TBeforeCellDrawEvent read FOnBeforeCellDraw write
+        FOnBeforeCellDraw;
+    property OtherMonthDayColor: TColor read FOtherMonthDayColor write
+        FOtherMonthDayColor default clGrayText;
+    property ShowOtherMonthDays: Boolean read FShowOtherMonthDays write
+        FShowOtherMonthDays default false;
+  end;
+
+implementation
+
+end.

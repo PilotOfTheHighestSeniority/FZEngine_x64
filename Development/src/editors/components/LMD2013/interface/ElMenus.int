@@ -1,0 +1,901 @@
+unit ElMenus;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElMenus unit
+------------
+TElMainMenu & TElPopupMenu component.
+Specifies routines for debug output
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Messages, Classes, Graphics,
+  TypInfo, Controls, Forms, Dialogs, Menus, StdCtrls, Clipbrd, ActnList, ImgList,
+  CommCtrl, Types, Themes, UxTheme, ExtCtrls,
+
+  LMDDebugUnit,  ElShadowWindow, ElImgFrm, LMDGraphUtils,
+  LMDThemes, LMDClass,
+  {$IFDEF LMD_UNICODE} LMDUnicodeStrings,{$ELSE}LMDStrings,{$ENDIF}
+  LMDHTMLUnit, LMDTypes, intfLMDBase, LMDElConst, LMDProcs, LMDFiles, LMDUnicode,
+  LMDPngImageList, LMDPNGImageFilters, LMDGraph, LMDSysIn,
+
+  {$IFDEF LMD_DEBUGMESSAGES}ElSBHook, {$ENDIF IFDEF LMD_DEBUGMESSAGES}
+  ElHook, ElTimers;
+
+{$WARNINGS off}
+
+const
+  EL_NAVIGATEKEY = WM_USER + 327;
+  EL_MENUSELECT  = WM_USER + 328;
+  EL_MENUCLICK   = WM_USER + 329;
+
+type
+  TElMenuItem = class;
+
+  EMenuError = class(Exception);
+  TMenuBreak = (mbNone, mbBreak, mbBarBreak);
+  TElEndPopupEvent = procedure(Sender: TObject; ManualCancel: boolean) of
+    object;
+  TElNavigateKeyEvent = procedure(Sender: TObject; Button : Word) of
+    object;
+  TMenuChangeEvent = procedure(Sender: TObject; Source: TElMenuItem; Rebuild:
+    Boolean) of object;
+
+  THackClass = class(TComponent)
+  private
+    FBiDiMode: TBiDiMode;
+    FItems: TMenuItem;
+  end;
+  { TMenuActionLink }
+
+  TMenuActionLink = class(TActionLink)
+  protected
+    FClient: TElMenuItem;
+    procedure AssignClient(AClient: TObject); override;
+    function IsAutoCheckLinked: Boolean; virtual;
+    function IsCaptionLinked: Boolean; override;
+    function IsCheckedLinked: Boolean; override;
+    function IsEnabledLinked: Boolean; override;
+    // function IsHelpContextLinked: Boolean; override;
+    function IsHintLinked: Boolean; override;
+    function IsImageIndexLinked: Boolean; override;
+    function IsShortCutLinked: Boolean; override;
+    function IsVisibleLinked: Boolean; override;
+    function IsOnExecuteLinked: Boolean; override;
+    procedure SetCaption(const Value: string); override;
+    procedure SetChecked(Value: Boolean); override;
+    procedure SetEnabled(Value: Boolean); override;
+    procedure SetHelpContext(Value: THelpContext); override;
+    procedure SetHint(const Value: string); override;
+    procedure SetImageIndex(Value: Integer); override;
+    procedure SetShortCut(Value: TShortCut); override;
+    procedure SetVisible(Value: Boolean); override;
+    procedure SetOnExecute(Value: TNotifyEvent); override;
+  end;
+
+  TElMenuTheme = class(TPersistent)
+  public
+    procedure DrawItemText(ACanvas: TCanvas; const AText: TLMDString; const ARect: TRect; const AFlags: Integer); virtual; abstract;
+    procedure DrawItemBackground(ACanvas: TCanvas; const ARect: TRect); virtual; abstract;
+//    property GutterWidth: Integer;
+//    property CheckMargin: Integer;
+//    property CheckSize: TSize;
+//    property SeparatorSize: TSize;
+  end;
+
+  TMenuActionLinkClass = class of TMenuActionLink;
+
+  TDrawStyle = (tdsNormal, tdsOfficeXP, tdsWindowsXP, tdsOffice2003);
+
+  { TElMenuItem }
+
+  TElMenuItem = class(TMenuItem)
+  private
+    FOnSubMenuPopup: TNotifyEvent;
+//    function InternalRethinkHotkeys(ForceRethink: Boolean): Boolean;
+    function InternalRethinkLines(ForceRethink: Boolean): Boolean;
+    procedure DrawAlphaMaskedImage(Canvas:TCanvas; X, Y, W, H: integer; Images, AlphaImages: TCustomImageList);
+  protected
+    FState: TOwnerDrawState;
+    FImageChangeLink: TChangeLink;
+    FAImageChangeLink: TChangeLink;
+    FSubMenuImages: TCustomImageList;
+    FAlphaSubMenuImages: TCustomImageList;
+    FCaption: TLMDString;
+    FHandle: HMENU;
+    FChecked: Boolean;
+    FEnabled: Boolean;
+    FDefault: Boolean;
+    FRadioItem: Boolean;
+    FVisible: Boolean;
+    FGroupIndex: Byte;
+    FImageIndex: Integer;
+
+    FCurrentForm: TCustomForm;
+
+    FActionLink: TMenuActionLink;
+
+    FProcessShortCut: boolean;
+    FBreak: TMenuBreak;
+    FBitmap: TBitmap;
+    FDisBitmap: TBitmap;
+    FCommand: Word;
+    // FHelpContext: THelpContext;
+    FHint: TLMDString;
+    FItems: TList;
+    FShortCut: TShortCut;
+    FParent: TElMenuItem;
+    FMerged: TElMenuItem;
+    FMergedWith: TElMenuItem;
+
+    FMenu: TMenu;
+
+    FStreamedRebuild: Boolean;
+    FOnChange: TMenuChangeEvent;
+    FOnIntChange: TMenuChangeEvent;
+    FOnClick: TNotifyEvent;
+    FVertical: Boolean;
+
+    function IsVistaSelNeed(Selected: Boolean): Boolean;
+    function ChildsHasImage: Boolean;
+    procedure AppendTo(Menu: HMENU; ARightToLeft: Boolean);
+
+    procedure DoActionChange(Sender: TObject);
+
+    procedure ReadShortCutText(Reader: TReader);
+    procedure MergeWith(Menu: TElMenuItem);
+    procedure RebuildHandle;
+    procedure PopulateMenu;
+    procedure SubItemChanged(Sender: TObject; Source: TElMenuItem; Rebuild:
+      Boolean);
+    procedure TurnSiblingsOff;
+    procedure WriteShortCutText(Writer: TWriter);
+    procedure VerifyGroupIndex(Position: Integer; Value: Byte);
+
+    function GetAction: TBasicAction;virtual;
+    procedure SetAction(Value: TBasicAction);virtual;
+
+    procedure SetSubMenuImages(Value: TCustomImageList);
+    procedure SetAlphaSubMenuImages(Value: TCustomImageList);
+
+    function GetBitmap: TBitmap;
+    procedure SetBitmap(Value: TBitmap);
+
+    procedure InitiateActions;
+    function IsCaptionStored: Boolean;
+    function IsCheckedStored: Boolean;
+    function IsEnabledStored: Boolean;
+    function IsHintStored: Boolean;
+    // function IsHelpContextStored: Boolean;
+    function IsImageIndexStored: Boolean;
+    function IsOnClickStored: Boolean;
+    function IsShortCutStored: Boolean;
+    function IsVisibleStored: Boolean;
+
+    // helper methods
+    function GetDrawStyle: TDrawStyle;
+    function GetImages(Enabled, Selected : boolean): TCustomImageList;
+    function GetAlphaImages(Enabled, Selected : boolean): TCustomImageList;
+    function IsRightToLeft: boolean;
+    function IsTopLevel: boolean;
+    function IsLine: Boolean;
+    function UseThemeMode: TLMDThemeMode;
+
+    // measuring item methods
+    procedure MeasureItem(ACanvas: TCanvas; var Width, Height: Integer); override;
+    procedure DoMeasureItem(Canvas: TCanvas; var Width, Height: integer); dynamic;
+    procedure MeasureNormalItem(Canvas: TCanvas; var Width, Height: integer);
+    procedure MeasureOfficeXPItem(Canvas: TCanvas; var Width, Height: integer);
+    procedure MeasureWindowsXPItem(Canvas: TCanvas; var Width, Height: integer);
+    procedure MeasureMenuItem(Canvas: TCanvas; var Width, Height: integer); virtual;
+
+    // drawing item methods
+    procedure DrawOfficeXPSeparator(ACanvas: TCanvas; ImgW: Integer; TR: TRect; var R: TRect);
+
+    procedure DoDrawText(ACanvas: TCanvas; const ACaption: TLMDString; var Rect: TRect; Selected: Boolean; Flags: Longint);
+    procedure DrawNormalLeftToRight(Canvas: TCanvas; R: TRect; Selected: boolean);
+    procedure DrawOfficeXPLeftToRight(Canvas: TCanvas; R: TRect; Selected, Dropped: boolean);
+    procedure DrawWindowsXPLeftToRight(Canvas: TCanvas; R: TRect; Selected: boolean);
+    procedure DrawNormalRightToLeft(Canvas: TCanvas; R: TRect; Selected: boolean);
+    procedure DrawOfficeXPRightToLeft(Canvas: TCanvas; R: TRect; Selected, Dropped: boolean);
+    procedure DrawWindowsXPRightToLeft(Canvas: TCanvas; R: TRect; Selected: boolean);
+    procedure DrawMenuItem(Canvas: TCanvas; R: TRect; Selected, Dropped : boolean); virtual;
+    procedure ActionChange(Sender: TObject; CheckDefaults: Boolean); override;
+
+    procedure ImageListChange(Sender: TObject);
+
+    procedure AssignTo(Dest: TPersistent); override;
+
+    function GetActionLinkClass: TMenuActionLinkClass;
+
+    procedure TriggerSubMenuPopup;
+    function GetHandle: HMENU;
+    function GetCount: Integer;
+    function GetFontColor(aThemeMode:TLMDThemeMode; Selected: boolean): TColor; virtual;
+    {$ifndef lmdcomp12}
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    procedure SetParentComponent(Value: TComponent); override;
+    {$endif}
+    function GetItem(Index: Integer): TElMenuItem;
+    function GetMenuIndex: Integer;
+    procedure MenuChanged(Rebuild: Boolean); override;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent;
+      Operation: TOperation); override;
+    procedure SetBreak(Value: TMenuBreak);
+    procedure SetCaption(const Value: TLMDString);
+    procedure SetChecked(Value: Boolean);
+    procedure SetChildOrder(Child: TComponent; Order: Integer); override;
+    procedure SetDefault(Value: Boolean);
+    procedure SetEnabled(Value: Boolean);
+    procedure SetGroupIndex(Value: Byte);
+    procedure SetImageIndex(Value: Integer);
+    procedure SetMenuIndex(Value: Integer);
+    procedure SetRadioItem(Value: Boolean);
+    procedure ReadCaption(Reader : TReader);
+    procedure ReadHint(Reader : TReader);
+    {$IFNDEF LMDCOMP7}
+    procedure WriteCaption(Writer : TWriter);
+    procedure WriteHint(Writer : TWriter);
+    {$ENDIF}
+
+    procedure DefineProperties(Filer: TFiler); override;
+
+    procedure SetShortCut(Value: TShortCut);
+    procedure SetVisible(Value: Boolean);
+
+    property ActionLink: TMenuActionLink read FActionLink write FActionLink;
+
+    procedure UpdateItems;
+    function GetImageWidth: Integer;
+    procedure SetHint(Value: TLMDString);
+    procedure UpdateCommand;
+    function DisabledImagePresent: Boolean;
+    procedure IntMenuChanged(Rebuild: Boolean); virtual;
+
+    property OnIntChange: TMenuChangeEvent read FOnIntChange write FOnIntChange;
+    property Vertical: Boolean read FVertical write FVertical default false;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function IsThemed: boolean;
+    {$ifdef lmdcomp12}
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    procedure SetParentComponent(Value: TComponent); override;
+    {$else}
+    {$endif}
+
+    procedure InitiateAction; override;
+
+    procedure DesignRebuild;
+    procedure Insert(Index: Integer; Item: TElMenuItem);
+    procedure Delete(Index: Integer);
+    //procedure Click; override;
+    function Find(ACaption: TLMDString): TElMenuItem;
+    function IndexOf(Item: TElMenuItem): Integer;
+    function GetParentComponent: TComponent; override;
+    function GetParentMenu: TMenu;
+    function HasParent: Boolean; override;
+    procedure Add(Item: TElMenuItem);
+    procedure Remove(Item: TElMenuItem);
+    procedure Clear;
+    procedure CopyItemsFrom(AItem: TElMenuItem);
+    //property Command: Word read FCommand;
+
+    property Handle: HMENU read GetHandle;
+    property Merged: TElMenuItem read FMerged;
+    property Count: Integer read GetCount;
+    property Items[Index: Integer]: TElMenuItem read GetItem; default;
+    property MenuIndex: Integer read GetMenuIndex write SetMenuIndex;
+    property Parent: TElMenuItem read FParent;
+    procedure Click; override;
+  published
+    property Action: TBasicAction read GetAction write SetAction;
+    property ProcessShortCut: boolean read FProcessShortCut write
+      FProcessShortCut default True;
+    property SubMenuImages: TCustomImageList read FSubMenuImages write
+      SetSubMenuImages;
+    property AlphaForSubMenuImages: TCustomImageList read FAlphaSubMenuImages
+      write SetAlphaSubMenuImages;
+    property Bitmap: TBitmap read GetBitmap write SetBitmap;
+    property Break: TMenuBreak read FBreak write SetBreak default mbNone;
+    property Caption: TLMDString read FCaption write SetCaption stored IsCaptionStored;
+    property Checked: Boolean read FChecked write SetChecked
+      stored IsCheckedStored default False;
+    property Default: Boolean read FDefault write SetDefault default False;
+    property Enabled: Boolean read FEnabled write SetEnabled
+      stored IsEnabledStored default True;
+    property GroupIndex: Byte read FGroupIndex write SetGroupIndex default 0;
+//    property HelpContext: THelpContext read FHelpContext write FHelpContext {$ifdef VCL_4_USED}stored IsHelpContextStored{$endif} default 0;
+    property Hint: TLMDString read FHint write SetHint stored IsHintStored;
+    property ImageIndex: Integer read FImageIndex write
+      SetImageIndex stored IsImageIndexStored default  -1;
+    property RadioItem: Boolean read FRadioItem write SetRadioItem default
+      False;
+    property ShortCut: TShortCut read FShortCut write
+      SetShortCut stored IsShortCutStored default 0;
+    property Visible: Boolean read FVisible write SetVisible
+      stored IsVisibleStored default True;
+    property OnClick: TNotifyEvent read FOnClick write  FOnClick stored IsOnClickStored;
+    property OnChange: TMenuChangeEvent read FOnChange write FOnChange;
+    property OnSubMenuPopup: TNotifyEvent read FOnSubMenuPopup write FOnSubMenuPopup;
+  end;
+
+  TElMenuItemClass = class of TElMenuItem;
+
+  TElMainMenu = class(TMainMenu, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FOle2Menu: HMENU;
+    FMenuImage: TLMDString;
+    FUnicodeItems: TElMenuItem;
+    FDrawStyle: TDrawStyle;
+    FFont: TFont;
+    FSelectedItemFont: TFont;
+    FForm: TForm;
+    FImageChangeLink: TChangeLink;
+    FImages: TCustomImageList;
+    FAImageChangeLink: TChangeLink;
+    FAlphaImages: TCustomImageList;
+
+    FDisabledImageChangeLink: TChangeLink;
+    FDisabledImages: TCustomImageList;
+    FHotImageChangeLink: TChangeLink;
+    FHotImages: TCustomImageList;
+    FAHotImageChangeLink: TChangeLink;
+    FAlphaHotImages: TCustomImageList;
+    FADisabledImageChangeLink: TChangeLink;
+    FAlphaDisabledImages: TCustomImageList;
+
+    FItemSpace: integer;
+    FImageMargin: integer;
+
+    FOwnerDraw: boolean;
+    FRightToLeft: boolean; //GTP
+
+    WindowActive: boolean;
+
+    FIsHTML: Boolean;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FRender: TLMDHTMLRender;
+    procedure SetIsHTML(Value: Boolean);
+    function GetIsHTML: Boolean;
+
+    procedure SetOwnerDraw(Value: Boolean);
+    procedure ImageListChange(Sender: TObject);
+    procedure SetImages(Value: TCustomImageList);
+    procedure SetAlphaImages(Value: TCustomImageList);
+
+    procedure ItemChanged;
+    procedure OnBeforeHook(Sender: TObject; var Message: TMessage; var Handled:
+      boolean);
+    procedure OnAfterHook(Sender: TObject; var Message: TMessage; var Handled: boolean);
+    procedure SetDrawStyle(Value: TDrawStyle);
+    function GetDrawStyle: TDrawStyle;
+
+    procedure SetFont(const Value: TFont);
+    function UpdateImage: Boolean;
+    procedure SetDisabledImages(Value: TCustomImageList);
+    procedure SetHotImages(Value: TCustomImageList);
+    procedure SetAlphaDisabledImages(Value: TCustomImageList);
+    procedure SetAlphaHotImages(Value: TCustomImageList);
+    procedure SetItemSpace(Value: integer);
+    procedure SetImageMargin(Value: integer);
+    procedure SetUseFontColor(const Value: boolean);
+    procedure SetSelectedItemFont(const Value: TFont);
+  protected
+    FThemeGlobalMode: Boolean;
+    FThemeMode : TLMDThemeMode;
+    FHook: TElHook;
+    //vAd:
+    FUpdateCount: Integer;
+    FSystemFont: Boolean;
+    FUseFontColor: boolean;
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    function IsOwnerDraw: Boolean;
+    procedure ProcessMenuChar(var Message: TWMMenuChar);
+    procedure Notification(AComponent: TComponent;
+      Operation: TOperation); override;
+{$IFDEF LMD_UNICODE}
+    function DoGetMenuString(Menu: HMENU; ItemID: UINT; Str: PWideChar;
+      MaxCount: Integer; Flag: UINT): Integer;
+    {$ELSE}
+    function DoGetMenuString(Menu: HMENU; ItemID: UINT; Str: PChar;
+      MaxCount: Integer; Flag: UINT): Integer;
+{$ENDIF}
+    procedure MenuChanged(Sender: TObject; Source: TMenuItem; Rebuild: Boolean);override;
+    procedure IntMenuChanged(Sender: TObject; Source: TElMenuItem; Rebuild: Boolean);
+
+    function GetHandle: HMENU; override;
+    function DispatchCommand(ACommand: Word): Boolean;
+    procedure Loaded; override;
+    procedure SetRightToLeft(Value: Boolean); //GTP
+    procedure SetSystemFont(Value: Boolean);
+    procedure GetFont;
+    procedure FontChange(Sender: TObject);
+
+    procedure TriggerImageNeededEvent(Sender: TObject; Src: TLMDString;
+      var Image: TBitmap);
+
+    procedure UpdateCommands;
+    procedure AssignTo(Dest : TPersistent); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function IsThemed: Boolean;
+    function FindItem(Value: TLMDPtrUInt; Kind: TFindItemKind): TElMenuItem;
+    function IsShortCut(var Message: TWMKey): Boolean; override;
+    procedure UpdateItems;
+    function DispatchPopup(AHandle: HMENU): Boolean;
+    procedure Merge(Menu: TElMainMenu);
+    procedure Unmerge(Menu: TElMainMenu);
+
+    //vAd:
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    function isUpdated: Boolean;
+
+    procedure LoadItemsFromFiles(const ItemsFileName: array of TLMDString);
+    function getLMDPackage:TLMDPackageID;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Items: TElMenuItem read FUniCodeItems;
+    property Font: TFont read FFont write SetFont;
+    property SelectedItemFont: TFont read FSelectedItemFont write SetSelectedItemFont;
+    property DrawStyle: TDrawStyle read GetDrawStyle write SetDrawStyle default tdsNormal;
+    property Images: TCustomImageList read FImages write SetImages;
+    property AlphaForImages: TCustomImageList read FAlphaImages write SetAlphaImages;
+
+    property DisabledImages: TCustomImageList read FDisabledImages write SetDisabledImages;
+    property AlphaForDisabledImages: TCustomImageList read FAlphaDisabledImages write SetAlphaDisabledImages;
+
+    property HotImages: TCustomImageList read FHotImages write SetHotImages;
+    property AlphaForHotImages: TCustomImageList read FAlphaHotImages write SetAlphaHotImages;
+
+    property OwnerDraw: Boolean read FOwnerDraw write SetOwnerDraw default
+      False;
+    property ItemSpace: integer read FItemSpace write SetItemSpace default 4;
+    property ImageMargin: integer read FImageMargin write SetImageMargin default 6;
+    property RightToLeft: Boolean read FRightToLeft write SetRightToLeft default
+      false; //GTP
+    property SystemFont: Boolean read FSystemFont write SetSystemFont default
+      true;
+
+    property IsHTML: Boolean read GetIsHTML write SetIsHTML default false;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property UseFontColor: boolean read FUseFontColor write SetUseFontColor default false;
+  end;
+
+  TElPopupMenu = class(TPopupMenu, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FIsHTML: Boolean;
+    FRender: TLMDHTMLRender;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+
+    FHook: TElHook;
+    FDrawStyle: TDrawStyle;
+    FUnicodeItems: TElMenuItem;
+    FPopupPoint: TPoint;
+    FForm: TWinControl;
+    FFont: TFont;
+    FSelectedItemFont: TFont;
+
+    FSystemFont: Boolean;
+
+    FHookWindowProc: TWndMethod;
+    FOnEndPopup: TElEndPopupEvent;
+    FOnNavigateKey: TElNavigateKeyEvent;
+    FInitialSelect: Boolean;
+
+    FImageChangeLink: TChangeLink;
+    FImages: TCustomImageList;
+    FAImageChangeLink: TChangeLink;
+    FAlphaImages: TCustomImageList;
+
+    FDisabledImageChangeLink: TChangeLink;
+    FDisabledImages: TCustomImageList;
+    FHotImageChangeLink: TChangeLink;
+    FHotImages: TCustomImageList;
+    FAHotImageChangeLink: TChangeLink;
+    FAlphaHotImages: TCustomImageList;
+    FADisabledImageChangeLink: TChangeLink;
+    FAlphaDisabledImages: TCustomImageList;
+
+    FItemSpace: integer;
+    FImageMargin: integer;
+    FThemeGlobalMode: Boolean;
+    FThemeMode : TLMDThemeMode;
+
+    FIsPopuped: Boolean;
+
+    function GetUseXPThemes: Boolean;
+    procedure ReadUseXPThemes(Reader: TReader);
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure SetUseXPThemes(const Value: Boolean);virtual;
+
+//    FAImageChangeLink: TChangeLink;
+    procedure ImageListChange(Sender: TObject);
+    procedure SetImages(Value: TCustomImageList);
+
+    procedure SetAlphaImages(Value: TCustomImageList);
+    procedure SetDrawStyle(Value: TDrawStyle);
+
+    procedure OnBeforeHook(Sender: TObject; var Message: TMessage; var Handled:
+      boolean);
+    procedure SetFont(const Value: TFont);
+
+    procedure SetIsHTML(Value: Boolean);
+    function GetIsHTML: Boolean;
+
+    procedure SetItemSpace(Value: integer);
+    procedure SetImageMargin(Value: integer);
+    procedure SetDisabledImages(Value: TCustomImageList);
+    procedure SetHotImages(Value: TCustomImageList);
+    procedure SetAlphaDisabledImages(Value: TCustomImageList);
+    procedure SetAlphaHotImages(Value: TCustomImageList);
+    procedure SetUseFontColor(const Value: boolean);
+    procedure SetSelectedItemFont(const Value: TFont);
+  protected
+    FPopupRightToLeft: boolean; //GTP1
+    FMustBeInScreen: Boolean;
+    ExcludeRect: TRect;
+    FUseFontColor: boolean;
+    procedure DoPopup(Sender: TObject); override;
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    function IsOwnerDraw: Boolean;
+    function DispatchCommand(ACommand: Word): Boolean;
+    function GetHandle: HMENU; override;
+    procedure GetFont;
+    procedure SetPopupRightToLeft(Value: Boolean); //GTP1
+    procedure SetSystemFont(Value: Boolean);
+    procedure FontChange(Sender: TObject);
+    procedure Loaded; override;
+
+    procedure TriggerImageNeededEvent(Sender: TObject; Src: TLMDString;
+      var Image: TBitmap);
+
+    procedure UpdateCommands;
+    procedure TriggerEndPopup(ManualCancel: boolean);
+    procedure TriggerNavigateKey(Button : Word); virtual;
+    procedure AssignTo(Dest : TPersistent); override;
+    function GetDrawStyle: TDrawStyle;
+
+    property OnNavigateKey: TElNavigateKeyEvent read FOnNavigateKey write FOnNavigateKey;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function IsThemed: Boolean;
+    procedure Popup(X, Y: Integer); override;
+    function FindItem(Value: TLMDPtrUInt; Kind: TFindItemKind): TElMenuItem; virtual;
+    function IsShortCut(var Message: TWMKey): Boolean; override;
+
+    property HookWindowProc: TWndMethod read FHookWindowProc write FHookWindowProc;
+    procedure ProcessMenuChar(var Message: TWMMenuChar);
+    procedure UpdateItems;
+    function DispatchPopup(AHandle: HMENU): Boolean;
+    property PopupPoint: TPoint read FPopupPoint;
+    property Handle read GetHandle;
+    //vAd:
+
+    procedure LoadItemsFromFiles(const ItemsFileName: array of TLMDString);
+    function getLMDPackage:TLMDPackageID;
+    property IsPopuped: Boolean read FIsPopuped;
+    property InitialSelect: Boolean read FInitialSelect write FInitialSelect;
+    property UseXPThemes: boolean read GetUseXPThemes write SetUseXPThemes;
+  published
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Items: TElMenuItem read FUniCodeItems;
+    property Font: TFont read FFont write SetFont;
+    property SelectedItemFont: TFont read FSelectedItemFont write SetSelectedItemFont;
+    property DrawStyle: TDrawStyle read GetDrawStyle write SetDrawStyle default
+        tdsNormal;
+
+    property RightToLeft: Boolean read FPopupRightToLeft write
+      SetPopupRightToLeft default false; //GTP1
+    property SystemFont: Boolean read FSystemFont write SetSystemFont default
+      true;
+
+    property IsHTML: Boolean read GetIsHTML write SetIsHTML default false;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+
+    property ItemSpace: integer read FItemSpace write SetItemSpace default 4;
+    property ImageMargin: integer read FImageMargin write SetImageMargin default 6;
+
+    property Images: TCustomImageList read FImages write SetImages;
+    property AlphaForImages: TCustomImageList read FAlphaImages write SetAlphaImages;
+
+    property DisabledImages: TCustomImageList read FDisabledImages write SetDisabledImages;
+    property AlphaForDisabledImages: TCustomImageList read FAlphaDisabledImages write SetAlphaDisabledImages;
+
+    property HotImages: TCustomImageList read FHotImages write SetHotImages;
+    property AlphaForHotImages: TCustomImageList read FAlphaHotImages write SetAlphaHotImages;
+
+    property OnEndPopup: TElEndPopupEvent read FOnEndPopup write FOnEndPopup;
+    property UseFontColor: boolean read FUseFontColor write SetUseFontColor default false;
+  end;
+{$WARNINGS on}
+
+{$IFDEF LMDX64}
+ {$DEFINE LMD_ITERATOR_OBJECTS}
+{$ENDIF}
+
+type
+  TLMDIterator = {$IFDEF LMD_ITERATOR_OBJECTS}function (MenuItem: TElMenuItem): Boolean of object{$ELSE}Pointer{$ENDIF};
+
+procedure InsertItems(var AMenu: TMenu; MainItem: TElMenuItem; Index: Integer;
+  Items: array of TElMenuItem);
+procedure InsertMenuItems(var AMenu: TMenu; Index: Integer; Items: array of
+  TElMenuItem);
+
+//vAd:
+
+procedure ElLoadItemsFromFiles(Menu: TMenu; const ItemsFileName: array of TLMDString);
+
+function ElNewMenu(Owner: TComponent; const AName: TLMDString;
+  Items: array of TElMenuItem): TElMainMenu;
+
+function ElNewSubMenu(const ACaption: TLMDString; hCtx: Word;
+  const AName: TLMDString; Items: array of TElMenuItem;
+  AEnabled: Boolean): TElMenuItem;
+
+function ElNewItem(const ACaption: TLMDString; AShortCut: TShortCut;
+  AChecked, AEnabled: Boolean; AOnClick: TNotifyEvent;
+  hCtx: Word; const AName: TLMDString;
+  MenuItemClass: TElMenuItemClass; const AImageIndex: Integer = -1): TElMenuItem;
+
+function ElNewLine: TElMenuItem;
+
+function ElStripHotKey(const Text: TLMDString): TLMDString;
+function ElGetHotkey(const Text: TLMDString): TLMDString;
+procedure ElInitMenuItems(AMenu: TMenu; Items: array of TElMenuItem);
+
+function GetMenuFont: HFont;
+
+procedure IterateMenus(Func: TLMDIterator; Menu1, Menu2: TElMenuItem);
+
+procedure TrackElPopupMenu(Menu: TElMenuItem; Flags: integer; X, Y: integer; Target: THandle);
+procedure CancelElMenu(ManualCancel : boolean);
+
+//var
+//  FTheme: HTheme;
+
+{$IFDEF LMD_DEBUGMESSAGES}
+var
+  bMonitorMessage: Boolean;
+{$ENDIF IFDEF LMD_DEBUGMESSAGES}
+
+type
+  TPassthroughMouse = (pmNone, pmDblClk, pmMove);
+  TMenuScrollArrow = (msNone, msTop, msBottom);
+  TMenuSelectedWith = (swNone, swMouse, swKeyboard);
+  TMenuPopupAction = (paShow, paClose);
+
+  TElPopupTracker = class;
+
+  {$warnings off}
+  TElPopupWindow = class(TCustomForm)
+  private
+    FAlphaImages: TCustomImageList;
+    FDrawStyle: TDrawStyle;
+    FImages: TCustomImageList;
+    FMenuItem: TElMenuItem;
+    FPopupTimer: TElTimerPoolItem;
+    FRightToLeft: boolean;
+    FScrollTimer: TElTimerPoolItem;
+    FTracker: TElPopupTracker;
+
+    FColumnItems: array of integer; // indexes of first items for each column
+    FColumnWidths: array of integer; // widths of columns
+    FItemHeights: array of integer; // heights of items
+    FItemRects: array of TRect; // rectangles where the items are drawn
+    FTopItem: integer; // index of top item to be drawn in scrollable menu
+    FLastItem: integer; // index of last item drawn in scrollable menu
+    FScrollable: boolean; // True if the menu is scrollable;
+                                      // False if the menu is columned
+    FScrollActive: boolean; // True if scroll arrows are to be drawn
+    FScrollableTopToBottom: boolean; // True if the items are to be drawn
+                                      // using top to bottom direction (OfficeXP style only)
+    FBottomArrowRect: TRect;
+      // rectangle where the bottom scrolling arrow is drawn
+    FTopArrowRect: TRect; // rectangle where the top scrolling arrow is drawn
+    FActiveScrollArrow: TMenuScrollArrow;
+    FSelectedWithMouse: integer; // index of the item selected with mouse;
+                                      // -1 if no item selected
+    FSelectedWithKeyboard: integer; // index of the item selected with keyboard;
+                                      // -1 if no item selected
+    FLastSelectedWith: TMenuSelectedWith;
+    FScrolling: boolean;
+
+    FPaintBuffer: TBitmap;
+    FPainting: boolean;
+
+    FPopupAction: TMenuPopupAction;
+    FPopupItem: integer;
+    FSubmenuItem: integer;
+
+    FPrevPopupWindow: TElPopupWindow;
+    ExcludeRect: TRect;
+
+    procedure PopupTimerTick(Sender: TObject);
+    procedure ScrollTimerTick(Sender: TObject);
+    procedure StartClosePopup;
+    procedure StartShowPopup(Item: integer);
+    procedure StopPopup;
+    procedure WMChar(var Msg: TWMChar); message WM_CHAR;
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMKeyDown(var Msg: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMLButtonDown(var Msg: TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Msg: TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMMouseActivate(var Msg: TWMMouseActivate); message WM_MOUSEACTIVATE;
+    procedure WMMouseMove(var Msg: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMRButtonDown(var Msg: TWMRButtonDown); message WM_RBUTTONDOWN;
+    procedure WMRButtonUp(var Msg: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure SetSubmenuItem(const Value: integer);
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CloseSubmenus;
+    function FindFirstVisibleItem: integer;
+    function FindLastVisibleItem: integer;
+    function FindNextItem(Index: integer): integer;
+    function FindPrevItem(Index: integer): integer;
+    function GetDrawStyle: TDrawStyle; virtual;
+    function GetItemColumnIndex(Item: integer): integer;
+    function GetSelectedItem: integer; virtual;
+    function InBottomArrowArea(X, Y: integer): boolean;
+    function InTopArrowArea(X, Y: integer): boolean;
+    function IsRightToLeft: boolean;
+    function ItemFromPoint(X, Y: integer): integer;
+    procedure DrawColumnedWndLeftToRight(Canvas: TCanvas); virtual;
+    procedure DrawScrollableWndLeftToRight(Canvas: TCanvas); virtual;
+    procedure DrawColumnedWndRightToLeft(Canvas: TCanvas); virtual;
+    procedure DrawScrollableWndRightToLeft(Canvas: TCanvas); virtual;
+    procedure DrawOfficeXPBorder(Canvas : TCanvas; var R : TRect);
+
+    procedure MeasureBounds; virtual;
+    procedure Paint; override;
+    procedure RedrawItem(Index: integer); dynamic;
+    procedure ScrollDown;
+    procedure ScrollUp;
+    procedure SelectFirstItem;
+    procedure SelectLastItem;
+    procedure SelectLeftItem(Column: integer);
+    procedure SelectNextItem;
+    procedure SelectPrevItem;
+    procedure SelectRightItem(Column: integer);
+    procedure ShowSubmenu(Item: integer);
+    function TrackRightButton: boolean; dynamic;
+    procedure WMCancelMode(var Message: TWMCancelMode); message WM_CANCELMODE;
+    procedure NotifyMenuSelect(ItemIndex : integer; Item : TElMenuItem);
+    procedure NotifyHelpRequest;
+  public
+    constructor Create(Tracker: TElPopupTracker; Menu: TElMenuItem;
+      DrawStyle: TDrawStyle; Font: TFont; RightToLeft: boolean;
+      Images, AlphaImages: TCustomImageList; SelectFirst: boolean); reintroduce;
+        virtual;
+    destructor Destroy; override;
+    function IsThemed: boolean;
+    procedure EndMenu;
+
+    property SelectedItem: integer read GetSelectedItem;
+    property SubmenuItem: integer read FSubmenuItem write SetSubmenuItem;
+
+    property MenuItem: TElMenuItem read FMenuItem;
+    property SelectedWidthMouse: integer read FSelectedWithMouse;
+    property SelectedWidthKeyboard: integer read FSelectedWithKeyboard;
+    property LastSelectedWith: TMenuSelectedWith read FLastSelectedWith;
+    //FPopupAction: TMenuPopupAction;
+    //FPopupItem: integer;
+    //property SubmenuItem: integer read FSubmenuItem;
+
+  end;
+  {$warnings on}
+
+  TElPopupTracker = class
+  private
+    FAlphaImages: TCustomImageList;
+    FDrawStyle: TDrawStyle;
+    FFlags: integer;
+    FFont: TFont;
+    FImages: TCustomImageList;
+    FMessageWnd: THandle;
+    FRightToLeft: boolean;
+    FPassthroughMouse: TPassthroughMouse;
+    FTarget: THandle;
+    FTerminated: boolean;
+    FTermCancel: boolean;
+    FTimers: TElTimerPool;
+    FTrackerWnd: THandle;
+    FWindows: TList;
+    FSystemShadows: Boolean;
+    FShadows: TList;
+    procedure WMCancelMode(var Msg: TWMCancelMode); message WM_CANCELMODE;
+    procedure WMGetDlgCode(var Msg: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMKeyDown(var Msg: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMLButtonDown(var Msg: TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Msg: TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMMouseMove(var Msg: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMRButtonDown(var Msg: TWMRButtonDown); message WM_RBUTTONDOWN;
+    procedure WMRButtonUp(var Msg: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure WMSysKeyDown(var Msg: TWMSysKeyDown); message WM_SYSKEYDOWN;
+    procedure ELMenuSelect(var Message: TMessage); message EL_MENUSELECT;
+  protected
+    FOnMouseMove: TMouseMoveEvent;
+    function AddPopupTimer: TElTimerPoolItem;
+    function AddScrollTimer: TElTimerPoolItem;
+    procedure CloseLastPopupWindow; virtual;
+    procedure CloseWindows; virtual;
+    procedure DeletePopupTimer(Timer: TElTimerPoolItem);
+    procedure DeleteScrollTimer(Timer: TElTimerPoolItem);
+    function FindPopupWindow(X, Y: integer): integer;
+    procedure InternalTrack(Menu : TElPopupMenu; MenuItem : TElMenuItem; X, Y1, Y2:
+        integer; Flags: integer; ExcludeRect: TRect; SelectFirstItem: boolean);
+        virtual;
+    function MouseInOtherWindow(Window: TElPopupWindow; X, Y: integer): boolean;
+    function SubmenuShown(Window: TElPopupWindow): boolean;
+    procedure TrackerWndProc(var Msg: TMessage); virtual;
+    procedure NotifyButton(Key : Word);
+    procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    procedure EndMenu(ManualCancel: boolean); virtual;
+    procedure Track(Menu: TElMenuItem; X, Y: integer; Flags: integer;
+      Target: THandle; PassthroughMouse: TPassthroughMouse); virtual;
+    property OnMouseMove: TMouseMoveEvent read FOnMouseMove write FOnMouseMove;
+  end;
+
+  TElBarPopupMenu = class(TElPopupMenu) end;
+
+var
+  ActivePopupWindow: TElPopupWindow;
+
+implementation
+
+end.

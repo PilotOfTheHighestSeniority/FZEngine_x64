@@ -1,0 +1,56 @@
+unit pLMDConfigDlg;
+{$I LMDCmps.inc}
+interface
+
+uses
+  Windows, ComCtrls, Classes, Graphics, Forms, Controls, Dialogs, buttons,
+  StdCtrls, ExtCtrls, CheckLst,
+  pLMDURLLabel;
+
+type
+  TLMDConfigDlg = class(TForm)
+    pnlBottom: TPanel;
+    ok: TButton;
+    Button2: TButton;
+    pnlLeft: TPanel;
+    tvCategories: TTreeView;
+    Panel1: TPanel;
+    nb: TNotebook;
+    Label4: TLabel;
+    Label5: TLabel;
+    globalbox: TCheckListBox;
+    lblLMDSettings: TLabel;
+    LMDBox: TCheckListBox;
+    lblquestion: TLabel;
+    lblsupport: TLMDURLLabel;
+    lblsite: TLabel;
+    lmdurl1: TLMDURLLabel;
+    lblnews: TLabel;
+    lmdurl2: TLMDURLLabel;
+    Label1: TLabel;
+    LMDURLLabel1: TLMDURLLabel;
+    Bevel1: TBevel;
+    Panel2: TPanel;
+    lblPageTitle: TLabel;
+    lblversion: TLabel;
+    lblversionExt: TLabel;
+    lbldesc: TLabel;
+    lblcopyright: TLabel;
+    bv: TBevel;
+    LMDSysURLLabel1: TLMDURLLabel;
+    lblComponent: TLabel;
+    btnReg: TButton;
+    Label2: TLabel;
+    lblvnumber: TLabel;
+    procedure FormCreate(Sender: TObject);
+    procedure btnRegClick(Sender: TObject);
+    procedure nbPageChanged(Sender: TObject);
+    procedure tvCategoriesChange(Sender: TObject; Node: TTreeNode);
+    procedure okClick(Sender: TObject);
+  private
+    FApp: String;
+  end;
+
+implementation
+
+end.

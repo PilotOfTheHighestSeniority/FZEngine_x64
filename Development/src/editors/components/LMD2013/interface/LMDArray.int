@@ -1,0 +1,102 @@
+unit LMDArray;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDArray unit ()
+----------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Windows,
+  LMDRTLConst,
+  LMDTypes,
+  LMDProcs;
+
+type
+  TLMDArraySortCompare = function(Item1, Item2: TxListItem; Cargo: TxListItem): Integer;
+
+  TLMDArrayDeleteEvent = procedure(Sender: TObject; Item: TxListItem) of object;
+
+  TLMDArray = class
+  protected
+    FList: PPointerList;
+    FCount: Integer;
+    FCapacity: Integer;
+    FAutoClearObjects: Boolean;
+    FOnDelete: TLMDArrayDeleteEvent;
+    function Get(Index: Integer): TxListItem; virtual;
+    procedure Grow; virtual;
+    procedure Put(Index: Integer; const Item: TxListItem); virtual;
+    procedure SetCapacity(NewCapacity: Integer);
+    procedure SetCount(NewCount: Integer);
+    procedure TriggerDeleteEvent(const Item: TxListItem); virtual;
+    class procedure Error(const Msg: string; Data: Integer);
+    public
+    constructor Create;
+    destructor Destroy; override;
+    procedure CheckRange(Index:Integer);
+    function Add(const Item: TxListItem): Integer;
+    procedure Clear;
+    procedure Assign(AList: TLMDArray);
+    procedure Delete(Index: Integer); virtual;
+    procedure Exchange(Index1, Index2: Integer);
+    function Expand: TLMDArray;
+    function First: TxListItem;
+    function IndexOf(const Item: TxListItem): Integer;
+    function IndexOfFrom(StartIndex: integer; const Item: TxListItem): Integer;
+    function IndexOfBack(StartIndex: integer; const Item: TxListItem): Integer;
+    procedure Insert(Index: Integer; const Item: TxListItem);
+    function Last: TxListItem;
+    procedure Move(CurIndex, NewIndex: Integer);
+    procedure MoveRange(CurStart, CurEnd, NewStart: integer);
+    function Remove(const Item: TxListItem): Integer;
+    procedure Pack;
+    procedure Sort(Compare: TLMDArraySortCompare; const Cargo: TxListItem);
+    property Capacity: Integer read FCapacity write SetCapacity default 0;
+    property Count: Integer read FCount write SetCount default 0;
+    property Items[Index: Integer]: TxListItem read Get write Put; default;
+    property List: PPointerList read FList;
+    property AutoClearObjects: Boolean read FAutoClearObjects write FAutoClearObjects default False; { Published }
+    property OnDelete: TLMDArrayDeleteEvent read FOnDelete write FOnDelete;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,141 @@
+unit LMDBaseLabel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDBaseLabel unit (RM)
+----------------------
+Base label component. Used by many labels as ancestor.
+
+ToDo
+----
+* Unicode support (hint, caption etc.)
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Messages, Classes, Controls, Graphics, Forms,
+  LMDTypes, LMDClass, LMDGraph, LMDBaseGraphicControl, LMDVldBase;
+
+type
+
+  TLMDLabelOption=(loPathEllipsis, loEndEllipsis, loEditControl, loShowLabelHint);
+  TLMDLabelOptions=set of TLMDLabelOption;
+
+  {-------------------------- TLMDBaseLabel -----------------------------------}
+  TLMDBaseLabel = class(TLMDBaseGraphicControl, ILMDValidatingMsgControl)
+  private
+    FAccelChar,
+    FDBControl,
+    FTwinkle,
+    FMultiLine        : Boolean;
+    FAlignment        : TLMDAlignment;
+    FOptions          : TLMDLabelOptions;
+    FTwinkleTimerId   : TLMDTimer;
+    FTwinkleVisible,
+    FTwinkleInVisible : Integer;
+    FTwinkleColor     : TColor;
+    FAntialiased: Boolean;
+    FUseGlobalTimer: Boolean;
+    procedure SetAlignment (aValue : TLMDAlignment);
+    procedure SetOptions (aValue : TLMDLabelOptions);
+    procedure SetInteger (index, aValue : Integer);
+    procedure SetBool(index : Integer; aValue : Boolean);
+    procedure SetControl(aValue:TWinControl);
+    procedure SetAntialised(const Value: Boolean);
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+    procedure CMDialogChar(var Message: TCMDialogChar); message CM_DIALOGCHAR;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMTextChanged(var Message: TMessage); message CM_TEXTCHANGED;
+  protected
+    FControl: TWinControl;
+    FAutoSize,
+    FTwinkleFlag,
+    FCChange: Boolean;
+    function CheckAntiAliasedState:Boolean;
+    procedure OnTwinkleTimer (Sender : TObject);
+    procedure GetChange(Sender:TObject);override;
+    function  GetEmpty:Boolean;override;
+    function GetLabelText:String; virtual;
+    function GetStatusControl: Boolean;virtual;
+    function GetOptionsFlag:Word;
+    procedure FontChange(Sender:TObject);virtual;
+    procedure Loaded;override;
+    Procedure Notification(AComponent: TComponent;Operation: TOperation); override;
+  public
+    constructor Create(AOwner:TComponent);override;
+    destructor Destroy; override;
+    // 7.0
+    class function SystemFontSmoothingState:Boolean;
+    property FontSmoothing:Boolean read FAntialiased write SetAntialised default false;
+
+    function GetControl : TWinControl;
+    procedure CorrectBounds;virtual;
+
+    property Alignment:TLMDAlignment read FAlignment write SetAlignment default agTopLeft;
+    property AutoSize:Boolean index 0 read FAutoSize write SetBool default True;
+    property Caption;
+    property Color;
+    property DBControl:Boolean read FDBControl write FDBControl; {only for internal use}
+    // 8.0
+    property StatusBarControl:Boolean read GetStatusControl; {only for internal use}
+    // ---
+    property FocusControl: TWinControl read FControl write SetControl;
+    property Font;
+    property MultiLine:Boolean index 1 read FMultiLine write SetBool default False;
+    property Options:TLMDLabelOptions read FOptions write SetOptions;
+    property ShowAccelChar:Boolean index 2 read FAccelChar write SetBool default True;
+    property Transparent;
+    property Twinkle : Boolean index 3 read FTwinkle write SetBool default false;
+    property TwinkleVisible : Integer index 0 read FTwinkleVisible write SetInteger default 700;
+    property TwinkleInVisible : Integer index 1 read FTwinkleInVisible write SetInteger default 700;
+    property TwinkleColor : TColor read FTwinkleColor write FTwinkleColor default clNone;
+    // 7.0
+    property UseGlobalTimer:Boolean read FUseGlobalTimer write FUseGlobalTimer default false;
+    // ---
+
+    //Validation support, May 2006, RS
+    procedure SetErrorMessage(val : TLMDString; errorLevel: integer);
+    function GetLastErrorMessage : TLMDString;
+  published
+    property BiDiMode;
+    property ParentBiDiMode;
+  end;
+
+implementation
+
+end.

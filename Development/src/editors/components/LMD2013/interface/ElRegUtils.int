@@ -1,0 +1,105 @@
+unit ElRegUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElRegUtils unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, LMDTypes;
+
+type
+  TRegRootType = (rrtUnknown, rrtHKEY_CLASSES_ROOT, rrtHKEY_CURRENT_USER,
+                  rrtHKEY_LOCAL_MACHINE, rrtHKEY_USERS, rrtHKEY_CURRENT_CONFIG);
+  TRegRoots = set of TRegRootType;
+
+function OpenRegKey (const ComputerName : string; RT : TRegRootType;
+  const KeyName : string; var KeyRes: HKey): Boolean;
+function IsValidKeyName(Name : Ansistring) : boolean;
+
+function RootTypeToHandle(RT : TRegRootType) : HKey;
+function RootTypeName(RT : TRegRootType) : string;
+function RootTypeShortName(RT : TRegRootType) : string;
+function ValueTypeToString(VT : Integer) : string;
+
+function NameToRootType(const Name : string) : TRegRootType;
+
+function KeyHasSubKeys0(Key: HKey; const KeyName : string) : boolean;
+function KeyHasSubKeys(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string) : boolean;
+function KeyHasValue(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string; const ValueName : string;
+  var Exists : boolean) : boolean;
+function KeyGetClassName(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string; var ClassName : string) : boolean;
+
+function KeyDelete(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string) : boolean;
+function KeyClear(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string) : boolean;
+function KeyCreateSubKey(const ComputerName : string; RT : TRegRootType;
+  const KeyName, SubKeyName, NewClassName : string) : boolean;
+function KeySetValue(const ComputerName : string; RT : TRegRootType;
+  const KeyName, ValueName : string; ValueType : integer; Value : Pointer;
+  ValueSize : integer) : boolean;
+function KeyDeleteValue(const ComputerName : string; RT : TRegRootType;
+  const KeyName, ValueName : string) : boolean;
+function KeyRenameValue(const ComputerName : string; RT : TRegRootType;
+  const KeyName, ValueName, NewName : string) : boolean;
+
+function KeyEnumSubKeys0(Key: HKey; const KeyName : string;
+                         SL : TStringList) : boolean;
+function KeyEnumSubKeys(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string; SL : TStringList) : boolean;
+
+function KeyEnumValues(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string; SL : TStringList) : boolean;
+function KeyGetValueInfo(const ComputerName : string; RT : TRegRootType;
+  const KeyName : string; const ValueName : string;
+  var ValueType : DWORD; var ValueString : string (*; var ValueSize : integer *)) : boolean;
+
+function CopyKey(const OldComputerName, NewComputerName : string;
+  OldRT, NewRT : TRegRootType;  const OldKeyName, NewKeyName : string) : boolean;
+
+function GetLastRegError : string;
+
+implementation
+
+end.

@@ -1,0 +1,157 @@
+unit ElFormContainer;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElFormContainer unit
+--------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,
+  ElComponent,
+
+  SysUtils,
+  Types,
+  Forms,
+  ElHTMLContainer;
+
+type
+
+  TElFormContainer = class;
+
+  {*************************** TElFormContainerChangeLink  ********************}
+  TElFormContainerChangeLink = class
+  private
+    FSender:TElFormContainer;
+    FOnChange:TNotifyEvent;
+  public
+    destructor Destroy; override;
+    procedure Change; dynamic;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property Sender: TElFormContainer read FSender write FSender;
+  end;
+
+  {*************************** TElFormListItem  *******************************}
+  TElFormListItem = class(TCollectionItem)
+  private
+    FFormName: string;
+    FHTMLContainerIndex: integer;
+    FFormClassName: string;
+    FFormClass: TFormClass;
+    FForm: TCustomForm;
+    FTag: integer;
+    FWidth:  integer;
+    FHeight: integer;
+    procedure SetFormExt(const Value: TCustomForm);
+    procedure SetFormClassName(const Value: string);
+  protected
+    function GetDisplayName: string; override;
+  public
+    procedure Assign(Source : TPersistent); override;
+    constructor Create(Collection : TCollection); override;
+    destructor Destroy; override;
+    procedure LoadFromStream(Stream : TStream);
+    procedure SaveToStream(Stream : TStream);
+    property Form : TCustomForm read FForm write SetFormExt;
+    //these are used to restore form size when position switches from
+    //fdpClient to anything else
+    property Width: integer read FWidth write FWidth;
+    property Height: integer read FHeight write FHeight;
+  published
+    property Tag: Integer read FTag write FTag;
+    property FormName: string read FFormName write FFormName;
+    property FormClassName : string read FFormClassName write SetFormClassName;
+    property HTMLContainerIndex: integer read FHTMLContainerIndex write
+      FHTMLContainerIndex;
+    property Index;
+  end;
+
+  {*************************** TElFormList  ***********************************}
+  TElFormList = class(TCollection)
+  private
+    FOwner : TPersistent;
+    function GetItems(Index : integer) : TElFormListItem;
+    procedure SetItems(Index : integer; newValue : TElFormListItem);
+  protected
+    function GetOwner : TPersistent; override;
+  public
+    constructor Create(AOwner : TComponent);
+    function Add : TElFormListItem;
+    procedure SaveToStream(Stream : TStream);
+    procedure LoadFromStream(Stream : TStream);
+    function IndexOf(Form: TCustomForm):integer; overload;
+    function IndexOf(FormClass: TFormClass):integer; overload;
+    function IndexOf(FormName: string):integer; overload;
+    property Items[Index : integer] : TElFormListItem read GetItems write SetItems; default;
+  end;
+
+  {*************************** TElFormContainer *******************************}
+  TElFormContainer = class(TElComponent)
+  private
+    // HTML Container support
+    FHTMLContainer:TElHTMLContainer;
+    FHTMLChangeLink:TElHTMLChangeLink;
+    FCheckHTMLContainer:Boolean;
+    // ---
+
+    FClients: TList;
+    FFormList : TElFormList;
+    procedure SetFormList(newValue : TElFormList);
+    procedure SetHTMLContainer(const aValue: TElHTMLContainer);
+    procedure DoChange(Sender: TObject);
+  protected
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    public
+    procedure Assign(Source : TPersistent); override;
+    procedure AddForm(aValue: TCustomForm);//deprecated: name conflict with '#define AddForm AddFormA' in winspool.h
+    procedure Add(aValue: TCustomForm);
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Change; override;
+    procedure RegisterChanges(aValue: TElFormContainerChangeLink);
+    procedure UnRegisterChanges(aValue: TElFormContainerChangeLink);
+  published
+    property CheckHTMLContainer:Boolean read FCheckHTMLContainer write FCheckHTMLContainer;
+    property FormList : TElFormList read FFormList write SetFormList;
+    property HTMLContainer: TElHTMLContainer read FHTMLContainer write SetHTMLContainer;
+  end;
+
+implementation
+
+end.

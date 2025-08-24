@@ -1,0 +1,523 @@
+unit LMDXML;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDXML unit - Core XML Library (AH)
+-----------------------------------
+This unit implements the core XML library used in all LMD Innovative packages.
+This code is based on SimpleXML code by Michail Vlasov, see description below
+for more info.
+
+ToDo
+----
+* Add OnNodeLoaded, OnProgress events
+* For IXmlNode add next methods: LoadOuterXML, LoadOuterBinaryXML, LoadOuter
+  LoadInnerXML, LoadInnerBinaryXML LoadInner
+* XInlcude
+* XPath?
+
+Changes
+-------
+(May 2008)
++ GetElementsByTagName
+* FindElement, FindAttr fixes
+
+Release 8.0 (July 2006)
+ - Initial Release
+ + BOM support
+
+###############################################################################}
+
+{************************************************************
+   SimpleXML - XML parsing library. Converts XML file into
+   hierarchy of XML objects. And vice versa - converts XML
+   objects hirarchy into XML file.
+
+   Worthy replacement for MSXML. At use of Ansi-lines works
+   faster and eats less memories.
+
+   (c) Copyright 2002, 2003 by Michail Vlasov
+   Library is free and can be used for any purposes
+   Entering  any  changes  and  use of the changed libraries
+   without restrictions is authorized.
+
+   Only one requirement: This text should exists without
+   modifications in all of changed versions of library.
+
+  Current version: 1.0.1
+*************************************************************}
+
+interface
+
+uses
+  Windows,
+  SysUtils,
+  Classes,
+  Types,
+  Variants,
+
+  LMDFiles,
+  LMDTypes,
+  LMDRTLConst;
+
+const
+  LMDBinXmlSignatureSize = Length('< binary-xml >');
+  LMDBinXmlSignature: string = '< binary-xml >';
+
+  LMD_BINXML_USE_WIDE_CHARS = 1;
+  LMD_BINXML_COMPRESSED = 2;
+
+  LMD_XSTR_NULL = '{{null}}';
+
+  LMD_NODE_INVALID = $00000000;
+  LMD_NODE_ELEMENT = $00000001;
+  LMD_NODE_ATTRIBUTE = $00000002;
+  LMD_NODE_TEXT = $00000003;
+  LMD_NODE_CDATA_SECTION = $00000004;
+  LMD_NODE_ENTITY_REFERENCE = $00000005;
+  LMD_NODE_ENTITY = $00000006;
+  LMD_NODE_PROCESSING_INSTRUCTION = $00000007;
+  LMD_NODE_COMMENT = $00000008;
+  LMD_NODE_DOCUMENT = $00000009;
+  LMD_NODE_DOCUMENT_TYPE = $0000000A;
+  LMD_NODE_DOCUMENT_FRAGMENT = $0000000B;
+  LMD_NODE_NOTATION = $0000000C;
+
+type
+  ILMDXmlDocument = interface;
+  ILMDXmlElement = interface;
+  ILMDXmlText = interface;
+  ILMDXmlCDATASection = interface;
+  ILMDXmlComment = interface;
+  ILMDXmlProcessingInstruction = interface;
+
+  /// <summary>
+  /// IXmlBase - base interface for all other interfaces in SimpleXML</summary>
+  ILMDXmlBase = interface
+    /// <summary>
+    /// GetObject - return TObject that implement interface</summary>
+    /// <returns>TObject successor that implement interface</returns>
+    function GetObject: TObject;
+  end;
+
+  /// <summary>
+  /// IXmlNameTable - Names table. Eaach name has it's own unique identifier.
+  /// Used as storage for attribute and tag names.
+  /// </summary>
+  ILMDXmlNameTable = interface(ILMDXmlBase)
+    /// <summary>
+    /// GetID - Returna a Identifier</summary>
+    /// <param name="aName">Name for ID</param>
+    function GetID(const aName: TLMDString): Integer;
+    /// <summary>
+    /// GetName - Returns a Name for passed Identifier</summary>
+    /// <param name="anID">ID for Name</param>
+    function GetName(anID: Integer): TLMDString;
+  end;
+
+  ILMDXmlNode = interface;
+
+  // IXmlNodeList - Node list. List is arranged as array.
+  // Access to items of the list by index.
+  ILMDXmlNodeList = interface(ILMDXmlBase)
+    // get_Count - Count of nodes in a list
+    function get_Count: Integer;
+    // get_Item - Get Node by index.
+    function get_Item(anIndex: Integer): ILMDXmlNode;
+    // get_XML - Returns representation of the list nodes in XML format
+    function get_XML: TLMDString;
+
+    property Count: Integer read get_Count;
+    property Item[anIndex: Integer]: ILMDXmlNode read get_Item; default;
+    property XML: TLMDString read get_XML;
+  end;
+
+  // IXmlNode - Node of XML-tree
+  ILMDXmlNode = interface(ILMDXmlBase)
+    // get_NameTable - Names table, used by this node
+    function get_NameTable: ILMDXmlNameTable;
+    // get_NodeName - Returns Node name.
+    // Interpretation of the Node name depends on its type
+    function get_NodeName: TLMDString;
+    // get_NodeNameID - Returns a identifier of Node
+    function get_NodeNameID: Integer;
+    // get_NodeType - Return Node type
+    function get_NodeType: Integer;
+    // get_Text - Returns Node text
+    function get_Text: TLMDString;
+    // set_Text - Changes Node text
+    procedure set_Text(const aValue: TLMDString);
+    // get_DataType - Returns Node data type as Varint type
+    function get_DataType: Integer;
+    // get_TypedValue - Returns node value as Variant
+    function get_TypedValue: Variant;
+    // set_TypedValue - Changes node value to an Variant value
+    procedure set_TypedValue(const aValue: Variant);
+    // get_XML - Returns representation of the Node and all included nodes in XML format
+    function get_XML: TLMDString;
+
+    // CloneNode - Creates a clone of this node
+    // If aDeep is True, then it creates clone of all branch.
+    function CloneNode(aDeep: Boolean = True): ILMDXmlNode;
+
+    // get_ParentNode - Returns a parent node
+    function get_ParentNode: ILMDXmlNode;
+    // get_OwnerDocument - Returns a owner Document
+    // that contain this Node
+    function get_OwnerDocument: ILMDXmlDocument;
+
+    // get_ChildNodes - Returns child nodes
+    function get_ChildNodes: ILMDXmlNodeList;
+    // AppendChild - Adds passed node to the end of list of child nodes
+    procedure AppendChild(const aChild: ILMDXmlNode);
+    // InsertBefore - Inserts passed node into spicified place of list of child nodes
+    procedure InsertBefore(const aChild, aBefore: ILMDXmlNode);
+    // ReplaceChild - Replaces passed node by another.
+    procedure ReplaceChild(const aNewChild, anOldChild: ILMDXmlNode);
+    // RemoveChild - Deletes passed node form list of child nodes
+    procedure RemoveChild(const aChild: ILMDXmlNode);
+
+    // AppendElement - Appends Element and adds it to child nodes list
+    function AppendElement(aNameID: Integer): ILMDXmlElement; overload;
+    function AppendElement(const aName: TLMDString): ILMDXmlElement; overload;
+
+    // AppendText - Creates text node and appends it to child nodes list
+    function AppendText(const aData: TLMDString): ILMDXmlText;
+
+    // AppendCDATA - Creates CDTA section and apeends it to child nodes list
+    function AppendCDATA(const aData: TLMDString): ILMDXmlCDATASection;
+
+    // AppendComment - Creates Comment and apeends it to child nodes list
+    function AppendComment(const aData: TLMDString): ILMDXmlComment;
+
+    // AppendProcessingInstruction - Creates processing instruction
+    //  and apeends it to child nodes list
+    function AppendProcessingInstruction(aTargetID: Integer;
+      const aData: TLMDString): ILMDXmlProcessingInstruction; overload;
+    function AppendProcessingInstruction(const aTarget: TLMDString;
+      const aData: TLMDString): ILMDXmlProcessingInstruction; overload;
+
+    // GetChildText - Returns text of child node
+    function GetChildText(const aName: TLMDString; const aDefault: TLMDString = ''): TLMDString; overload;
+    function GetChildText(aNameID: Integer; const aDefault: TLMDString = ''): TLMDString; overload;
+    // SetChildText - Adds (or changes) text of child node
+    procedure SetChildText(const aName, aValue: TLMDString); overload;
+    procedure SetChildText(aNameID: Integer; const aValue: TLMDString); overload;
+
+    // NeedChild - Returns child node with passed name
+    // If node isn't exists, then method throw exception
+    function NeedChild(aNameID: Integer): ILMDXmlNode; overload;
+    function NeedChild(const aName: TLMDString): ILMDXmlNode; overload;
+
+    // EnsureChild - Returns child node with passed name
+    // If node isn't exists, then it will be create.
+    function EnsureChild(aNameID: Integer): ILMDXmlNode; overload;
+    function EnsureChild(const aName: TLMDString): ILMDXmlNode; overload;
+
+    // RemoveAllChilds - Removes all children nodes
+    procedure RemoveAllChilds;
+
+    // SelectNodes - Selects nodes for passed conditions
+    function SelectNodes(const anExpression: TLMDString): ILMDXmlNodeList;
+    // SelectSingleNode - Selects first node for passed conditions
+    function SelectSingleNode(const anExpression: TLMDString): ILMDXmlNode;
+    // FindElement - Finds first node for passed conditions
+    function FindElement(const anElementName, anAttrName: string; const anAttrValue: Variant): ILMDXmlElement;
+
+    // get_AttrCount - Resturns attributes count
+    function get_AttrCount: Integer;
+    // get_AttrNameIDs - Returns attribute name ID
+    function get_AttrNameIDs(anIndex: Integer): Integer;
+    // get_AttrNames - Returns attribute name
+    function get_AttrNames(anIndex: Integer): TLMDString;
+    // RemoveAttr - Removes attribute
+    procedure RemoveAttr(const aName: TLMDString); overload;
+    procedure RemoveAttr(aNameID: Integer); overload;
+    // RemoveAllAttrs - Removes all atributes
+    procedure RemoveAllAttrs;
+
+    // AttrExists - Checks if atribute is exists
+    function AttrExists(aNameID: Integer): Boolean; overload;
+    function AttrExists(const aName: TLMDString): Boolean; overload;
+
+    // GetAttrType - Returns attribute data type as Variant type
+    function GetAttrType(aNameID: Integer): Integer; overload;
+    function GetAttrType(const aName: TLMDString): Integer; overload;
+
+    // GetVarAttr - Returns attribute as Variant
+    //  If attribute not found, then returns default value
+    function GetVarAttr(aNameID: Integer; const aDefault: Variant): Variant; overload;
+    function GetVarAttr(const aName: TLMDString; const aDefault: Variant): Variant; overload;
+
+    // SetVarAttr - Changes or adds attribute with passed Name
+    procedure SetVarAttr(aNameID: Integer; const aValue: Variant); overload;
+    procedure SetVarAttr(const aName: TLMDString; aValue: Variant); overload;
+
+    // NeedAttr - Returns text of attribute with passed name
+    //  if attribute not found, then method throw exception
+    function NeedAttr(aNameID: Integer): TLMDString; overload;
+    function NeedAttr(const aName: TLMDString): TLMDString; overload;
+
+    // GetAttr - Returns text representation of passed attribute
+    //  if attribute not found, then it returns default value
+    function GetAttr(aNameID: Integer; const aDefault: TLMDString = ''): TLMDString; overload;
+    function GetAttr(const aName: TLMDString; const aDefault: TLMDString = ''): TLMDString; overload;
+    // SetAttr - Changes or adds attribute with passed name
+    procedure SetAttr(aNameID: Integer; const aValue: TLMDString); overload;
+    procedure SetAttr(const aName, aValue: TLMDString); overload;
+
+    // GetBoolAttr - Returns value of attribute as Boolean
+    function GetBoolAttr(aNameID: Integer; aDefault: Boolean = False): Boolean; overload;
+    function GetBoolAttr(const aName: TLMDString; aDefault: Boolean = False): Boolean; overload;
+    // SetBoolAttr - Sets of adds attribute with passed Boolean value
+    procedure SetBoolAttr(aNameID: Integer; aValue: Boolean = False); overload;
+    procedure SetBoolAttr(const aName: TLMDString; aValue: Boolean); overload;
+
+    // GetIntAttr - Returns value of attribute as Integer
+    function GetIntAttr(aNameID: Integer; aDefault: Integer = 0): Integer; overload;
+    function GetIntAttr(const aName: TLMDString; aDefault: Integer = 0): Integer; overload;
+    // SetIntAttr - Sets of adds attribute with passed Integer value
+    procedure SetIntAttr(aNameID: Integer; aValue: Integer); overload;
+    procedure SetIntAttr(const aName: TLMDString; aValue: Integer); overload;
+
+    {$IFDEF LDMCOMP6}
+    // GetIntAttr - Returns value of attribute as Int64
+    function GetInt64Attr(aNameID: Integer; aDefault: Int64 = 0): Int64; overload;
+    function GetInt64Attr(const aName: TLMDString; aDefault: Int64 = 0): Int64; overload;
+    // SetIntAttr - Sets of adds attribute with passed Int64 value
+    procedure SetInt64Attr(aNameID: Integer; aValue: Int64); overload;
+    procedure SetInt64Attr(const aName: TLMDString; aValue: Int64); overload;
+    {$ENDIF}
+
+    // GetDateTimeAttr - Returns value of attribute as TDateTime
+    function GetDateTimeAttr(aNameID: Integer; aDefault: TDateTime = 0): TDateTime; overload;
+    function GetDateTimeAttr(const aName: TLMDString; aDefault: TDateTime = 0): TDateTime; overload;
+    // SetDateTimeAttr - Sets of adds attribute with passed TDateTime value
+    procedure SetDateTimeAttr(aNameID: Integer; aValue: TDateTime); overload;
+    procedure SetDateTimeAttr(const aName: TLMDString; aValue: TDateTime); overload;
+
+    // GetFloatAttr - Returns value of attribute as Double
+    function GetFloatAttr(aNameID: Integer; aDefault: Double = 0): Double; overload;
+    function GetFloatAttr(const aName: TLMDString; aDefault: Double = 0): Double; overload;
+    // SetFloatAttr - Sets of adds attribute with passed Double value
+    procedure SetFloatAttr(aNameID: Integer; aValue: Double); overload;
+    procedure SetFloatAttr(const aName: TLMDString; aValue: Double); overload;
+
+    /// <summary>
+    /// GetHexAttr - Returns value of attribute as Integer
+    ///  If attribute not found, then returns default value.
+    /// </summary>
+    ///  <remark>
+    ///  String value of attribute converts to Integer. Source
+    ///  string should be an integer in hex format without any prefixes such as
+    ///  ("$", "0x" etc.) If convertation isn't possible, then method throw exception.</remark>
+    function GetHexAttr(const aName: TLMDString; aDefault: Integer = 0): Integer; overload;
+    function GetHexAttr(aNameID: Integer; aDefault: Integer = 0): Integer; overload;
+    /// <summary>
+    ///  SetHexAttr - Replaces value of attribute by string representation of Integer value
+    ///   in hex format.
+    ///   If attribute isn't exists, then it will be change, else it change.</summary>
+    ///  <exception>If convertation isn't possible</exception>
+    ///  <remark>
+    ///   Hex value should be without any prefixes such as ("$", "0x" etc.)</remark>
+    procedure SetHexAttr(const aName: TLMDString; aValue: Integer; aDigits: Integer = 8); overload;
+    procedure SetHexAttr(aNameID: Integer; aValue: Integer; aDigits: Integer = 8); overload;
+
+    //  GetEnumAttr - Searchs attribute value in passed array of string
+    //    and returns index of found string. if attribute is exists but not found
+    //    in array, then method throw exception
+    //    if attribute isn't exists, then retruns default value.
+    function GetEnumAttr(const aName: TLMDString;
+      const aValues: array of TLMDString; aDefault: Integer = 0): Integer; overload;
+    function GetEnumAttr(aNameID: Integer;
+      const aValues: array of TLMDString; aDefault: Integer = 0): Integer; overload;
+
+    function NeedEnumAttr(const aName: TLMDString;
+      const aValues: array of TLMDString): Integer; overload;
+    function NeedEnumAttr(aNameID: Integer;
+      const aValues: array of TLMDString): Integer; overload;
+
+    function get_Values(const aName: TLMDString): Variant;
+    procedure set_Values(const aName: TLMDString; const aValue: Variant);
+
+    function get_AttrValues(anIndex: Integer): TLMDString;
+    procedure set_AttrValues(anIndex: Integer; const aValue: TLMDString);
+
+    function AsElement: ILMDXmlElement;
+    function AsText: ILMDXmlText;
+    function AsCDATASection: ILMDXmlCDATASection;
+    function AsComment: ILMDXmlComment;
+    function AsProcessingInstruction: ILMDXmlProcessingInstruction;
+
+    function GetElementsByTagName(const ATagName: WideString): ILMDXmlNodeList;
+
+    property NodeName: TLMDString read get_NodeName;
+    property NodeNameID: Integer read get_NodeNameID;
+    property NodeType: Integer read get_NodeType;
+    property ParentNode: ILMDXmlNode read get_ParentNode;
+    property OwnerDocument: ILMDXmlDocument read get_OwnerDocument;
+    property NameTable: ILMDXmlNameTable read get_NameTable;
+    property ChildNodes: ILMDXmlNodeList read get_ChildNodes;
+    property AttrCount: Integer read get_AttrCount;
+    property AttrNames[anIndex: Integer]: TLMDString read get_AttrNames;
+    property AttrNameIDs[anIndex: Integer]: Integer read get_AttrNameIDs;
+    property AttrValues[anIndex: Integer]: TLMDString read get_AttrValues write set_AttrValues;
+    property Text: TLMDString read get_Text write set_Text;
+    property DataType: Integer read get_DataType;
+    property TypedValue: Variant read get_TypedValue write set_TypedValue;
+    property XML: TLMDString read get_XML;
+    property Values[const aName: TLMDString]: Variant read get_Values write set_Values; default;
+  end;
+
+  ILMDXmlElement = interface(ILMDXmlNode)
+    //  ReplaceTextByCDATASection - Replaces all text elements by CDATA section
+    procedure ReplaceTextByCDATASection(const aText: TLMDString);
+
+    //  ReplaceTextByBynaryData - Deletes all text elements and adds one text element
+    //    with aData content coded by base64.
+    //    If aMaxLineLength not equal 0, line split into aMaxLineLength length lines
+    //    String delimiter is CRLF
+    //    The last string hasn't delimiter at the end
+
+    procedure ReplaceTextByBynaryData(const aData; aSize: Integer; aMaxLineLength: Integer);
+
+    //  GetTextAsBynaryData - Collects all text elements into one string and
+    //    decode it from base64 into binary data
+    //    While decoding all space symbols are ignore.
+    function GetTextAsBynaryData: TLMDString;
+  end;
+
+  ILMDXmlCharacterData = interface(ILMDXmlNode)
+  end;
+
+  ILMDXmlText = interface(ILMDXmlCharacterData)
+  end;
+
+  ILMDXmlCDATASection = interface(ILMDXmlCharacterData)
+  end;
+
+  ILMDXmlComment = interface(ILMDXmlCharacterData)
+  end;
+
+  ILMDXmlProcessingInstruction = interface(ILMDXmlNode)
+  end;
+
+  ILMDXmlDocument = interface(ILMDXmlNode)
+    function get_DocumentElement: ILMDXmlElement;
+    function get_BinaryXML: string;
+    function get_PreserveWhiteSpace: Boolean;
+    procedure set_PreserveWhiteSpace(aValue: Boolean);
+    function get_CaseSensitive: Boolean;
+    procedure set_CaseSensitive(const AValue: Boolean);
+
+    function NewDocument(const aVersion, anEncoding: TLMDString;
+      aRootElementNameID: Integer): ILMDXmlElement; overload;
+    function NewDocument(const aVersion, anEncoding,
+      aRootElementName: TLMDString): ILMDXmlElement; overload;
+
+    function CreateElement(aNameID: Integer): ILMDXmlElement; overload;
+    function CreateElement(const aName: TLMDString): ILMDXmlElement; overload;
+    function CreateText(const aData: TLMDString): ILMDXmlText;
+    function CreateCDATASection(const aData: TLMDString): ILMDXmlCDATASection;
+    function CreateComment(const aData: TLMDString): ILMDXmlComment;
+    function CreateProcessingInstruction(const aTarget,
+      aData: TLMDString): ILMDXmlProcessingInstruction; overload;
+    function CreateProcessingInstruction(aTargetID: Integer;
+      const aData: TLMDString): ILMDXmlProcessingInstruction; overload;
+
+    procedure LoadXML(const aXML: TLMDString);
+    procedure LoadBinaryXML(const aXML: string);
+
+    procedure Load(aStream: TStream); overload;
+    procedure Load(const aFileName: TLMDString); overload;
+
+    procedure LoadResource(aType, aName: PChar);
+
+    procedure Save(aStream: TStream); overload;
+    procedure Save(const aFileName: TLMDString); overload;
+
+    procedure SaveBinary(aStream: TStream; anOptions: LongWord = 0); overload;
+    procedure SaveBinary(const aFileName: TLMDString; anOptions: LongWord = 0); overload;
+
+    property CaseSensitive: Boolean read get_CaseSensitive write set_CaseSensitive;
+    property PreserveWhiteSpace: Boolean read get_PreserveWhiteSpace write set_PreserveWhiteSpace;
+    property DocumentElement: ILMDXmlElement read get_DocumentElement;
+    property BinaryXML: string read get_BinaryXML;
+  end;
+
+  // Events
+  TLMDXmlNodeEvent = procedure(Sender: TObject; ANode: ILMDXmlNode);
+
+function LMDCreateNameTable(aHashTableSize: Integer = 4096): ILMDXmlNameTable;
+function LMDCreateXmlDocument(
+  const aRootElementName: string = '';
+  const aVersion: string = '1.0';
+  const anEncoding: string = ''; // SimpleXmlDefaultEncoding
+  const aNames: ILMDXmlNameTable = nil;
+  const ACaseSensitive: Boolean = True): ILMDXmlDocument;
+
+function LMDCreateXmlElement(const aName: TLMDString; const aNameTable: ILMDXmlNameTable = nil): ILMDXmlElement;
+function LMDLoadXmlDocumentFromXML(const aXML: TLMDString): ILMDXmlDocument;
+function LMDLoadXmlDocumentFromBinaryXML(const aXML: string): ILMDXmlDocument;
+
+function LMDLoadXmlDocument(aStream: TStream): ILMDXmlDocument; overload;
+function LMDLoadXmlDocument(const aFileName: TLMDString): ILMDXmlDocument; overload;
+
+function LMDLoadXmlDocument(aResType, aResName: PChar): ILMDXmlDocument; overload;
+
+var
+  DefaultNameTable: ILMDXmlNameTable = nil;
+  DefaultPreserveWhiteSpace: Boolean = False;
+  DefaulCaseSensitive: Boolean = True;
+  DefaultEncoding: string = 'windows-1251';
+  DefaultBOM: TLMDBOM = bomNone;
+  DefaultIndentText: string = ^I;
+
+function LMDXSTRToFloat(s: TLMDString): Double;
+function LMDFloatToXSTR(v: Double): TLMDString;
+function LMDDateTimeToXSTR(v: TDateTime): TLMDString;
+function LMDVarToXSTR(const AVar: Variant): TLMDString;
+
+function LMDTextToXML(const aText: TLMDString): TLMDString;
+
+function LMDBinToBase64(const aBin; aSize, aMaxLineLength: Integer): string;
+
+function LMDBase64ToBin(const aBase64: string): string;
+function LMDIsXmlDataString(const aData: string): Boolean;
+function LMDXmlIsInBinaryFormat(const aData: string): Boolean;
+procedure LMDPrepareToSaveXml(var anElem: ILMDXmlElement; const aChildName: string);
+function LMDPrepareToLoadXml(var anElem: ILMDXmlElement; const aChildName: string): Boolean;
+
+function LoadXMLResource(aModule: HMODULE; aName, aType: PChar; const aXMLDoc: ILMDXmlDocument): boolean;
+
+implementation
+
+end.

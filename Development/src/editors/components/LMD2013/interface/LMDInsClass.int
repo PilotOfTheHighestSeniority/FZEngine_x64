@@ -1,0 +1,261 @@
+unit LMDInsClass;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsClass unit (YB)
+------------------------
+Unit contains bases classes needed in LMD InspectorPack.
+
+Changes
+-------
+Release 4.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Controls, Graphics, Forms, StdCtrls,
+  Grids, TypInfo, Themes, Dialogs, LMDInsCst, LMDTypes;
+
+{$R LMDInsClass.res}
+
+type
+  { ************************** class TLMDObjectList ************************** }
+
+  ELMDObjectList  = class(Exception);
+  TLMDItemByProc  = procedure(AItem: TObject; AData: TLMDDataTag;
+                              var AResult: Boolean) of object;
+
+  TLMDObjectList = class
+  private
+    FItems        : TList;
+    FChangingCount: Boolean;
+
+    function  GetItems(AIndex: Integer): TObject;
+    function  GetCount: Integer;
+    procedure SetCount(const Value: Integer);
+  protected
+    function  CreateItem: TObject; virtual;
+    procedure Change; virtual;
+    procedure Added; virtual;
+    procedure Deleted; virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    function  DoItemBy(AData: TLMDDataTag; AItemByProc: TLMDItemByProc): TObject;
+    function  DoFind(AData: TLMDDataTag; AItemByProc: TLMDItemByProc): TObject;
+    function  DoSearch(AData: TLMDDataTag; AItemByProc: TLMDItemByProc): TObject;
+    function  Add: Integer;
+    procedure Remove(AItem: TObject);
+    procedure Delete(AIndex: Integer);
+    procedure Clear;
+    function  IndexOf(AItem: TObject): Integer;
+    property  Items[AIndex: Integer]: TObject read GetItems; default;
+    property  Count: Integer read GetCount write SetCount;
+  end;
+
+{******************************* Quick sort ***********************************}
+
+type
+  TLMDQSCompareProc  = function(AItemIndex1, AItemIndex2: Integer;
+                                AData: TLMDDataTag): Integer;
+  TLMDQSExchangeProc = procedure(AItemIndex1, AItemIndex2: Integer;
+                                 AData: TLMDDataTag);
+
+procedure LMDQuickSort(ALow, AHigh: Integer; ACompareProc: TLMDQSCompareProc;
+                       AExchangeProc: TLMDQSExchangeProc; AData: TLMDDataTag);
+
+{******************************* Hint hooking *********************************}
+
+type
+  TLMDHintHookProc = procedure(var AMsg: TMsg) of object;
+
+procedure LMDHookHint(AHookProc: TLMDHintHookProc);
+procedure LMDUnhookHint(AHookProc: TLMDHintHookProc);
+
+{************************ Unicode related base classes ************************}
+
+type
+  {$IFDEF _LMD_UNICODEIMPL}
+
+  TLMDEditStyle               = (esSimple, esEllipsis, esPickList);
+  TLMDGridBase                = class;
+  TLMDGridBaseInplaceEditList = class;
+
+  TLMDOnGetPickListItems = procedure(ACol, ARow: Integer;
+                                     Items: TLMDStrings) of object;
+
+  TLMDListBoxItems = class(TLMDStrings)
+  private
+    FListBox:  TCustomListBox;
+    FOldItems: TStrings;
+  protected
+    function  Get(Index: Integer): WideString; override;
+    function  GetCount: Integer; override;
+    function  GetObject(Index: Integer): TObject; override;
+    procedure Put(Index: Integer; const S: WideString); override;
+    procedure PutObject(Index: Integer; AObject: TObject); override;
+    procedure SetUpdateState(Updating: Boolean); override;
+  public
+    constructor Create(AListBox: TCustomListBox; AOldItems: TStrings);
+
+    function  IndexOf(const S: WideString): Integer; override;
+    procedure Clear; override;
+    function  Add(const S: WideString): Integer; override;
+    procedure Delete(Index: Integer); override;
+    procedure Insert(Index: Integer; const S: WideString); override;
+    procedure Exchange(Index1, Index2: Integer); override;
+    procedure Move(CurIndex, NewIndex: Integer); override;
+  end;
+
+  TLMDGridBasePopupListBox = class(TCustomListbox)
+  private
+    FItems:           TLMDStrings;
+    FSearchText:      TLMDString;
+    FSearchTickCount: Longint;
+
+    procedure SetItems(const Value: TLMDStrings);
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure CreateWnd; override;
+    procedure KeyPress(var Key: Char); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
+                      X, Y: Integer); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure AddItem(const AItem: TLMDString;
+                      AObject: TObject); reintroduce; virtual;
+    property  Items: TLMDStrings read FItems write SetItems;
+  end;
+
+  TLMDGridBaseInplaceEditList = class(TInPlaceEdit)
+  private
+    FButtonWidth        : Integer;
+    FPickList           : TLMDGridBasePopupListBox;
+    FActiveList         : TLMDGridBasePopupListBox;
+    FEditStyle          : TLMDEditStyle;
+    FDropDownRows       : Integer;
+    FListVisible        : Boolean;
+    FTracking           : Boolean;
+    FPressed            : Boolean;
+    FPickListLoaded     : Boolean;
+    FMouseInControl     : Boolean;
+    FOnGetPickListitems : TLMDOnGetPickListItems;
+    FOnEditButtonClick  : TNotifyEvent;
+
+    function  GetText: WideString;
+    procedure SetText(const Value: WideString); reintroduce;
+    function  GetPickList: TLMDGridBasePopupListBox;
+    function  GetGrid: TLMDGridBase;
+    procedure KillMessage(Wnd: HWnd; Msg: Integer);
+    procedure CMCancelMode(var Message: TCMCancelMode); message CM_CANCELMODE;
+    procedure WMCancelMode(var Message: TMessage); message WM_CANCELMODE;
+    procedure WMKillFocus(var Message: TMessage); message WM_KILLFOCUS;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
+    procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
+    procedure WMSetCursor(var Message: TWMSetCursor); message WM_SETCURSOR;
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+  protected
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure BoundsChanged; override;
+    function  ButtonRect: TRect;
+    procedure CloseUp(Accept: Boolean); dynamic;
+    procedure DblClick; override;
+    procedure DoDropDownKeys(var Key: Word; Shift: TShiftState); virtual;
+    procedure DoEditButtonClick; virtual;
+    procedure DoGetPickListItems; dynamic;
+    procedure DropDown; dynamic;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure ListMouseUp(Sender: TObject; Button: TMouseButton;
+                          Shift: TShiftState; X, Y: Integer);
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+                        X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
+                      X, Y: Integer); override;
+    function  OverButton(const P: TPoint): Boolean;
+    procedure PaintWindow(DC: HDC); override;
+    procedure StopTracking;
+    procedure TrackButton(X,Y: Integer);
+    procedure UpdateContents; override;
+    procedure WndProc(var Message: TMessage); override;
+  public
+    constructor Create(Owner: TComponent); override;
+
+    procedure RestoreContents;
+    property  Grid: TLMDGridBase read GetGrid;
+    property  ActiveList: TLMDGridBasePopupListBox read FActiveList write FActiveList;
+    property  ButtonWidth: Integer read FButtonWidth write FButtonWidth;
+    property  DropDownRows: Integer read FDropDownRows write FDropDownRows;
+    property  EditStyle: TLMDEditStyle read FEditStyle;
+    property  ListVisible: Boolean read FListVisible write FListVisible;
+    property  Text: WideString read GetText write SetText;
+    property  PickList: TLMDGridBasePopupListBox read GetPickList;
+    property  PickListLoaded: Boolean read FPickListLoaded write FPickListLoaded;
+    property  Pressed: Boolean read FPressed;
+    property  OnEditButtonClick: TNotifyEvent read FOnEditButtonClick write FOnEditButtonClick;
+    property  OnGetPickListitems: TLMDOnGetPickListItems read FOnGetPickListitems write FOnGetPickListitems;
+  end;
+
+  TLMDInternalGridBase = class(TCustomGrid)
+  protected
+    function  GetEditText(ACol, ARow: Longint): string; override;
+    procedure SetEditText(ACol, ARow: Longint; const Value: string); override;
+  end;
+
+  TLMDGridBase = class(TLMDInternalGridBase)
+  private
+    procedure UpdateText;
+  protected
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    function  GetEditText(ACol, ARow: Longint): TLMDString; reintroduce; dynamic;
+    procedure SetEditText(ACol, ARow: Longint; const Value: TLMDString); reintroduce; dynamic;
+    function  GetEditStyle(ACol, ARow: Longint): TLMDEditStyle; reintroduce; dynamic;
+  end;
+
+  {$ELSE} // _LMD_UNICODEIMPL
+
+  TLMDEditStyle               = TEditStyle;
+  TLMDGridBase                = TCustomGrid;
+  TLMDGridBaseInplaceEditList = TInplaceEditList;
+
+  {$ENDIF} // ELSE _LMD_UNICODEIMPL
+
+implementation
+
+end.

@@ -1,0 +1,359 @@
+unit LMDThemesGeneral;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThemesGeneral unit (VB)
+--------------------------
+
+ToDo
+----
+.Net port
+
+Changes
+-------
+Release 8.0 (XX 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Types, Classes, SysUtils, UxTheme, {$IFNDEF LMDCOMP7} LMDThemes, {$ENDIF}
+  LMDThemesWindowsXPConsts, LMDRtlxConst, LMDDebugUnit, LMDUnicode, LMDTypes;
+
+type
+  TThemeHandle = THandle;
+  TThemeManagerHandle = THandle;
+
+  {$IFNDEF LMDCOMP7}
+  TThemeIntList = INTLIST;
+  {$ELSE}
+  TThemeIntList = TIntList;
+  {$ENDIF}
+  PThemeIntList = ^TThemeIntList;
+
+  TThemeSize = cardinal;
+
+  //PSize = ^TSize;
+
+  TTheme = class;
+  TThemeManager = class;
+
+  TThemePart = class
+  private
+    FParent: TThemePart;
+    FTheme: TTheme;
+  public
+    constructor Create(Theme: TTheme; Parent: TThemePart); virtual;
+    destructor Destroy; override;
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); virtual; abstract;
+    procedure DrawThemeEdge(DC: HDC; StateID: integer; const DestRect: TRect;
+      Edge: cardinal; Flags: cardinal; ContentRect: PRect); virtual; abstract;
+    procedure DrawThemeIcon(DC: HDC; StateID: integer; const Rect: TRect;
+      ImageList: THandle; ImageIndex: integer); virtual; abstract;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer; TextFlags: cardinal; TextFlags2: cardinal;
+      const Rect: TRect); virtual; abstract;
+    procedure GetThemeBackgroundContentRect(DC: HDC; StateID: integer;
+      const BoundingRect: TRect; out ContentRect: TRect); virtual; abstract;
+    procedure GetThemeBackgroundExtent(DC: HDC; StateID: integer;
+      const ContentRect: TRect; out ExtentRect: TRect); virtual; abstract;
+    procedure GetThemeBackgroundRegion(DC: HDC; StateID: integer;
+      const Rect: TRect; out Region: HRgn); virtual; abstract;
+    procedure GetThemeBool(StateID: integer; PropID: integer;
+      out Value: boolean); virtual; abstract;
+    procedure GetThemeColor(StateID: integer; PropID: integer;
+      out Color: ColorRef); virtual; abstract;
+    procedure GetThemeEnumValue(StateID: integer;
+      PropID: integer; out Value: integer); virtual; abstract;
+    procedure GetThemeFilename(StateID: integer; PropID: integer;
+      ThemeFileName: PWideChar; MaxNameChars: integer); virtual; abstract;
+    procedure GetThemeFont(DC: HDC; StateID: integer; PropID: integer;
+      var Font: TLogFontW); virtual; abstract;
+    procedure GetThemeInt(StateID: integer; PropID: integer;
+      out Value: integer); virtual; abstract;
+    procedure GetThemeIntList(StateID: integer; PropID: integer;
+      out List: TThemeIntList); virtual; abstract;
+    procedure GetThemeMargins(DC: HDC; StateID: integer;
+      PropID: integer; var Margins: TMargins); virtual; abstract;
+    procedure GetThemeMetric(DC: HDC; StateID: integer; PropID: integer;
+      out Value: integer); virtual; abstract;
+    procedure GetThemePartSize(DC: HDC; StateID: integer; Rect: PRect;
+      SizeType: TThemeSize; out Size: TSize); virtual; abstract;
+    procedure GetThemePosition(StateID: integer; PropID: integer;
+      out Point: TPoint); virtual; abstract;
+    procedure GetThemePropertyOrigin(StateID: integer; PropID: integer;
+      var Origin: integer); virtual; abstract;
+    procedure GetThemeRect(StateID: integer; PropID: integer;
+      out Rect: TRect); virtual; abstract;
+    procedure GetThemeString(StateID: integer; PropID: integer;
+      Buffer: PWideChar; MaxBufferChars: integer); virtual; abstract;
+
+    procedure GetThemeTextExtent(DC: HDC; StateID: integer;
+      Text: PLMDChar; CharCount: integer; TextFlags: cardinal;
+      BoundingRect: PRect; out ExtentRect: TRect); virtual; abstract;
+    procedure GetThemeTextMetrics(DC: HDC; StateID: integer;
+      out Metrics: TTextMetricW); virtual; abstract;
+    procedure HitTestThemeBackground(DC: HDC; StateID: integer;
+      Options: cardinal; const Rect: TRect; Region: HRgn; Test: TPoint;
+      out HitTestCode: word); virtual; abstract;
+    function IsThemeBackgroundPartiallyTransparent(StateID: integer): boolean; virtual; abstract;
+    function IsThemePartStateDefined(StateID: integer): boolean; virtual; abstract;
+
+    function GetSection: string; virtual; abstract;
+
+    property Parent: TThemePart read FParent;
+    property Theme: TTheme read FTheme;
+  end;
+
+  TTheme = class
+  private
+    FIndex: integer;
+    FManager: TThemeManager;
+    FPartIndex: array of integer;
+    FParts: TList;
+    FOnDestroy: TNotifyEvent;
+  protected
+    procedure AddPart(PartID: integer; ThemePart: TThemePart); virtual;
+    procedure ClearParts; virtual;
+    function FindPart(PartID: integer): TThemePart; virtual;
+
+    procedure DoDestroy; dynamic;
+    property Parts: TList read FParts;
+  public
+    constructor Create(Manager: TThemeManager); virtual;
+    destructor Destroy; override;
+    function DrawThemeBackground(DC: HDC; PartID: integer; StateID: integer;
+      const Rect: TRect; ClipRect: PRect): HResult; virtual;
+    function DrawThemeEdge(DC: HDC; PartID: integer; StateID: integer;
+      const DestRect: TRect; Edge: cardinal; Flags: cardinal;
+      ContentRect: PRect): HResult; virtual;
+    procedure DrawThemeIcon(DC: HDC; PartID: integer; StateID: integer;
+      const Rect: TRect; ImageList: THandle; ImageIndex: integer); virtual;
+    procedure DrawThemeText(DC: HDC; PartID: integer; StateID: integer;
+      Text: PLMDChar; CharCount: integer;  TextFlags: cardinal;
+      TextFlags2: cardinal; const Rect: TRect); virtual;
+    procedure GetThemeBackgroundContentRect(DC: HDC; PartID: integer;
+      StateID: integer; const BoundingRect: TRect;
+      out ContentRect: TRect); virtual;
+    procedure GetThemeBackgroundExtent(DC: HDC; PartID: integer; StateID: integer;
+      const ContentRect: TRect; out ExtentRect: TRect); virtual;
+    procedure GetThemeBackgroundRegion(DC: HDC; PartID: integer; StateID: integer;
+      const Rect: TRect; out Region: HRgn); virtual;
+    procedure GetThemeBool(PartID: integer; StateID: integer; PropID: integer;
+      out Value: boolean); virtual;
+    function GetThemeColor(PartID: integer; StateID: integer; PropID: integer;
+      out Color: ColorRef): HResult; virtual;
+    procedure GetThemeEnumValue(PartID: integer; StateID: integer;
+      PropID: integer; out Value: integer); virtual;
+    procedure GetThemeFilename(PartID: integer; StateID: integer; PropID: integer;
+      ThemeFileName: PWideChar; MaxNameChars: integer); virtual;
+    function GetThemeFont(DC: HDC; PartID: integer; StateID: integer;
+      PropID: integer; var Font: TLogFontW): HResult; virtual;
+    procedure GetThemeInt(PartID: integer; StateID: integer; PropID: integer;
+      out Value: integer); virtual;
+    procedure GetThemeIntList(PartID: integer; StateID: integer; PropID: integer;
+      out List: TThemeIntList); virtual;
+    procedure GetThemeMargins(DC: HDC; PartID: integer; StateID: integer;
+      PropID: integer;  var Margins: TMargins); virtual;
+    procedure GetThemeMetric(DC: HDC; PartID: integer; StateID: integer;
+      PropID: integer; out Value: integer); virtual;
+    procedure GetThemePartSize(DC: HDC; PartID, StateID: integer;
+      Rect: PRect; SizeType: TThemeSize; out Size: TSize); virtual;
+    procedure GetThemePosition(PartID: integer; StateID: integer;
+      PropID: integer; out Point: TPoint); virtual;
+    procedure GetThemePropertyOrigin(PartID: integer; StateID: integer;
+      PropID: integer; out Origin: integer); virtual;
+    procedure GetThemeRect(PartID: integer; StateID: integer; PropID: integer;
+      out Rect: TRect); virtual;
+    procedure GetThemeString(PartID: integer; StateID: integer; PropID: integer;
+      Buffer: PWideChar; MaxBufferChars: integer); virtual;
+    function GetThemeSysBool(BoolID: integer): boolean; virtual;
+    function GetThemeSysColor(ColorID: integer): ColorRef; virtual;
+    function GetThemeSysColorBrush(ColorID: integer): HBrush; virtual;
+    function GetThemeSysFont(FontID: integer; out Font: TLogFontW): HResult; virtual;
+    function GetThemeSysInt(IntID: integer; out Value: integer): HResult; virtual;
+    function GetThemeSysSize(SizeID: integer): integer; virtual;
+    procedure GetThemeSysString(StringID: integer; Value: PWideChar;
+      MaxStringChars: integer); virtual;
+    procedure GetThemeTextExtent(DC: HDC; PartID: integer; StateID: integer;
+      Text: PLMDChar; CharCount: integer; TextFlags: cardinal;
+      BoundingRect: PRect; out ExtentRect: TRect); virtual;
+    procedure GetThemeTextMetrics(DC: HDC; PartID: integer; StateID: integer;
+      out Metrics: TTextMetricW); virtual;
+    procedure HitTestThemeBackground(DC: HDC; PartID: integer; StateID: integer;
+      Options: cardinal; const Rect: TRect; Region: HRgn; Test: TPoint;
+      out HitTestCode: word); virtual;
+    function IsThemeBackgroundPartiallyTransparent(PartID: integer;
+      StateID: integer): boolean; virtual;
+    function IsThemePartDefined(PartID: integer; StateID: integer): boolean; virtual;
+
+    property Manager: TThemeManager read FManager;
+    property OnDestroy: TNotifyEvent read FOnDestroy write FOnDestroy;
+    property ThemeIndex: integer read FIndex;
+  end;
+
+  TThemeManager = class
+  private
+    FThemes: TLMDMemoryStrings;
+    procedure DeleteTempFile;
+    procedure ThemeDestroyed(Sender: TObject);
+  protected
+    FColorScheme: WideString;
+    FColorSchemes: TLMDMemoryStrings;
+    FFileName: WideString;
+    FIsCabFile: boolean;
+    FUnpackedFileName: WideString;
+    function GetColorScheme(Index: integer): WideString; virtual;
+    function GetColorSchemeCount: integer; virtual;
+    function GetDisplayName: WideString; virtual; abstract;
+
+    procedure AddTheme(ThemeName: WideString; Theme: TTheme); virtual;
+    procedure ClearThemes; virtual;
+    function CreateTheme(ThemeName: WideString): TTheme; virtual; abstract;
+    function FindTheme(ThemeName: WideString): TTheme; virtual;
+    function IndexOfTheme(Theme: TTheme): integer; virtual;
+  public
+    constructor Create(); virtual;
+    destructor Destroy(); override;
+
+    // Standard API
+    procedure CloseThemeData(ThemeHandle: TThemeHandle); virtual;
+    function DrawThemeBackground(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; const Rect: TRect; ClipRect: PRect): HResult; virtual;
+    function DrawThemeEdge(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; const DestRect: TRect; Edge: cardinal; Flags: cardinal;
+      ContentRect: PRect): HResult; virtual;
+    procedure DrawThemeIcon(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; const Rect: TRect; ImageList: THandle;
+      ImageIndex: integer); virtual;
+    procedure DrawThemeParentBackground(Wnd: HWnd; DC: HDC; ARect: PRect); virtual;
+    procedure DrawThemeText(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; Text: PLMDChar; CharCount: integer;
+      TextFlags: cardinal; TextFlags2: cardinal; const Rect: TRect); virtual;
+    procedure EnableThemeDialogTexture(Wnd: HWnd; Flags: cardinal); virtual;
+    procedure EnableTheming(Enable: boolean); virtual;
+    procedure GetCurrentThemeName(ThemeFileName: PWideChar; MaxNameChars: integer;
+      ColorName: PWideChar; MaxColorChars: integer; FontSize: PWideChar;
+      MaxSizeChars: integer); virtual;
+    function GetThemeAppProperties: cardinal; virtual;
+    procedure GetThemeBackgroundContentRect(ThemeHandle: TThemeHandle; DC: HDC;
+      PartID: integer; StateID: integer; const BoundingRect: TRect;
+      out ContentRect: TRect); virtual;
+    procedure GetThemeBackgroundExtent(ThemeHandle: TThemeHandle; DC: HDC;
+      PartID: integer; StateID: integer; const ContentRect: TRect;
+      out ExtentRect: TRect); virtual;
+    procedure GetThemeBackgroundRegion(ThemeHandle: TThemeHandle; DC: HDC;
+      PartID: integer; StateID: integer; const Rect: TRect;
+      out Region: HRgn); virtual;
+    procedure GetThemeBool(ThemeHandle: TThemeHandle; PartID: integer; StateID: integer;
+      PropID: integer; out Value: boolean); virtual;
+    function GetThemeColor(ThemeHandle: TThemeHandle; PartID: integer; StateID: integer;
+      PropID: integer; out Color: ColorRef): HResult; virtual;
+    procedure GetThemeDocumentationProperty(ThemeName,
+      PropertyName, Value: PWideChar; MaxValueChars: integer); virtual;
+    procedure GetThemeEnumValue(ThemeHandle: TThemeHandle; PartID: integer;
+      StateID: integer; PropID: integer; out Value: integer); virtual;
+    procedure GetThemeFilename(ThemeHandle: TThemeHandle; PartID: integer;
+      StateID: integer; PropID: integer;  ThemeFileName: PWideChar;
+      MaxNameChars: integer); virtual;
+    function GetThemeFont(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; PropID: integer; var Font: TLogFontW): HResult; virtual;
+    procedure GetThemeInt(ThemeHandle: TThemeHandle; PartID: integer; StateID: integer;
+      PropID: integer; out Value: integer); virtual;
+    procedure GetThemeIntList(ThemeHandle: TThemeHandle; PartID: integer;
+      StateID: integer; PropID: integer; out List: TThemeIntList); virtual;
+    procedure GetThemeMargins(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; PropID: integer; var Margins: TMargins); virtual;
+    procedure GetThemeMetric(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; PropID: integer; out Value: integer); virtual;
+    procedure GetThemePartSize(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer;  Rect: PRect; SizeType: TThemeSize; out Size: TSize); virtual;
+    procedure GetThemePosition(ThemeHandle: TThemeHandle; PartID: integer;
+      StateID: integer; PropID: integer; out Point: TPoint); virtual;
+    procedure GetThemePropertyOrigin(ThemeHandle: TThemeHandle; PartID: integer;
+      StateID: integer; PropID: integer; out Origin: integer); virtual;
+    procedure GetThemeRect(ThemeHandle: TThemeHandle; PartID: integer; StateID: integer;
+      PropID: integer; out Rect: TRect); virtual;
+    procedure GetThemeString(ThemeHandle: TThemeHandle; PartID: integer; StateID: integer;
+      PropID: integer; Buffer: PWideChar; MaxBufferChars: integer); virtual;
+    function GetThemeSysBool(ThemeHandle: TThemeHandle; BoolID: integer): boolean; virtual;
+    function GetThemeSysColor(ThemeHandle: TThemeHandle; ColorID: integer): ColorRef; virtual;
+    function GetThemeSysColorBrush(ThemeHandle: TThemeHandle; ColorID: integer): HBrush; virtual;
+    function GetThemeSysFont(ThemeHandle: TThemeHandle; FontID: integer; out Font: LogFontW): HResult; virtual;
+    function GetThemeSysInt(ThemeHandle: TThemeHandle; IntID: integer; out Value: integer): HResult; virtual;
+    function GetThemeSysSize(ThemeHandle: TThemeHandle; SizeID: integer): integer; virtual;
+    procedure GetThemeSysString(ThemeHandle: TThemeHandle; StringID: integer;
+      Value: PWideChar; MaxStringChars: integer); virtual;
+    procedure GetThemeTextExtent(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; Text: PLMDChar; CharCount: integer; TextFlags: cardinal;
+      BoundingRect: PRect; out ExtentRect: TRect); virtual;
+    procedure GetThemeTextMetrics(ThemeHandle: TThemeHandle; DC: HDC; PartID: integer;
+      StateID: integer; out Metrics: TTextMetricW); virtual;
+    function GetWindowTheme(Wnd: HWnd): TThemeHandle; virtual;
+    procedure HitTestThemeBackground(ThemeHandle: TThemeHandle; DC: HDC;
+      PartID: integer; StateID: integer; Options: cardinal; const Rect: TRect;
+      Region: HRgn; Test: TPoint; out HitTestCode: word); virtual;
+    function IsThemeBackgroundPartiallyTransparent(ThemeHandle: TThemeHandle;
+      PartID: integer; StateID: integer): boolean; virtual;
+    function IsThemeDialogTextureEnabled: boolean; virtual;
+    function IsThemePartDefined(ThemeHandle: TThemeHandle; PartID: integer;
+      StateID: integer): boolean; virtual;
+    function OpenThemeData(Wnd: HWnd; const ClassList: PWideChar): TThemeHandle; virtual;
+    procedure SetThemeAppProperties(Flags: cardinal); virtual;
+    procedure SetWindowTheme(Wnd: HWnd; SubAppName: PWideChar;
+      SubIDList: PWideChar); virtual;
+
+    // Advanced API
+    procedure Open(FileName: WideString); virtual;
+    procedure Close; virtual;
+
+    procedure Activate(ColorScheme: WideString); virtual;
+    procedure ChangeColorScheme(ColorScheme: WideString); virtual;
+    procedure Deactivate; virtual;
+
+    function GetColorSchemeDisplayName(SchemeName: WideString): WideString; virtual; abstract;
+    function ThemeManagerHandle: TThemeManagerHandle; virtual; abstract;
+
+    property DisplayName: WideString read GetDisplayName;
+    property ColorSchemeCount: integer read GetColorSchemeCount;
+    property ColorSchemes[Index: integer]: WideString read GetColorScheme;
+
+    property FileName: WideString read FFileName;
+  end;
+
+function IsValidTheme(ThemeHandle: TThemeHandle; var Theme: TTheme): boolean;
+
+implementation
+
+end.

@@ -1,0 +1,240 @@
+unit LMDUnicodeEncodings;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUnicodeEncodings unit (TLMDEncoding class for conversion between encodings)
+-------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, LMDTypes ;
+
+type
+  ELMDEncodingError = class(Exception);
+
+  TLMDNamedEncoding = (neACP, neOEMCP, neASCII,
+                       neUTF7, neUTF8,
+                       neUTF16LE, neUTF16BE,
+                       neUTF32LE, neUTF32BE,
+                       neUndefined);
+
+  TLMDEncodingDescr = record
+    Names: array of string;
+    NamedCode: TLMDNamedEncoding;
+    CodePage: Integer;
+    Description: string;
+  end;
+
+  TLMDEncodingDescrArray = array of TLMDEncodingDescr;
+
+  TLMDEncodingDetect = record
+    PreambleUsed: Boolean;
+    CodePage: Integer;
+    Detected: Boolean;
+  end;
+
+  TLMDEncoding = class
+  protected
+    FName: string;
+    FCodePage: Integer;
+    FNamedEncoding: TLMDNamedEncoding;
+    FDescription: string;
+    FPreamble: TLMDByteArray;
+
+    procedure CheckByteRange(const Arr: TLMDByteArray;
+                             AStart, ACount: Integer);
+    procedure CheckCharRange(const Arr: TLMDWideCharArray;
+                             AStart, ACount: Integer);
+
+    procedure CheckByteIdx(const Arr: TLMDByteArray;
+                           AStart: Integer;
+                           AForAppend: Boolean);
+    procedure CheckCharIdx(const Arr: TLMDWideCharArray;
+                           AStart: Integer;
+                           AForAppend: Boolean);
+
+    constructor Create(ACodePage: Integer; ANamed: TLMDNamedEncoding;
+                       const AName: string; const ADescr: string);
+
+    class function IsUCS(ACodePage: Integer): Boolean;
+    function ReadUCS(ADest: TLMDWideCharArray;
+                     ADestStart: Integer;
+                     const ASrc: TLMDByteArray;
+                     ASrcStart, ASrcCount: Integer): Integer;
+    function WriteUCS(ADest: TLMDByteArray;
+                      ADestStart: Integer;
+                      const ASrc: TLMDWideCharArray;
+                      ASrcStart, ASrcCount: Integer): Integer;
+    function UCSReadCount(ASrcCount: Integer): Integer;
+    function UCSWriteCount(ASrcCount: Integer): Integer;
+
+    function SkipPreamble(const Arr: TLMDByteArray;
+                          AStart, ACount: Integer): Integer; virtual;
+
+    function WritePreamble(Arr: TLMDByteArray;
+                           AStart, ACount: Integer): Integer; virtual;
+
+    function ReadBufferLow(var ADest: TLMDWideCharArray;
+                           ADestStart: Integer;
+                           const ASrc: TLMDByteArray;
+                           ASrcStart, ASrcCount: Integer;
+                           ADoRealloc: Boolean): Integer;
+                           virtual;
+
+    function   WriteBufferLow(const ASrc: TLMDWideCharArray;
+                              ASrcStart, ASrcCount: Integer;
+                              var ADest: TLMDByteArray;
+                              ADestStart: Integer;
+                              AUsePreamble: Boolean;
+                              ADoRealloc: Boolean): Integer;
+                              virtual;
+
+    class function NamedFromCode(ACodePage: Integer): TLMDNamedEncoding;
+
+    class function TryDetectUTFEncoding(AStream: TStream): TLMDEncodingDetect;
+  public
+    class function GetEncoding(AName: string): TLMDEncoding; overload;
+    class function GetEncoding(ACodePage: Integer): TLMDEncoding; overload;
+    class function GetEncoding(ANamed: TLMDNamedEncoding): TLMDEncoding; overload;
+
+    class function GetDescriptions(AValidOnly: Boolean): TLMDEncodingDescrArray;
+    class function IsEncodingValid(ACodePage: Integer): Boolean;
+    class function IsUnicodeEncoding(ACodePage: Integer): Boolean;
+
+    class function TryDetectEncoding(AStream: TStream): TLMDEncodingDetect;
+                                     overload;
+
+    class function TryDetectEncoding(ABfr: TLMDByteArray;
+                                     AStart, ACount: Integer): TLMDEncodingDetect;
+                                     overload;
+
+    class function TryDetectEncoding(AFileName: TLMDString): TLMDEncodingDetect;
+                                     overload;
+
+    function   GetRequiredWideCharBufferSize(const ASrc: TLMDByteArray;
+                                             ASrcStart,
+                                             ASrcCount: Integer): Integer;
+                                             overload; virtual;
+
+    function   GetRequiredWideCharBufferSize(const ASrc: TLMDByteArray): Integer;
+                                             overload;
+
+    function   GetRequiredByteBufferSize(const ASrc: TLMDWideCharArray;
+                                         ASrcStart, ASrcCount: Integer;
+                                         AUsePreamble: Boolean): Integer;
+                                         overload; virtual;
+
+    function   GetRequiredByteBufferSize(const ASrc: TLMDWideCharArray;
+                                         AUsePreamble: Boolean): Integer;
+                                         overload;
+
+    function   StartsFromMyPreamble(const Arr: TLMDByteArray;
+                                    AStart, ACount: Integer): Boolean;
+
+    function   HavePreamble: Boolean;
+    function   PreambleCount: Integer; virtual;
+    function   GetPreamble: TLMDByteArray; virtual;
+
+    function   ReadBuffer(var ADest: TLMDWideCharArray;
+                          ADestStart: Integer;
+                          const ASrc: TLMDByteArray;
+                          ASrcStart, ASrcCount: Integer): Integer;
+                          overload;
+
+    function   ReadBuffer(var ADest: TLMDWideCharArray;
+                          const ASrc: TLMDByteArray): Integer;  overload;
+
+    function   ReadBufferCheck(ADest: TLMDWideCharArray;
+                               ADestStart: Integer;
+                               const ASrc: TLMDByteArray;
+                               ASrcStart, ASrcCount: Integer): Integer;
+                               overload;
+
+    function   ReadBufferCheck(ADest: TLMDWideCharArray;
+                               const ASrc: TLMDByteArray): Integer; overload;
+
+    function   ReadStream(var ADest: TLMDWideCharArray;
+                          ADestStart: Integer;
+                          ASrcStream: TStream;
+                          ASrcCount:  Integer): Integer; overload; virtual;
+
+    function   ReadStream(var ADest: TLMDWideCharArray;
+                          ASrcStream: TStream): Integer; overload;
+
+    function   WriteStream(const ASrc: TLMDWideCharArray;
+                           ASrcStart, ASrcCount: Integer;
+                           ADestStream: TStream;
+                           AUsePreamble: Boolean): Integer; overload; virtual;
+
+    function   WriteStream(const ASrc: TLMDWideCharArray;
+                           ADestStream: TStream;
+                           AUsePreamble: Boolean): Integer; overload;
+
+    function   WriteBuffer(const ASrc: TLMDWideCharArray;
+                           ASrcStart, ASrcCount: Integer;
+                           var ADest: TLMDByteArray;
+                           ADestStart: Integer;
+                           AUsePreamble: Boolean): Integer;
+                           overload;
+
+    function   WriteBuffer(const ASrc: TLMDWideCharArray;
+                           var ADest: TLMDByteArray;
+                           AUsePreamble: Boolean): Integer; overload;
+
+    function   WriteBufferCheck(const ASrc: TLMDWideCharArray;
+                                ASrcStart, ASrcCount: Integer;
+                                ADest: TLMDByteArray;
+                                ADestStart: Integer;
+                                AUsePreamble: Boolean): Integer;
+                                overload;
+
+    function   WriteBufferCheck(const ASrc: TLMDWideCharArray;
+                                ADest: TLMDByteArray;
+                                AUsePreamble: Boolean): Integer;
+                                overload;
+
+    property CodePage: Integer read FCodePage;
+    property Name: string read FName;
+    property Description: string read FDescription;
+    property NamedEncoding: TLMDNamedEncoding read FNamedEncoding;
+  end;
+
+implementation
+
+end.

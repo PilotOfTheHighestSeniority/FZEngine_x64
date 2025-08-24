@@ -1,0 +1,257 @@
+unit LMDTaskDialogTemplate;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDTaskDialogTemplate unit (AH)
+------------------------------
+
+
+Changes
+-------
+Release 9.1 (June 2009)
+ - TaskDialogIndirect incorrect result returning was fixed (BTS #708)
+
+Release 8.0 (December 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils,
+  Classes, Graphics, Forms, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Buttons,
+  Math, LMDTypes, LMDUnicode, LMDProcs, LMDGraphUtils, Controls, CommCtrl,
+  LMDTaskDialog, LMDUnicodeCtrls, LMDStrings;
+
+type
+  TLMDTaskCheckBox = TLMDWideCheckbox;
+  TLMDTaskRadioButton = TLMDWideRadioButton;
+  TLMDTaskButton = TLMDWideButton;
+  TLMDTaskLabel = TLMDWideLabel;
+
+  TLMDCommandLinkButton = class(TCustomControl)
+  private
+    FIsDefault: boolean;
+    FIsElevationButton: boolean;
+    FModalResult: TModalResult;
+    FDefaultHeight: Integer;
+    FNote: TLMDString;
+    FShowIcon: boolean;
+    FCaption: TLMDString;
+    FMarginVertical: Integer;
+    FMarginHorizontal: Integer;
+    FTextRect: TRect;
+    procedure SetIsDefault(const Value: boolean);
+    procedure SetIsElevationButton(const Value: boolean);
+    procedure DrawDefaultBorder;
+    procedure DrawHotBorder;
+    procedure DrawCaption;
+    procedure DrawNote;
+    procedure SetNote(const Value: TLMDString);
+    procedure SetShowIcon(const Value: boolean);
+    procedure SetMarginHorizontal(const Value: Integer);
+    procedure SetMarginVertical(const Value: Integer);
+  protected
+    FCanvas: TCanvas;
+    FMouseInControl: Boolean;
+    FButtonDown: Boolean;
+    FImages: TImageList;
+    procedure ReCalcHeight;
+    procedure Paint; override;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure SetCaption(const Value: TLMDString); virtual;
+    procedure CMMouseenter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseleave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure CMDialogChar(var Message: TCMDialogChar); message CM_DIALOGCHAR;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); override;
+    procedure Click; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property Note: TLMDString read FNote write SetNote;
+    property IsDefault: boolean read FIsDefault write SetIsDefault;
+    property IsElevationButton: boolean read FIsElevationButton write SetIsElevationButton;
+    property MarginVertical: Integer read FMarginVertical write SetMarginVertical;
+    property MarginHorizontal: Integer read FMarginHorizontal write SetMarginHorizontal;
+    property ShowIcon: boolean read FShowIcon write SetShowIcon;
+    property ModalResult: TModalResult read FModalResult write FModalResult default 0;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property OnClick;
+  end;
+
+  TLMDProgressBar = class(TProgressBar)
+  private
+    FMarquee: Boolean;
+    FMarqueeDelay: Cardinal;
+    FMarqueeSpeed: Cardinal;
+    procedure SetMarquee(const Value: boolean);
+    procedure SetMarqueeSpeed(const Value: Cardinal);
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure UpdateProgressBar;
+  published
+    property Marquee: boolean read FMarquee write SetMarquee default False;
+    property MarqueeSpeed: Cardinal read FMarqueeSpeed write SetMarqueeSpeed default 60;
+  end;
+
+  TLMDCollapseButton = class(TCustomControl)
+  private
+    FChecked: Boolean;
+    FCaptionPadding: Integer;
+    FCollapsedText: TLMDString;
+    FExpandedText: TLMDString;
+    FMouseAbove: Boolean;
+    FDown: Boolean;
+    FImages: TImageList;
+    FCaption: TLMDString;
+    FTextWidth: Integer;
+    FTextHeight: Integer;
+    procedure SetCollapsedText(const Value: TLMDString);
+    procedure SetExpandedText(const Value: TLMDString);
+    procedure SetCaption(const Value: TLMDString);
+  protected
+    procedure Paint; override;
+    procedure PaintWindow(DC: HDC); override;
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure Toggle;
+    procedure SetChecked(Value: Boolean); virtual;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); override;
+    procedure Click; override;
+    procedure CMTextchanged(var Message: TMessage); message CM_TEXTCHANGED;
+    property MouseAbove: Boolean read FMouseAbove;
+    property Down: Boolean read FDown;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure CalcNewSize;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property CollapsedText: TLMDString read FCollapsedText write SetCollapsedText;
+    property ExpandedText: TLMDString read FExpandedText write SetExpandedText;
+    property Checked: Boolean read FChecked write SetChecked;
+    property OnClick;
+  end;
+
+  TLMDCustomTaskDialog = class(TForm)
+  private
+    FVericalControlPadding: Integer;
+    FHorzPadding: integer;
+    FCalculatedWidth: Integer;
+    FLeftMargin: Integer;
+    FShieldBmp: TBitmap;
+    FSmallShield: TBitmap;
+    function IsSetFlag(AValue: Cardinal): Boolean;
+    function IsCommonButtonExists(ACommonButton: Integer): boolean;
+    function IsButtonsExists: Boolean;
+    function IsRadioButtonsExists: Boolean;
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FreeListObjects(ATempList: TList);
+    procedure SetupVerificationCheckBox;
+    procedure SetupCommonButtons(var ALeftPos: Integer);
+    procedure SetupButtons(var ALeftPos: Integer);
+    function ClickButton(AList: TList; AButtonId: Integer): Boolean;
+    function EnableButton(AList: TList; AButtonId: Integer; AEnabled: Boolean): Boolean;
+    function GetButtonById(AList: TList; AButtonId: Integer): TControl;
+    procedure SetupCollapse;
+    procedure SetupFooterContent;
+    procedure SetupMainIcon;
+    procedure SetupFooterIcon;
+    procedure SetupExpandInfo;
+    procedure SetupCommandLinks;
+    procedure ClearList(LList: TList);
+    procedure SetupWindow;
+    procedure CorrectButtonsPosition(LOldClientWidth: Integer);
+  protected
+    FMainInstruction: TLMDTaskLabel;
+    FContent: TLMDTaskLabel;
+    FExpandText: TLMDTaskLabel;
+    FProgressBar: TLMDProgressBar;
+    FButtonPanel: TPanel;
+    FFooterPanel: TPanel;
+    FExpandedInfo: TPanel;
+    FFooterText: TLMDTaskLabel;
+    FCommonButtons: TList;
+    FButtons: TList;
+    FRadioButtons: TList;
+    FGarbageList: TList;
+    FCallbackTimer: TTimer;
+    FTimerCount: Cardinal;
+    FConfig: TTaskDialogConfig;
+    FVerification: TLMDTaskCheckBox;
+    FCollapse: TLMDCollapseButton;
+
+    FFooterIcon: TImage;
+    FMainIcon: TImage;
+
+    FResultButton: Integer;
+
+    function GetResultRadioButtonId: Integer;
+    procedure TriggerShow(Sender: TObject);
+    procedure TriggerCreated; virtual;
+    procedure TriggerNavigated; virtual;
+    procedure TriggerDialogConstructed; virtual;
+    procedure TriggerRadionButtonClick(Sender: TObject); virtual;
+    procedure TriggerButtonClick(Sender: TObject); virtual;
+    procedure TriggerTimer(Sender: TObject); virtual;
+    procedure TriggerLinkClick(Sender: TObject; AHref: TLMDString); virtual;
+    procedure TriggerExpandArea(Sender: TObject); virtual;
+
+    procedure SetupRadioButtons; virtual;
+    procedure SetupProgressBar; virtual;
+    procedure SetupContent; virtual;
+    procedure SetupMainInstruction; virtual;
+
+    procedure VerticalRealignControls;
+    procedure HorizontalRealignControls;
+
+    procedure WndProc(var Message: TMessage); override;
+    procedure PrepareTaskDialog;
+    procedure Paint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  end;
+
+function TaskDialogIndirect(const ptc: TTaskDialogConfig; var pnButton: Integer;
+                           var pnRadioButton: Integer;
+                           var pfVerificationFlagChecked: Boolean): HRESULT; stdcall;
+function TaskDialog(hwndParent: HWND; hInstance: longword; pszWindowTitle: PWideChar;
+                   pszMainInstruction: PWideChar; pszContent: PWideChar; dwCommonButtons: dword;
+                   pszIcon: LPWSTR; var pnButton: integer): HRESULT; stdcall;
+
+implementation
+
+end.

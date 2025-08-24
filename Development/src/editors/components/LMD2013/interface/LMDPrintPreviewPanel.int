@@ -1,0 +1,196 @@
+unit LMDPrintPreviewPanel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrintPreviewPanel unit (RM)
+------------------------------
+Preview Panel for printing tasks
+
+Changes
+-------
+Release 8.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Math, Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  StdCtrls, ExtCtrls, Printers, ToolWin, ComCtrls, ImgList, Buttons,
+  LMDPrinter, LMDSHSpinEdit, LMDTypes, LMDCustomControl, intfLMDBase;
+
+const
+  LMDPrintZoomValues: array[0..7] of Integer =
+                     (500, 200, 150, 100, 75, 50 , 25, 10);
+
+  LMDPrintPreviewDefaultMargin = 20;
+
+type
+
+  TLMDPrintPreviewMode = (pmExactScale,
+                          pmWholePage, pmTextWidth, pmTwoPages,
+                          pmExactMultiPages);
+
+  TLMDPrintPreviewPanel = class;
+
+  {************************ TLMDPrintChangeLink *******************************}
+  TLMDPrintChangeLink = class
+  private
+    FSender:TLMDPrintPreviewPanel;
+    FOnChange:TNotifyEvent;
+  public
+    destructor Destroy; override;
+    procedure Change; dynamic;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property Sender: TLMDPrintPreviewPanel read FSender write FSender;
+  end;
+
+  TLMDPrintPreviewChange = (pcMode, pcScale, pcCurrentPage, pcScroll, pcResize);
+
+  {************************ TLMDPrintPreviewPanel *****************************}
+  TLMDPrintPreviewPanel = class(TCustomControl, ILMDComponent)
+  private
+    FAbout    : TLMDAboutVar;
+    FClients: TList;
+    FOnChange: TNotifyEvent;
+
+    // Controls
+    FHScroll, FVScroll: TScrollBar;
+    FPaintPanel: TCustomControl;
+
+    FScale: Integer;
+    FRealScale: Integer;
+
+    FCurrentPage: Integer;
+    FTotalPages: Integer;
+
+    FHorzPages,
+    FVertPages: Integer;
+
+    FPagePanels: Integer;
+
+    FPageRects: array of TRect;
+    FPageRectsNumbers: array of Integer;
+
+    FPrinterFullWidthMM,
+    FPrinterFullHeightMM: Double;
+
+    FPrinterHlp: TLMDPrinterHelper;
+    FPrinter: TLMDPrinterBase;
+    FMargin: Integer;
+    FLst: TLMDPrinterListener;
+    FMode: TLMDPrintPreviewMode;
+
+    FBmp: Graphics.TBitmap;
+
+    FHandleCreated: Boolean;
+    FDestroing: Boolean;
+
+    FMouseWheelAcc: Integer;
+
+    procedure SetPagesNum(ANum: Integer);
+    procedure ClearPageRects;
+    //////
+
+    procedure CheckPrinterAssigned;
+
+    procedure SetPrinterHelper(AValue: TLMDPrinterHelper);
+
+    procedure SetCurrentPage(AValue: Integer);
+    procedure SetMargin(AValue: Integer);
+
+    procedure SetScale(AValue: Integer);
+    procedure SetMode(AValue: TLMDPrintPreviewMode);
+
+    procedure ScrollChange(ASender: TObject);
+    //////
+    procedure PaintContent;
+  protected
+    procedure UpdateScaleMode(AChange: TLMDPrintPreviewChange);
+
+    procedure DoPanelKeyDown(Key: Word; Shift: TShiftState);
+    procedure Resize; override;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure DestroyWindowHandle; override;
+
+    function  DoMouseWheel(Shift: TShiftState; WheelDelta:
+                           Integer; MousePos: TPoint): Boolean; override;
+
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure ResetVars;
+
+    // BroadCast Changes to connected controls
+    procedure Change;
+
+    // Linked Controls support
+    procedure RegisterChanges(AValue: TLMDPrintChangeLink);
+    procedure UnRegisterChanges(AValue: TLMDPrintChangeLink);
+
+    // to be changed...
+    procedure SetMultiPages(AHorzPages, AVertPages: Integer;
+                            ADoChangeMode: Boolean);
+
+    // helper functions for ToolBar
+    procedure Zoom(AZoomIn: Boolean);
+
+    function getLMDPackage:TLMDPackageID;
+
+    // Access to connected TLMDPrinter control
+    property PrinterHelper: TLMDPrinterHelper read FPrinterHlp write SetPrinterHelper;
+
+    property TotalPages: Integer read FTotalPages;
+    property CurrentPage: Integer read FCurrentPage write SetCurrentPage;
+  published
+    property About:TLMDAboutVar read FAbout write FAbout stored false;
+    property Scale: Integer read FScale write SetScale;
+    property RealScale: Integer read FRealScale;
+
+    property Mode: TLMDPrintPreviewMode read FMode write SetMode;
+
+    property Margin: Integer read FMargin write SetMargin
+                             default LMDPrintPreviewDefaultMargin;
+    ////////
+    property Align;
+
+    property Color default clBtnShadow;
+
+    ////////
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnResize;
+  end;
+
+implementation
+
+end.

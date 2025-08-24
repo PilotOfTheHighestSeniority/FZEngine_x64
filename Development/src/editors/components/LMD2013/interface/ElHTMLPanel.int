@@ -1,0 +1,206 @@
+unit ElHTMLPanel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHTMLPanel unit
+----------------
+
+Changes
+-------
+Release 6.05
+ [+] WordWrap property.
+
+ Release 6.0 (February 2007)
+ - Initial Release
+###############################################################################}
+
+interface
+
+uses
+  Classes, SysUtils, ImgList, Menus, Windows, Graphics, Controls, StdCtrls, Forms,
+  ExtCtrls, Messages,  Types,  
+  LMDProcs, LMDTypes, LMDHTMLUnit, 
+  ElPanel, ElVCLUtils, ElHTMLContainer;
+
+type
+
+  TCustomElHTMLPanel = class(TCustomElPanel)
+  private
+    FChangeLink:TElHTMLChangeLink;
+    FCheck:Boolean;
+    // Container support ElPack 5
+    FContainer:TElHTMLContainer;
+    FCursor: TCursor;
+    FIndex:Integer;
+    FLinkColor: TColor;
+    FLinkPopupMenu: TPopupMenu;
+    FLinkStyle: TFontStyles;
+    // ----------------
+
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+
+    FTextRect: TRect;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    procedure DoCaptionChange(Sender: TObject);
+    function GetCaptionText: TLMDString;
+    procedure SetContainer(aValue: TElHTMLContainer);
+    procedure SetCursor(newValue : TCursor);
+    procedure SetIndex(aValue: Integer);
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure WMRButtonUp(var Message: TWMRButtonUp); message WM_RBUTTONUP;
+  protected
+    FRender : TLMDHTMLRender;
+    procedure Click; override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure DoLinkPopup(MousePos : TPoint);
+    // RM
+    function  LinkEmpty:Boolean;
+    // --
+    procedure Loaded;override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure Notification(AComponent: TComponent; operation: TOperation);override;
+    procedure SetCaption(newValue: TLMDString); override;
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkPopupMenu(newValue : TPopupMenu);virtual;
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image: TBitmap);
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString);
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean);
+    procedure TriggerLinkClickEvent(HRef : TLMDString); virtual;
+    procedure TriggerPaintEvent; override;
+    // RM
+    property CheckContainerLinks: Boolean read FCheck write FCheck default true;
+    property Container: TElHTMLContainer read FContainer write SetContainer;
+    property ContainerIndex: Integer read FIndex write SetIndex default 0;
+    // ----
+    property Cursor: TCursor read FCursor write SetCursor;
+    property LinkColor: TColor read FLinkColor write SetLinkColor default def_LMDLinkColor;
+    property LinkPopupMenu: TPopupMenu read FLinkPopupMenu write SetLinkPopupMenu;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default def_LMDLinkStyle;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+    property OnTagFound : TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+  end;
+
+  TElHTMLPanel = class(TCustomElHTMLPanel)
+  published
+    property WordWrap;
+    property Align;
+    property Alignment;
+    property Anchors;
+    property Background;
+    property BackgroundType;
+    property BevelInner;
+    property BevelKind;
+    property BevelOuter;
+    property BevelWidth;
+    property BorderStyle;
+    property BorderWidth;
+    property BottomGrabHandle;
+    property Caption;
+    property CheckContainerLinks;
+    property Color;
+    property Constraints;
+    property Container;
+    property ContainerIndex;
+    property Cursor;
+    property DockOrientation;
+    property DockSite;
+    property DoubleBuffered;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property GradientEndColor;
+    property GradientStartColor;
+    property GradientSteps;
+
+    property ImageForm;
+
+    property Layout;
+    property LeftGrabHandle;
+    property LinkColor;
+    property LinkPopupMenu;
+    property LinkStyle;
+    property Locked;
+    property MouseCapture;
+    property Movable;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnImageNeeded;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnLinkClick;
+    property OnMouseDown;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnMove;
+    property OnResize;
+    property OnVariableNeeded;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property Resizable;
+    property RightGrabHandle;
+    property ShowFocus;
+    property ShowHint;
+    property SizeGrip;
+    property TabStop;
+    property TopGrabHandle;
+    property Transparent;
+    property TransparentXPThemes;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property Visible;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,178 @@
+unit ElImgFrm;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElImgForm unit
+--------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  TypInfo,
+
+  Types,
+
+  Windows,
+  Messages,
+  Controls,
+  Graphics,
+  ExtCtrls,
+  Forms,
+  Classes,
+  ElComponent,
+  ElHook,
+  LMDTypes,
+  LMDUtils,
+  LMDProcs,
+  ElVCLUtils,
+  LMDObjectList,
+  LMDGraph,
+  LMDBmp;
+
+type
+  TCustomElImageForm = class;
+
+  TImgFormChangeLink = class(TObject)
+  private
+    FSender: TCustomElImageForm;
+    FOnChange: TNotifyEvent;
+  public
+    destructor Destroy; override;
+    procedure Change; dynamic;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property Sender: TCustomElImageForm read FSender write FSender;
+  end;
+
+  TCustomElImageForm = class(TElComponent)
+  private
+    FCanvas: TCanvas;
+    FCaptionControl: TGraphicControl;
+    FChangeRegion: boolean;
+    FBkImage : TBitmap;
+    FImage   : TImage;
+    FBmp     : TBitmap;
+    FMoveForm: boolean;
+    FMoveHook: TElHook;
+    FOldImageEvent: TNotifyEvent;
+    FRegion: HRGN;
+    FBackgroundType : TLMDBackgroundType;
+    FGradientSteps : Integer;
+    FGradientStartColor : TColor;
+    FGradientEndColor : TColor;
+    FNoBk : boolean;
+    FCLients : TLMDObjectList;
+    CacheBackground: TBitmap;
+    FStretchRegion: boolean;
+
+    procedure AfterMessage(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+    procedure HandleWMEraseBkgnd(var Msg : TMessage; var Handled : Boolean);
+    procedure BeforeMessage(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+
+    procedure PictureChanged(Sender: TObject);
+    procedure BkImageChange(Sender: TObject);
+    procedure SetCaptionControl(const Value: TGraphicControl);
+    procedure SetChangeRegion(const Value: boolean);
+    procedure SetImage(const Value: TImage);
+    procedure SetBkImage(const Value: TBitmap);
+    procedure SetMoveForm(const Value: boolean);
+    procedure SetGradientStartColor(newValue : TColor);
+    procedure SetGradientEndColor(newValue : TColor);
+    procedure SetGradientSteps(newValue : Integer);
+    procedure SetBackgroundType(newValue : TLMDBackgroundType);
+    procedure SetStretchRegion(const Value: boolean);
+    //procedure RedoBmp(DC : HDC);
+  protected
+    FControl: TWinControl;
+    FTransparentColor: TColor;
+    procedure Change;override;
+    procedure CreateHook;
+    procedure CreateRegion;
+    procedure DestroyHook;
+    procedure DestroyRegion;
+    function GetTransparentColor: TColor;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetControl(Value: TWinControl);
+    procedure SetTransparentColor(Value: TColor);
+    procedure CreateCacheBackground;
+    procedure DisposeCacheBackground;
+    property CaptionControl: TGraphicControl read FCaptionControl write SetCaptionControl;
+    property ChangeFormRegion: boolean read FChangeRegion write SetChangeRegion default false;
+    property StretchFormRegion: boolean read FStretchRegion write SetStretchRegion default false;
+    property MoveForm  : boolean read FMoveForm write SetMoveForm default False;
+    property FormImage : TImage  read FImage write SetImage;
+    property Background: TBitmap read FBkImage write SetBkImage;
+    property BackgroundType : TLMDBackgroundType read FBackgroundType write SetBackgroundType default bgtColorFill;
+    property GradientStartColor : TColor read FGradientStartColor write SetGradientStartColor;  { Protected }
+    property GradientEndColor : TColor read FGradientEndColor write SetGradientEndColor;  { Protected }
+    property GradientSteps : Integer read FGradientSteps write SetGradientSteps default 16;  { Protected }
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure RegisterChanges(Value: TImgFormChangeLink);
+    procedure UnregisterChanges(Value: TImgFormChangeLink);
+
+    procedure PaintBkgnd(DC : HDC; R : TRect; Origin : TPoint; Direct : boolean);
+    function GetRealControl: TWinControl;
+  published
+    property Control: TWinControl read FControl write SetControl;
+    property TransparentColor: TColor read FTransparentColor write
+        SetTransparentColor;
+  end;
+
+  TElImageForm = class(TCustomElImageForm)
+  published
+    property StretchFormRegion;
+    property CaptionControl;
+    property ChangeFormRegion;
+    property FormImage;
+    property MoveForm;
+    property Background;
+    property BackgroundType;
+    property GradientStartColor;
+    property GradientEndColor;
+    property GradientSteps;
+  end;
+
+const IFM_EFFECTIVESIZE   = WM_USER + 1326;
+      IFM_REPAINTCHILDREN = WM_USER + 6389;
+      IFM_CANPAINTBKGND   = WM_USER + 6391;
+
+implementation
+
+end.

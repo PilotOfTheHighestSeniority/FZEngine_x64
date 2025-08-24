@@ -1,0 +1,182 @@
+unit LMDThemesRibbonAdapter;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThemesRibbonAdapter unit (VB)
+--------------------------------
+
+ToDo
+----
+
+
+Changes
+-------
+Release 11.3 (Feb 2011)
+ - Initial Release
+
+###############################################################################}
+
+
+
+interface
+
+
+{$IFDEF LMDCOMP12}
+
+uses
+
+  ActnMan, Classes, Messages, Windows, RibbonStyleActnCtrls, Graphics, Ribbon, LMDWndProcComponent,
+  LMDThemesGradientThemeBase;
+
+type
+  TLMDCustomizedRibbonElements = set of TRibbonElement;
+
+
+
+  TLMDThemesRibbonAdapter = class(TLMDWndProcComponent)
+  private
+    FSkinTabFill: array[TSkinTab] of TLMDGradientThemeFillDescriptor;
+    FSkinTabFrame: array[TSkinTab] of TLMDGradientThemeFrameDescriptor;
+    FSkinBtnFill:  array[TSkinButton] of TLMDGradientThemeFillDescriptor;
+    FSkinBtnFrame: array[TSkinButton] of TLMDGradientThemeFrameDescriptor;
+    FSkinRibbonGroupFill: array[TSkinRibbonGroup] of TLMDGradientThemeFillDescriptor;
+    FSkinRibbonGroupFrame: array[TSkinRibbonGroup] of TLMDGradientThemeFrameDescriptor;
+
+    FSkinRibbonFill : array[TSkinRibbon] of TLMDGradientThemeFillDescriptor;
+    FSkinRibbonFrame: array[TSkinRibbon] of TLMDGradientThemeFrameDescriptor;
+    FCustomizedElements: TLMDCustomizedRibbonElements;
+
+    FOnBeforeLoadSkin: TNotifyEvent;
+
+    function GetSkinBtnFill(
+      index: TSkinButton): TLMDGradientThemeFillDescriptor;
+    function GetSkinBtnFrame(
+      index: TSkinButton): TLMDGradientThemeFrameDescriptor;
+    procedure SetSkinBtnFill(index: TSkinButton;
+      const Value: TLMDGradientThemeFillDescriptor);
+    procedure SetSkinBtnFrame(index: TSkinButton;
+      const Value: TLMDGradientThemeFrameDescriptor);
+    function GetSkinTabFill(index: TSkinTab): TLMDGradientThemeFillDescriptor;
+    procedure SetSkinTabFill(index: TSkinTab;
+      const Value: TLMDGradientThemeFillDescriptor);
+    function GetSkinTabFrame(index: TSkinTab): TLMDGradientThemeFrameDescriptor;
+    procedure SetSkinTabFrame(index: TSkinTab;
+      const Value: TLMDGradientThemeFrameDescriptor);
+    function GetSkinRibbonGroupFill(
+      index: TSkinRibbonGroup): TLMDGradientThemeFillDescriptor;
+    function GetSkinRibbonGroupFrame(
+      index: TSkinRibbonGroup): TLMDGradientThemeFrameDescriptor;
+    procedure SetSkinRibbonGroupFill(index: TSkinRibbonGroup;
+      const Value: TLMDGradientThemeFillDescriptor);
+    procedure SetSkinRibbonGroupFrame(index: TSkinRibbonGroup;
+      const Value: TLMDGradientThemeFrameDescriptor);
+    function GetSkinRibbonFill(
+      index: TSkinRibbon): TLMDGradientThemeFillDescriptor;
+    function GetSkinRibbonFrame(
+      index: TSkinRibbon): TLMDGradientThemeFrameDescriptor;
+    procedure SetSkinRibbonFill(index: TSkinRibbon;
+      const Value: TLMDGradientThemeFillDescriptor);
+    procedure SetSkinRibbonFrame(index: TSkinRibbon;
+      const Value: TLMDGradientThemeFrameDescriptor);
+    procedure SetCustomizedElements(const Value: TLMDCustomizedRibbonElements);
+  protected
+    procedure WndProc(var Message: TMessage);override;
+    procedure RegisterAdapter; virtual;
+    procedure UnregisterAdapter; virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    constructor Create(aOwner:TComponent);override;
+    destructor Destroy; override;
+    procedure DoThemeChange; virtual;
+    procedure ResetDescriptors; virtual;
+    procedure ClearDescriptors; virtual;
+
+    procedure Loaded; override;
+    property SkinBtnFill[index: TSkinButton]: TLMDGradientThemeFillDescriptor read GetSkinBtnFill write SetSkinBtnFill;
+    property SkinBtnFrame[index: TSkinButton]: TLMDGradientThemeFrameDescriptor read GetSkinBtnFrame write SetSkinBtnFrame;
+    property SkinTabFill[ index: TSkinTab]: TLMDGradientThemeFillDescriptor read GetSkinTabFill write SetSkinTabFill;
+    property SkinTabFrame[index: TSkinTab]: TLMDGradientThemeFrameDescriptor read GetSkinTabFrame write SetSkinTabFrame;
+    property SkinRibbonGroupFill[ index: TSkinRibbonGroup]: TLMDGradientThemeFillDescriptor read GetSkinRibbonGroupFill write SetSkinRibbonGroupFill;
+    property SkinRibbonGroupFrame[index: TSkinRibbonGroup]: TLMDGradientThemeFrameDescriptor read GetSkinRibbonGroupFrame write SetSkinRibbonGroupFrame;
+    property SkinRibbonFill[ index: TSkinRibbon]: TLMDGradientThemeFillDescriptor  read GetSkinRibbonFill write  SetSkinRibbonFill;
+    property SkinRibbonFrame[index: TSkinRibbon]: TLMDGradientThemeFrameDescriptor read GetSkinRibbonFrame write SetSkinRibbonFrame;
+  published
+    property Enabled;
+    property CustomizedElements: TLMDCustomizedRibbonElements read FCustomizedElements write SetCustomizedElements;
+    property OnBeforeLoadSkin: TNotifyEvent read FOnBeforeLoadSkin write FOnBeforeLoadSkin;
+  end;
+
+
+  TLMDRibbonStyleActionBars = class(TRibbonStyleActionBars)
+  public
+    function GetColorMapClass(ActionBar: TCustomActionBar): TCustomColorMapClass; override;
+    function GetSkinClass: TCustomRibbonSkinClass; override;
+    function GetStyleName: string; override;
+  end;
+
+  TLMDRibbonSkin = class(TCustomRibbonSkin)
+  public
+    function GetLoadTypeValue: string; override;
+    function GetLoadType: TCustomRibbonSkin.TRibbonSkinLoadType; override;
+    procedure LoadSkin; override;
+  end;
+
+  TLMDRibbonColorMap = class(TCustomRibbonColorMap)
+  public
+    procedure UpdateColors; override;
+  published
+    property BevelMinimizedInner default clGray;
+    property BevelMinimizedOuter default $00EBE1DC;
+    property BtnSelectedFont default $006E1500;
+    property CaptionFontColor default $00AA6A3E;
+    property ControlColor default clWindow;
+    property ControlInactiveColor default $00ECEAE8;
+    property ControlFrameColor default $00898989;
+    property DisabledFontColor default $008D8D8D;
+    property DocumentFontColor default $00797069;
+    property FontColor default clBlack;
+    property HighlightColor default $006E1500;
+    property ActiveTabFontColor default $005C534C;
+    property GroupFontColor default $00595453;
+    property InactiveTabFontColor default $005C534C;
+    property QuickAccessToolbarMoreColor default $00E4DADB;
+    property QuickAccessToolbarMoreBorderColor default $0099797A;
+  end;
+
+var
+  LMDRibbonStyle: TLMDRibbonStyleActionBars;
+  LMDRibbonStyleAdapter: TLMDThemesRibbonAdapter;
+
+{$ENDIF}
+
+implementation
+
+end.

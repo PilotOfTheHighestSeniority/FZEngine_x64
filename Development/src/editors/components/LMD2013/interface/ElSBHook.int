@@ -1,0 +1,117 @@
+unit ElSBHook;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElSBHook unit
+-------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+{
+todo:
+ Exchange8Bytes:
+    Function for recording of two words by one atomic operation is needed.
+    This is critical for WinNT.
+}
+
+{-$B-,R-}
+{-$D-,L-}
+
+(*
+
+Version History
+
+01/07/2003
+
+ Added support of Win9X
+
+22/02/2003
+
+ Original version created.
+
+*)
+
+(*
+  {$UNDEF DEBUG_TEMPLATE}
+  {.$DEFINE DEBUG_TEMPLATE} // only for pattern debug (not mapped code), and only for NT
+                            // (under Win9X debug only once, then - Reset)
+  {$UNDEF LMD_DEBUGMESSAGES}
+  {.$DEFINE LMD_DEBUGMESSAGES}  // debug message LMD_DEBUG
+  {$IFDEF DEBUG_TEMPLATE}
+    {$O-,D+,L+}
+  {$ENDIF}
+*)
+
+interface
+
+uses
+  SysUtils,
+  Windows, LMDDebugUnit, LMDObjectList, ElProcessUtils, ElVCLUtils
+  ,LMDInprocHookAPI;
+
+var
+  WM_ELSCROLLBAR: DWORD; {Returns non zero if succeeded}
+
+const
+  // WPARAM CODES for WM_ELSCROLLBAR:
+  ELSB_BASE          = 0;
+  ELSB_GETCONTROLLER = ELSB_BASE + 1; // check of window to override system scrollbar paint
+  ELSB_PAINT         = ELSB_BASE + 2; // Paint SCROLLBAR. LPARAM in (SB_HORZ, SB_VERT)
+  ELSB_SYNCSI        = ELSB_BASE + 3; // Synchronize TScrollInfo Data and bRedraw Flag
+
+type
+   {$EXTERNALSYM PScrollInfo}
+   PScrollInfo = ^TScrollInfo;
+   TELSBSyncScrollInfo = packed record
+     BarFlag: Integer;
+     pSI: PScrollInfo;
+     bRedraw: BOOL;
+   end;
+   PELSBSyncScrollInfo = ^TELSBSyncScrollInfo;
+
+function SystemScrollBarHooked:Boolean;
+function IsHookImpExp:Boolean;
+
+(*
+{$IFDEF DEBUG_TEMPLATE}
+var
+  hDebugWindow: THandle; // for convenience when setting breakpoint for a selected window
+{$ENDIF IFDEF DEBUG_TEMPLATE}
+*)
+
+implementation
+
+end.

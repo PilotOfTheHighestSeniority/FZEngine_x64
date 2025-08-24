@@ -1,0 +1,185 @@
+unit LMDGlyphs;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDGlyphs unit - Unit for complex draw button's Glyph (AH)
+----------------------------------------------------------
+This unit used in most button like controls to draw Glyph and
+caption with html formating, alpha channel etc. With various
+format options.
+
+ToDo
+----
+* VCL.NET support
+
+Changes
+-------
+Release 8.0 (July 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, Math,  Windows, Messages,  Types,
+  Graphics, Controls, Forms, Buttons, CommCtrl, Menus, ImgList, ActnList,
+  Themes, LMDThemes,
+  LMDClass, LMDUnicode, LMDPNGImage, LMDGraph, LMDGraphUtils, LMDObjectList,
+  LMDTypes, LMDProcs, LMDPNGImageList, LMDHTMLUnit
+  ,LMDPNGImageFilters{$ifdef LMD_ELUNISCRIBE}, LMDUsp10, LMDUniscribeStrings{$ENDIF};
+
+type TLMDGlyphListMaskUsage = (muUnmasked, muMasked, muGlyphList);
+
+type
+  TLMDGlyphList = class(TImageList)
+  private
+    Used : TBits;
+    FCount : Integer;
+    function AllocateIndex : Integer;
+  public
+    constructor CreateSize(AWidth, AHeight : Integer);
+    destructor Destroy; override;
+    function AddMasked(Image: TBitmap; MaskColor: TColor; aMaskUsage: TLMDGlyphListMaskUsage = muGlyphList) : Integer;
+    procedure Delete(Index: Integer);
+    property Count: Integer read FCount;
+  end;
+
+  TLMDGlyphCache = class
+  private
+    GlyphLists : TLMDObjectList;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function GetList(AWidth, AHeight : Integer) : TLMDGlyphList;
+    procedure ReturnList(List : TLMDGlyphList);
+    function Empty : Boolean;
+  end;
+
+  TLMDButtonGlyph = class
+  protected
+    FResizable: Boolean;
+    FImageList : TCustomImageList;
+    FAlphaImageList: TCustomImageList;
+    FImageIndex : Integer;
+    FUseImageList : Boolean;
+    FIcon : TIcon;
+    FUseIcon : Boolean;
+    FOriginal : TBitmap;
+    FGlyphList : TLMDGlyphList;
+    FIndexs : array[TLMDExButtonState] of Integer;
+    FTransparentColor : TColor;
+    FNumGlyphs : TNumGlyphs;
+    FOnChange : TNotifyEvent;
+    FStretched : boolean;
+    FStrW: integer;
+    FStrH: integer;
+    {$ifdef LMD_UNICODE}
+    {$ifdef LMD_ELUNISCRIBE}
+    FUniscribeString: TLMDUniscribeStrings;
+    {$endif}
+    {$endif}
+    FPngGlyph: TLMDPNGObject;
+    FUsePng: boolean;
+    procedure SetUsePng(const Value: boolean);
+    procedure SetPngGlyph(const Value: TLMDPNGObject);
+    //procedure ImageListChanged(Sender : TObject);
+    procedure SetImageList(NewValue  : TCustomImageList);virtual;
+    procedure SetAlphaImageList(NewValue: TCustomImageList);virtual;
+    procedure SetImageIndex(NewValue : Integer);
+    procedure GlyphChanged(Sender : TObject);
+    procedure PngChanged(Sender : TObject);
+    procedure IconChanged(Sender : TObject);
+    procedure SetGlyph(Value : TBitmap);
+    procedure SetNumGlyphs(Value : TNumGlyphs);
+    procedure Repaint;
+    function CreateButtonGlyph(State : TLMDExButtonState; aMaskUsage: TLMDGlyphListMaskUsage = muGlyphList) : Integer; virtual;
+    procedure DrawButtonGlyph(Canvas : TCanvas; const GlyphPos : TPoint; State :
+        TLMDExButtonState; Transparent : Boolean; Color : TColor; AlphaBlended :
+        boolean; MaskUsage: TLMDGlyphListMaskUsage = muGlyphList);
+    procedure DrawButtonText(Canvas: TCanvas; const Caption: TLMDString;
+        TextBounds: TRect; State: TLMDExButtonState; Multiline: boolean;
+        Alignment: TAlignment; Active, Transparent: boolean; TextDrawType: TLMDTextDrawType;
+        ThemeMode: TLMDThemeMode; Details: TThemedElementDetails;
+        ShowAccelChar: boolean; IsHTML: boolean;
+        HTMLRender: TLMDHTMLRender; ChangeDisabledText: boolean);
+    procedure CalcButtonLayout(Canvas : TCanvas; const Client : TRect; const OffsetSize
+        : TPoint; const Caption : TLMDString; Layout : TButtonLayout; Margin,
+        Spacing : Integer; var GlyphPos : TPoint; var TextBounds : TRect; ShowGlyph,
+        ShowText, MultiLine : boolean; ArrowWidth : integer;
+        ThemeMode: TLMDThemeMode; Details: TThemedElementDetails;
+        ShowAccelChar : boolean; IsHTML : boolean; HTMLRender : TLMDHTMLRender; Alignments: TAlignment);
+    function GetGlyphSize : TRect;
+    procedure SetUseIcon(NewValue : boolean);
+  protected
+    property ImageList : TCustomImageList read FImageList write SetImageList;
+    property AlphaImageList: TCustomImageList read FAlphaImageList write SetAlphaImageList;
+    property ImageIndex : Integer read FImageIndex write SetImageIndex default -1;
+    property UseImageList : Boolean read FUseImageList write FUseImageList;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    { return the text rectangle }
+    procedure ResetNumGlyphs;
+    function Draw(Canvas : TCanvas; const Client : TRect; const Offset : TPoint;
+        const Caption : TLMDString; Layout : TButtonLayout; Margin, Spacing :
+        Integer; State, GlyphState : TLMDExButtonState; Alignment : TAlignment;
+        Transparent : Boolean; Multiline : boolean; Active, ShowGlyph,
+        ShowText : boolean; ArrowWidth : integer; TextDrawType : TLMDTextDrawType;
+        Color : TColor; ThemeMode: TLMDThemeMode; Details: TThemedElementDetails;
+        ShowAccelChar : boolean; ImageIsAlphaBlended : boolean; IsHTML: boolean;
+        HTMLRender: TLMDHTMLRender; ChangeDisabledText: boolean;
+        MaskUsage: TLMDGlyphListMaskUsage = muGlyphList): TRect;
+    procedure GetPaintGlyphSize(R : TRect; var Size : TPoint);
+    function CalcButtonWidth(Canvas : TCanvas; var MaxHeight : integer; const
+        Offset : TPoint; const Caption : TLMDString; Layout : TButtonLayout; Margin,
+        Spacing : Integer; ShowGlyph, ShowText, MultiLine : boolean; ArrowWidth :
+        integer; ThemeMode: TLMDThemeMode; Details: TThemedElementDetails;
+        ShowAccelChar : boolean; IsHTML : boolean; HTMLRender : TLMDHTMLRender): Integer;
+    property UseIcon: boolean read FUseIcon write SetUseIcon;
+    property Icon: TIcon read FIcon;
+    property UsePng: boolean read FUsePng write SetUsePng;
+    property PngGlyph: TLMDPNGObject read FPngGlyph write SetPngGlyph;
+    property Glyph: TBitmap read FOriginal write SetGlyph;
+    property NumGlyphs: TNumGlyphs read FNumGlyphs write SetNumGlyphs default 1;
+    property GlyphSize: TRect read GetGlyphSize;
+    property Resizable: Boolean read FResizable write FResizable;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+var
+  GlyphCache: TLMDGlyphCache = nil;
+  Pattern: TBitmap = nil;
+  ButtonCount: Integer = 0;
+
+implementation
+
+end.

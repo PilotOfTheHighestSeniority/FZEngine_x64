@@ -1,0 +1,233 @@
+unit ElBiProgr;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElBiProgr unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Graphics, Controls, Forms, Math, ExtCtrls,
+  Types, Classes, SysUtils, TypInfo,
+  UxTheme, Themes,
+  ElStyleMan, ElImgFrm, ElVCLUtils, ElXPThemedControl,
+  LMDUtils, LMDGraphUtils, LMDTypes, LMDProcs, LMDThemes;
+
+type
+  TProgrShowMode = (psmAllFull, psmLightHalf, psmDarkHalf, psmAllHalf);
+  TElBevelStyle = (ebsNone, ebsLowered, ebsRaised);
+  TElProgrOrientation = (poHorizontal, poVertical);
+
+type
+
+  TElBiProgressBar = class(TElXPThemedControl)
+  private
+    FMinValue: Integer;
+    FOrientation: TElProgrOrientation;
+    FSmooth: boolean;
+    FScale: integer;
+    FAdditive: boolean;
+    FProgrShowMode: TProgrShowMode;
+    FLightTextFullLine: Boolean;
+    FDarkTextFullLine: Boolean;
+    FLightButtonStyle: Boolean;
+    FDarkButtonStyle: Boolean;
+    FBevelStyle: TElBevelStyle;
+    FDarkText: TLMDString;
+    FLightText: TLMDString;
+    FDarkTextColor: TColor;
+    FLightTextColor: TColor;
+    FLightColor: TColor;
+    FDarkColor: TColor;
+    FLightValue: integer;
+    FDarkValue: integer;
+    FImgFormChLink: TImgFormChangeLink;
+    FImgForm: TElImageForm;
+
+    FCaption: TLMDString;
+    FBitmap: TBitmap;
+    FInfiniteMode: boolean;
+
+    FMarquee: Boolean;
+    FMarqueeSize: Integer;
+    FMarqueeUpdateInterval: Integer;
+    FMarqueeTimer: TTimer;
+    FMarqueeValue: Integer;
+    FMarqueeColor: TColor;
+    FMarqueeDirection: Boolean;
+
+    procedure SetMarquee(Value: Boolean);
+    procedure SetMarqueeSize(Value: Integer);
+    procedure SetMarqueeUpdateInterval(Value: Integer);
+    procedure OnMarqueeTimer(Sender : TObject);
+
+    procedure SetImageForm(NewValue: TElImageForm); virtual;
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetMarqueeColor(aValue: TColor);
+    procedure SetLightColor(aValue: TColor);
+    procedure SetDarkColor(aValue: TColor);
+    procedure SetScale(aValue: integer);
+    procedure SetLightValue(aValue: integer);
+    procedure SetDarkValue(aValue: integer);
+    procedure SetAdditive(aValue: boolean);
+    procedure SetProgrShowMode(aValue: TProgrShowMode);
+    procedure SetDarkText(NewValue: TLMDString);
+    procedure SetLightText(NewValue: TLMDString);
+    procedure SetCaption(NewValue: TLMDString);
+    procedure SetDarkTextColor(NewValue: TColor);
+    procedure SetLightTextColor(NewValue: TColor);
+    procedure SetBevelStyle(NewValue: TElBevelStyle);
+    procedure SetMinValue(NewValue: Integer);
+    procedure SetLightButtonStyle(NewValue: Boolean);
+    procedure SetDarkButtonStyle(NewValue: Boolean);
+    procedure SetLightTextFullLine(NewValue: boolean);
+    procedure SetDarkTextFullLine(NewValue: boolean);
+    procedure SetDarkGradient(Value: Boolean);
+    procedure SetDarkGradientSteps(Value: Integer);
+    procedure SetLightGradient(Value: Boolean);
+    procedure SetLightGradientSteps(Value: Integer);
+    procedure SetOrientation(NewValue: TElProgrOrientation);
+    procedure SetSmooth(NewValue: boolean);
+  protected
+{$IFDEF LMD_UNICODE}
+    FHint: TLMDString;
+{$ENDIF}
+    FTransparent: Boolean;
+    FDarkGradient: Boolean;
+    FDarkGradientSteps: Integer;
+    FLightGradient: Boolean;
+    FLightGradientSteps: Integer;
+    procedure Paint; override;
+    {$IFDEF LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+    {$ENDIF}
+    function GetThemedElement: TThemedElement; override;
+
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadBorderStyle(Reader: TReader);
+
+    procedure SetTransparent(NewValue: Boolean);
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure WndProc(var Message : TMessage); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetValues(ALightValue, ADarkValue, AScale: integer; AAdditive:
+      boolean);
+  published
+    property Marquee: Boolean read FMarquee write SetMarquee default False;
+    property MarqueeSize: Integer read FMarqueeSize write SetMarqueeSize default 20;
+    property MarqueeUpdateInterval: Integer read FMarqueeUpdateInterval write SetMarqueeUpdateInterval default 25;
+    property MarqueeColor: TColor read FMarqueeColor write SetMarqueeColor default clMaroon;
+    property LightColor: TColor read FLightColor write SetLightColor default clRed;
+    property DarkColor: TColor read FDarkColor write SetDarkColor default clMaroon;
+    property Scale: integer read FScale write SetScale default 100;
+    property LightValue: integer read FLightValue write SetLightValue default 0;
+    property DarkValue: integer read FDarkValue write SetDarkValue default 0;
+    property Additive: boolean read FAdditive write SetAdditive default False;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property ProgressShowMode: TProgrShowMode read FProgrShowMode write SetProgrShowMode
+      default psmAllFull;
+    property LightTextFullLine: Boolean read FLightTextFullLine write SetLightTextFullLine default False;
+    property DarkTextFullLine: Boolean read FDarkTextFullLine write SetDarkTextFullLine default False;
+    property DarkText: TLMDString read FDarkText write SetDarkText;
+    property LightText: TLMDString read FLightText write SetLightText;
+    property DarkTextColor: TColor read FDarkTextColor write SetDarkTextColor default clBtnText;
+    property LightTextColor: TColor read FLightTextColor write SetLightTextColor default clBtnText;
+    property BevelStyle: TElBevelStyle read FBevelStyle write SetBevelStyle default ebsNone;
+    property MinValue: Integer read FMinValue write SetMinValue default 0;
+    property LightButtonStyle: Boolean read FLightButtonStyle write SetLightButtonStyle default False;
+    property DarkButtonStyle: Boolean read FDarkButtonStyle write SetDarkButtonStyle default False;
+    property Orientation: TElProgrOrientation read FOrientation write SetOrientation
+      default poHorizontal;
+    property Smooth: boolean read FSmooth write SetSmooth default False;
+    property InfiniteMode: boolean read FInfiniteMode write FInfiniteMode default False;
+    property DarkGradient: Boolean read FDarkGradient write SetDarkGradient default
+        false;
+    property DarkGradientSteps: Integer read FDarkGradientSteps write
+        SetDarkGradientSteps default 64;
+    property LightGradient: Boolean read FLightGradient write SetLightGradient
+        default false;
+    property LightGradientSteps: Integer read FLightGradientSteps write
+        SetLightGradientSteps default 64;
+    {$IFDEF LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+{$ENDIF}
+    property ImageForm: TElImageForm read FImgForm write SetImageForm;
+    property Transparent: Boolean read FTransparent write SetTransparent default False;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property Align;
+    property Color default clWindow;
+
+    property DragCursor;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor default False;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property Visible;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDrag;
+
+    property Anchors;
+    property Constraints;
+
+    property DockOrientation;
+    property Floating;
+    property DragKind;
+    property DoubleBuffered;
+
+  end;
+
+implementation
+
+end.

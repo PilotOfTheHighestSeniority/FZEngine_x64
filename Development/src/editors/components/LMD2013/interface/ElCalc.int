@@ -1,0 +1,225 @@
+unit ElCalc;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCalc unit
+-----------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Clipbrd,
+  Dialogs,
+  StdCtrls,
+  ExtCtrls,
+  TypInfo,
+
+  ElStyleMan,
+  ElComponent,
+  ElXPThemedControl,
+  ElEdits,
+  ElBtnCtl,
+  ElPopBtn,
+  ElPanel,
+  ElPromptDlg,
+  ElVCLUtils, 
+  ElScrollBox, 
+  ElCaption, 
+  ElCGControl,
+
+  LMDTypes;
+
+type
+  EElMathError = class(Exception)
+  end;
+
+  TElMathErrorEvent = procedure(Sender: TObject; AError: TElFString) of object;
+  TElCalcDeactivateEvent = procedure(Sender : TOBject; var ModalResult : integer) of object;
+
+  TElDialogStyle = (edsDialog, edsPopup);
+
+  TElCalculatorForm = class(TForm)
+    ElCalcPanel: TElPanel;
+    ButtonPanel: TElPanel;
+    bOk: TElPopupButton;
+    bCancel: TElPopupButton;
+    b1: TElGraphicButton;
+    b2: TElGraphicButton;
+    b3: TElGraphicButton;
+    b4: TElGraphicButton;
+    b5: TElGraphicButton;
+    b6: TElGraphicButton;
+    b7: TElGraphicButton;
+    b8: TElGraphicButton;
+    b9: TElGraphicButton;
+    b0: TElGraphicButton;
+    bSign: TElGraphicButton;
+    bPoint: TElGraphicButton;
+    bMC: TElGraphicButton;
+    bMR: TElGraphicButton;
+    bMS: TElGraphicButton;
+    bMPlus: TElGraphicButton;
+    bDiv: TElGraphicButton;
+    bMul: TElGraphicButton;
+    bMinus: TElGraphicButton;
+    bPlus: TElGraphicButton;
+    bSqrt: TElGraphicButton;
+    bPercent: TElGraphicButton;
+    bDivX: TElGraphicButton;
+    bEval: TElGraphicButton;
+    bBackspace: TElGraphicButton;
+    bCE: TElGraphicButton;
+    bC: TElGraphicButton;
+    MemoryBox: TElScrollBox;
+    Memory: TElPanel;
+    FormCaption: TElFormCaption;
+    procedure EditorKeyPress(Sender: TObject; var Key: Char);
+    procedure EditorEnter(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure FormKeyPress(Sender: TObject; var Key: Char);
+    procedure b7Click(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure FormKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+  private
+    Modified: Boolean;
+  protected
+    FOnDeactivate : TElCalcDeactivateEvent;
+    FDialogStyle: TElDialogStyle;
+    FEditor: TElEdit;
+    FFirst: Extended;
+    FLast: Extended;
+    FLastOp: char;
+    FValue,
+    FMemory: Extended;
+    FNew: Boolean;
+    FOnError: TElMathErrorEvent;
+    FOperator: char;
+    FSep: boolean;
+    IsModal : boolean;
+    FShowControlButtons : boolean;
+    function GetResult: Extended;
+    procedure WMQueryEndSession(var Message : TMessage); message WM_QueryEndSession;
+    procedure WMActivate(var Msg : TWMActivate); message WM_ACTIVATE;
+    procedure SetDialogStyle(const Value: TElDialogStyle);
+    function GetValue: Extended;
+    procedure SetValue(Value: Extended);
+    procedure CreateParams(var Params : TCreateParams); override;
+  public
+    property Editor: TElEdit read FEditor write FEditor default nil;
+    property Result: Extended read GetResult;
+    property DialogStyle: TElDialogStyle read FDialogStyle Write SetDialogStyle default edsDialog;
+    property OnError: TElMathErrorEvent read FOnError write FOnError;
+    property OnDeactivate : TElCalcDeactivateEvent read FOnDeactivate write FOnDeactivate;
+    property Value: Extended read GetValue write SetValue;
+  published
+  end;
+
+  TElCalculatorDialog = class(TElBaseDlgComponent)
+  protected
+    FCaption: TLMDString;
+    FResetValue: boolean;
+    FDigitButtonFont: TFont;
+    FMemoryButtonFont: TFont;
+    FOperatorButtonFont: TFont;
+    FResult: Double;
+    FServiceButtonFont: TFont;
+    FInitialValue: Double;
+    FEditor: TCustomElEdit;
+    FOnError: TElMathErrorEvent;
+    FOnShow: TNotifyEvent;
+    FOnClose: TNotifyEvent;
+    FShowControlButtons: Boolean;
+    FOnDeactivate: TElCalcDeactivateEvent;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FUseXPThemes: Boolean;
+    FPosition: TPosition;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure PrepareDlg(ElCalcForm: TElCalculatorForm);
+    procedure DoError(Sender : TObject; AError : TLMDString); virtual;
+    procedure DoClose; virtual;
+    procedure DoShow; virtual;
+    procedure DoDeactivate(Sender : TObject; var ModalResult : integer); virtual;
+    procedure InitCalculatorForm(ElCalculatorForm:TElCalculatorForm); virtual;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function Execute: boolean; override;
+  published
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+
+    property MemoryButtonFont: TFont read FMemoryButtonFont Write FMemoryButtonFont;
+    property DigitButtonFont: TFont read FDigitButtonFont Write FDigitButtonFont;
+    property OperatorButtonFont: TFont read FOperatorButtonFont Write FOperatorButtonFont;
+    property ServiceButtonFont: TFont read FServiceButtonFont Write FServiceButtonFont;
+    property Caption: TLMDString read FCaption write FCaption;
+    property Result: Double read FResult;
+    property InitialValue: Double read FInitialValue write FInitialValue;
+    property Editor: TCustomElEdit read FEditor write FEditor;
+    property OnError: TElMathErrorEvent read FOnError write FOnError;
+    property OnShow: TNotifyEvent read FOnShow write FOnShow;
+    property OnClose: TNotifyEvent read FOnClose write FOnClose;
+    property ShowControlButtons: Boolean read FShowControlButtons write FShowControlButtons default true;
+    property OnDeactivate: TElCalcDeactivateEvent read FOnDeactivate write FOnDeactivate;
+    property UseXPThemes: Boolean read FUseXPThemes write FUseXPThemes default true;
+    property Position: TPosition read FPosition write FPosition;
+    property ResetValue: Boolean read FResetValue write FResetValue default False;
+  end;
+
+procedure LoadCalculatorDefaultGlyph( Glyph: TBitmap );
+
+const
+  ElMemoryButtons: array[1..4] of string = ('bMC', 'bMS', 'bMR', 'bMPlus');
+  ElServiceButtons: array[1..3] of string = ('bC', 'bBackspace', 'bCE');
+  ElOperatorButtons: array[1..10] of string = ('bDiv', 'bMul', 'bPlus', 'bMinus',
+    'bSign', 'bPoint', 'bSqrt', 'bPercent', 'bDivX', 'bEval');
+
+implementation
+
+end.

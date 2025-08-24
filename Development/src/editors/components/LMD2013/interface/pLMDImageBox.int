@@ -1,0 +1,202 @@
+unit pLMDImageBox;
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDImageBox unit (RM)
+----------------------
+Common control for all Packs / used at Designtime
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+{$I lmdcmps.inc}
+uses
+  Windows,
+  Messages,
+  Graphics,
+  Classes,
+  Controls,
+  ExtCtrls,
+  Stdctrls,
+  imglist,
+  sysutils;
+
+type
+
+  {---------------------- TLMDImageCBox ----------------------------------------}
+  TLMDImageCBox = class(TCustomComboBox)
+  private
+    FOnSelect    : TNotifyEvent;
+    FImageList:TCustomImageList;
+    FWidth, FHeight:Integer;
+    FChangeLink:TChangeLink;
+    FNeedToPopulate: Boolean;
+    FImageIndex:Integer;
+    function GetImageIndex:Integer;
+    procedure SetImageList(aValue:TCustomImageList);
+    procedure SetImageIndex(aValue:Integer);
+
+    procedure CNCommand(var Message: TWMCommand); message CN_COMMAND;
+  protected
+    procedure CreateWnd; override;
+    procedure DrawItem(Index: Integer; Rect: TRect; State: TOwnerDrawState); override;
+    procedure GetChange(Sender:TObject);
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation);override;
+    procedure PopulateList;
+    procedure DoSelect;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy;override;
+
+  published
+    property ImageIndex: Integer read GetImageIndex write SetImageIndex default -1;
+    property ImageList:TCustomImageList read FImagelist write SetImageList;
+    property OnSelect : TNotifyEvent read FOnSelect write FOnSelect;
+
+    property Anchors;
+    property BevelEdges;
+    property BevelInner;
+    property BevelKind;
+    property BevelOuter;
+    property BiDiMode;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property DropDownCount;
+    property Enabled;
+    property Font;
+    property ItemHeight;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property OnChange;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnDropDown;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnStartDock;
+    property OnStartDrag;
+  end;
+
+  {---------------------- TLMDImageLBox ----------------------------------------}
+  TLMDImageLBox = class(TCustomListBox)
+  private
+    FOnSelect    : TNotifyEvent;
+    FImageList:TCustomImageList;
+    FWidth, FHeight:Integer;
+    FChangeLink:TChangeLink;
+    FNeedToPopulate: Boolean;
+    FImageIndex:Integer;
+    function GetImageIndex:Integer;
+    procedure SetImageList(aValue:TCustomImageList);
+    procedure SetImageIndex(aValue:Integer);
+
+    procedure CNCommand(var Message: TWMCommand); message CN_COMMAND;
+  protected
+    procedure CreateWnd; override;
+    procedure DrawItem(Index: Integer; Rect: TRect; State: TOwnerDrawState); override;
+    procedure MeasureItem(Index: Integer; var Height: Integer); override;
+    procedure GetChange(Sender:TObject);
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation);override;
+    procedure PopulateList;
+    procedure DoSelect;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy;override;
+
+  published
+    property ImageIndex: Integer read GetImageIndex write SetImageIndex default -1;
+    property ImageList:TCustomImageList read FImagelist write SetImageList;
+    property OnSelect : TNotifyEvent read FOnSelect write FOnSelect;
+
+    property Anchors;
+    property BevelEdges;
+    property BevelInner;
+    property BevelKind;
+    property BevelOuter;
+    property BiDiMode;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property Enabled;
+    property Font;
+    property ItemHeight;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnStartDock;
+    property OnStartDrag;
+  end;
+
+implementation
+
+end.

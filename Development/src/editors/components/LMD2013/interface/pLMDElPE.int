@@ -1,0 +1,186 @@
+unit pLMDElPE;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElPE unit
+-------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Forms, SysUtils, Classes, Graphics, Controls, TypInfo, Dialogs, ImgList,
+  ActnList, Menus,
+  ColnEdit, DesignEditors, VCLEditors, DesignWindows, DsnConst, DesignIntf,
+  LMDTypes,
+  ElPgCtl;
+
+type
+
+  {******************** TElActivePageProperty *********************************}
+  TElActivePageProperty = class(TComponentProperty)
+    function GetAttributes: TPropertyAttributes; override;
+    procedure GetValues(Proc: TGetStrProc); override;
+  end;
+
+  {******************** TElImageIndexProperty *********************************}
+  TElImageIndexProperty = class(TIntegerProperty, ICustomPropertyListDrawing, ICustomPropertyDrawing)
+  protected
+    function GetImages: TCustomImageList; virtual;
+    function GetImagesPropertyName: String; virtual;
+    property Images: TCustomImageList read GetImages;
+  public
+    function GetAttributes: TPropertyAttributes; override;
+    procedure GetValues(Proc: TGetStrProc); override;
+    procedure PropDrawName(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+    procedure PropDrawValue(ACanvas: TCanvas;
+      const ARect: TRect; ASelected: Boolean); 
+    procedure ListMeasureWidth(const Value: string; ACanvas: TCanvas;
+                               var AWidth: Integer); 
+    procedure ListMeasureHeight(const Value: string; ACanvas: TCanvas;
+                                var AHeight: Integer); 
+    procedure ListDrawValue(const Value: string; ACanvas: TCanvas;
+                            const ARect: TRect; ASelected: Boolean); 
+  end;
+
+  {******************** TElCurrencyEditButtonImageIndexProperty ***************}
+  TElCurrencyEditButtonImageIndexProperty = class(TElImageIndexProperty)
+  protected
+    function GetImagesPropertyName: String; override;
+  end;
+
+  {*************************** TFormProperty **********************************}
+  TElFormProperty = class(TEnumProperty)
+  private
+    List : TStringList;
+    FormName,
+    FileName : String;
+    procedure EnumProc(const FileName, UnitName, FormName, DesignClass: string; CoClasses: TStrings);
+    procedure FNProc(const FileName, UnitName, FormName, DesignClass: string; CoClasses: TStrings);
+  public
+    function GetAttributes: TPropertyAttributes; override;
+    function GetValue: string; override;
+    procedure GetValues(Proc: TGetStrProc); override;
+    procedure SetValue(const Value: string); override;
+  end;
+
+  {*********************** TElHTMLContainerItemsProperty **********************}
+  TElHTMLContainerItemsProperty = class(TCollectionProperty)
+  public
+    function GetEditorClass: TCollectionEditorClass; override;
+  end;
+
+  {*********************** TElHTMLStringsProperty *****************************}
+  TElHTMLStringsProperty = class(TClassProperty)
+    function GetAttributes: TPropertyAttributes; override;
+    procedure Edit; override;
+  end;
+
+  {*********************** TElHTMLStringProperty ******************************}
+  TElHTMLStringProperty = class(TStringProperty)
+    procedure Edit; override;
+    function GetAttributes: TPropertyAttributes; override;
+  end;
+
+  {*********************** TElHTMLStringsProperty *****************************}
+  TElMlCaptionProperty = class(TStringProperty)
+  private
+  public
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+  end;
+
+  {*********************** TElSectionsProperty ********************************}
+  TElSectionsProperty = class(TClassProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+    function GetValue : string; override;
+  end;
+
+  {*********************** TElXSectionsProperty ********************************}
+  TElXSectionsProperty = class(TClassProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+    function GetValue : string; override;
+  end;
+
+  {****************** TElSideBarSectionImageIndexProperty *********************}
+  TElSideBarSectionImageIndexProperty = class(TElImageIndexProperty)
+  protected
+    function GetImages: TCustomImageList; override;
+  end;
+
+  {******************* TElSideBarItemImageIndexProperty ***********************}
+  TElSideBarItemImageIndexProperty = class(TElImageIndexProperty)
+  protected
+    function GetImages: TCustomImageList; override;
+  end;
+
+  {******************* TStrPoolItemsProperty **********************************}
+  TStrPoolItemsProperty = class(TPropertyEditor)
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+    function GetValue : string; override;
+  end;
+
+  {******************* TElTabSheetImageIndexProperty **************************}
+  TElTabSheetImageIndexProperty = class(TElImageIndexProperty)
+  protected
+    function GetImages: TCustomImageList; override;
+  end;
+
+  {******************* TElToolButtonImageIndexProperty ************************}
+  TElToolButtonImageIndexProperty = class(TElImageIndexProperty)
+  protected
+    function GetImages: TCustomImageList; override;
+  end;
+
+  {******************* TLMDWideStringsProperty *********************************}
+  {$ifdef LMD_UNICODE}
+  TLMDWideStringsProperty = class(TClassProperty)
+  public
+    function GetAttributes: TPropertyAttributes; override;
+    procedure Edit; override;
+  end;
+  {$endif}
+
+implementation
+
+end.

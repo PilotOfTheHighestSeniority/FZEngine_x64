@@ -1,0 +1,78 @@
+unit LMDUniscribeStrings;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUnicodeStrings unit ()
+-------------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+{$IFDEF LMD_UNICODE}
+uses
+  {$ifdef LMD_ELUNISCRIBE} Windows, Graphics, LMDUsp10, {$ENDIF}
+  Classes, SysUtils, Consts, RTLConsts, LMDUnicodeStrings;
+
+{$ifdef LMD_ELUNISCRIBE}
+type
+  TLMDUniscribeStrings = class(TLMDWideStringList)
+  protected
+    FText: WideString;
+    FScriptControl: TScriptControl;
+    FScriptState: TScriptState;
+    FScriptStringAnalysis: SCRIPT_STRING_ANALYSIS;
+    FScriptLogAttr: SCRIPT_LOGATTR;
+    function GetPlainTextStr: WideString; virtual;
+    function GetTextStr: WideString; override;
+    procedure SetTextStr(const Value: WideString); override;
+    procedure GetStringAnalyse(ACanvas: TCanvas; AStrNo: Integer = -1);
+    procedure FreeStringAnalyse;
+    function GetStrSize(ACanvas: TCanvas; AStrNo: integer): TSize;
+    procedure DrawStr(ACanvas: TCanvas; AX, AY: Integer; ASelStart, ASelEnd, AStrNo: Integer);
+    procedure Reformat(Canvas: TCanvas; aLength: Integer; WordWrap: Boolean);
+  public
+    property PlainText: WideString read GetPlainTextStr;
+    property Text: WideString read GetTextStr write SetTextStr;
+    procedure DrawText(Canvas: TCanvas; var lpRect: TRect; uFormat: UINT);
+    procedure PrepareText(Canvas:TCanvas; TextWidth: integer; WordWrap: Boolean);
+  end;
+{$endif}
+{$ENDIF}
+
+implementation
+
+end.

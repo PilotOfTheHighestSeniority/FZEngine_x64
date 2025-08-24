@@ -1,0 +1,422 @@
+unit ElNameEdits;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElNameEdits unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, ElPopBtn, ElFolderDlg, Classes, ElShellUtils, ElBtnEdit, Forms,
+  Menus, Controls, Windows, CommDlg, Graphics, Types, Dialogs, LMDTypes,
+  LMDUnicodeDialogs, ElVCLUtils;
+
+type
+     TBeforeFileDialogEvent = procedure(Sender : TObject; Dialog : TOpenDialog) of object;
+     TBeforeFolderDialogEvent = procedure(Sender : TObject; Dialog : TElFolderDialog) of object;
+
+     TElFolderNameEdit = class(TCustomElButtonEdit)
+     private
+       FileDlg : TElFolderDialog;
+       function GetOptions: TBrowseForFolderOptions;
+     function GetTitle: TLMDString;
+       procedure SetOptions(Value: TBrowseForFolderOptions);
+     procedure SetTitle(const Value: TLMDString);
+       procedure SetRootFolder(Value: TShellFolders);
+       function GetRootFolder: TShellFolders;
+     protected
+     FDialogTitle: TLMDString;
+       FOnDialogExecute: TNotifyEvent;
+       FOnBeforeDialogExecute: TBeforeFolderDialogEvent;
+     FPrompt: TLMDString;
+       procedure BtnClick(Sender : TObject);
+       procedure CreateHandle; override;
+       procedure Loaded; override;
+     procedure SetStatusText(const Value: TLMDString);
+     function GetStatusText: TLMDString;
+     function GetCustomRootFolder: TLMDString;
+     procedure SetCustomRootFolder(const Value: TLMDString);
+       procedure TriggerBeforeDialogExecute(Dialog : TElFolderDialog); virtual;
+       procedure TriggerDialogExecute; virtual;
+     procedure SetPrompt(const Value: TLMDString);
+       procedure SetReadOnly(newValue : Boolean);override;
+     public
+       constructor Create(AOwner : TComponent); override;
+       destructor Destroy; override;
+     published
+       property Options: TBrowseForFolderOptions read GetOptions write SetOptions;
+     property Title: TLMDString read GetTitle write SetTitle stored false;
+       property RootFolder: TShellFolders read GetRootFolder write SetRootFolder;
+     property DialogTitle: TLMDString read GetTitle write SetTitle;
+     property StatusText: TLMDString read GetStatusText write SetStatusText;
+     property CustomRootFolder: TLMDString read GetCustomRootFolder write
+           SetCustomRootFolder;
+       property OnBeforeDialogExecute: TBeforeFolderDialogEvent read
+           FOnBeforeDialogExecute write FOnBeforeDialogExecute;
+       property OnDialogExecute: TNotifyEvent read FOnDialogExecute write
+           FOnDialogExecute;
+     property Prompt: TLMDString read FPrompt write SetPrompt;
+
+       property VertScrollBarStyles;
+       property HorzScrollBarStyles;
+       property UseCustomScrollBars;
+
+       property ButtonVisible;
+       property TopMargin;
+       property LeftMargin;
+       property RightMargin;
+       property BorderSides;
+       property MaxLength;
+       property Transparent;
+       property HandleDialogKeys;
+       property FocusedSelectColor;
+       property FocusedSelectTextColor;
+       property HideSelection;
+       property HideSelectColor;
+       property HideSelectTextColor;
+       property HighlightAlphaLevel;
+       property LineBorderActiveColor;
+       property LineBorderInactiveColor;
+       property ImageForm;
+       property OnMouseEnter;
+       property OnMouseLeave;
+       property OnResize;
+       property OnChange;
+       property OnSelectionChange;
+       property LinkedControl;
+       property LinkedControlPosition;
+       property LinkedControlSpacing;
+       property UseDisabledColors;
+       property DisabledColor;
+       property DisabledFontColor;
+
+       property Text;
+
+       // inherited
+       property Flat;
+       property ActiveBorderType;
+       property InactiveBorderType;
+       property UseBackground;
+       property UseSystemMenu;
+       property Alignment;
+       property AutoSelect;
+
+       property Background;
+       property ButtonClickSound;
+       property ButtonDownSound;
+       property ButtonUpSound;
+       property ButtonSoundMap;
+       property ButtonColor;
+       property ButtonFlat;
+       property ButtonHint;
+       property ButtonShortcut default 32808;
+       property ButtonGlyph;
+       property ButtonIcon;
+       property ButtonUseIcon;
+       property ButtonNumGlyphs;
+       property ButtonWidth;
+       property ButtonShowBorder;
+       property ButtonThinFrame;
+       property ButtonOldStyled;
+
+       property AltButtonCaption;
+       property AltButtonClickSound;
+       property AltButtonDownSound;
+       property AltButtonUpSound;
+       property AltButtonSoundMap;
+       property AltButtonDown;
+       property AltButtonEnabled;
+       property AltButtonFlat;
+       property AltButtonGlyph;
+       property AltButtonHint;
+       property AltButtonIcon;
+       property AltButtonUseIcon;
+       property AltButtonNumGlyphs;
+       property AltButtonPopupPlace;
+       property AltButtonPosition;
+       property AltButtonPullDownMenu;
+       property AltButtonShortcut;
+       property AltButtonVisible;
+       property AltButtonWidth;
+       property AltButtonShowBorder;
+       property AltButtonThinFrame;
+       property AltButtonOldStyled;
+       property AltButtonPngGlyph;
+       property AltButtonUsePng;
+
+       property OnAltButtonClick;
+
+       // VCL properties
+       property AutoSize;
+       property BorderStyle;
+       property Ctl3D default True;
+       property ParentCtl3D default False;
+       property Enabled;
+       property TabStop default True;
+       property TabOrder;
+       property PopupMenu;
+       property Color;
+       property ParentColor default False;
+       property Align;
+       property Font;
+       property ParentFont;
+       property ParentShowHint;
+       property ShowHint;
+       property Visible;
+       property ReadOnly;
+
+       property OnEnter;
+       property OnExit;
+       property OnClick;
+       property OnDblClick;
+       property OnKeyDown;
+       property OnKeyPress;
+       property OnKeyUp;
+       property OnStartDrag;
+       property OnDragDrop;
+       property OnDragOver;
+       property OnEndDock;
+       property OnEndDrag;
+       property OnMouseDown;
+       property OnMouseMove;
+       property OnMouseUp;
+       property OnStartDock;
+       property Anchors;
+
+       property Constraints;
+       property DockOrientation;
+       property Floating;
+       property DoubleBuffered;
+       property DragKind;
+   end;
+
+     TElFileDialogType = (fdtOpen, fdtSave);
+
+     TElFileNameEdit = class(TCustomElButtonEdit)
+     private
+       FileDlg : TOpenDialog;
+       function GetFilterIndex: Integer;
+       procedure SetHistoryList(Value: TStrings);
+     procedure SetInitialDir(const Value: TLMDString);
+     function GetDefaultExt: TLMDString;
+     procedure SetDefaultExt(const Value: TLMDString);
+       function GetFiles: TStrings;
+       function GetHistoryList: TStrings;
+     function GetInitialDir: TLMDString;
+       function GetOptions: TOpenOptions;
+       procedure SetOptions(Value: TOpenOptions);
+       procedure SetFilterIndex(Value: Integer);
+     function GetTitle: TLMDString;
+     procedure SetTitle(const Value: TLMDString);
+     function GetFilter: TLMDString;
+     procedure SetFilter(const Value: TLMDString);
+     protected
+       OwnGlyphs : boolean;
+     FDialogTitle: TLMDString;
+       FDialogType: TElFileDialogType;
+       FOnDialogExecute: TNotifyEvent;
+       FParseParameters: Boolean;
+       FOnBeforeDialogExecute: TBeforeFileDialogEvent;
+       procedure BtnClick(Sender : TObject);
+       procedure CreateHandle; override;
+       procedure Loaded; override;
+       procedure TriggerDialogExecute; virtual;
+       procedure TriggerBeforeDialogExecute(Dialog : TOpenDialog); virtual;
+       procedure UpdateGlyph;
+       procedure SetDialogType(Value: TElFileDialogType);
+       procedure SetButtonGlyph(newValue : TBitmap); override;
+       procedure DefineProperties(Filer: TFiler); override;
+       procedure SetReadOnly(newValue : Boolean);override;
+     public
+       constructor Create(AOwner : TComponent); override;
+       destructor Destroy; override;
+       property Files: TStrings read GetFiles;
+       property HistoryList: TStrings read GetHistoryList write SetHistoryList;
+     published
+     property DefaultExt: TLMDString read GetDefaultExt write SetDefaultExt;
+     property Filter: TLMDString read GetFilter write SetFilter;
+       property FilterIndex: Integer read GetFilterIndex write SetFilterIndex default
+           1;
+     property InitialDir: TLMDString read GetInitialDir write SetInitialDir;
+       property Options: TOpenOptions read GetOptions write SetOptions
+         default [ofHideReadOnly, ofEnableSizing];
+     property Title: TLMDString read GetTitle write SetTitle stored false;
+     property DialogTitle: TLMDString read GetTitle write SetTitle;
+       property DialogType: TElFileDialogType read FDialogType write SetDialogType
+           default fdtOpen;
+       property ParseParameters: Boolean read FParseParameters write FParseParameters default true;
+
+       property OnDialogExecute: TNotifyEvent read FOnDialogExecute write FOnDialogExecute;
+       property OnBeforeDialogExecute: TBeforeFileDialogEvent read
+           FOnBeforeDialogExecute write FOnBeforeDialogExecute;
+
+       property VertScrollBarStyles;
+       property HorzScrollBarStyles;
+       property UseCustomScrollBars;
+
+       property ButtonVisible;
+       property TopMargin;
+       property LeftMargin;
+       property RightMargin;
+       property BorderSides;
+       property MaxLength;
+       property Transparent;
+       property HandleDialogKeys;
+       property FocusedSelectColor;
+       property FocusedSelectTextColor;
+       property HideSelection;
+       property HideSelectColor;
+       property HideSelectTextColor;
+       property HighlightAlphaLevel;
+       property LineBorderActiveColor;
+       property LineBorderInactiveColor;
+       property ImageForm;
+       property OnMouseEnter;
+       property OnMouseLeave;
+       property OnResize;
+       property OnChange;
+       property OnSelectionChange;
+       property LinkedControl;
+       property LinkedControlPosition;
+       property LinkedControlSpacing;
+       property Text;
+       property UseDisabledColors;
+       property DisabledColor;
+       property DisabledFontColor;
+
+       // inherited
+       property Flat;
+       property ActiveBorderType;
+       property InactiveBorderType;
+       property UseSystemMenu;
+
+       property UseBackground;
+       property Alignment;
+       property AutoSelect;
+
+       property Background;
+       property ButtonClickSound;
+       property ButtonDownSound;
+       property ButtonUpSound;
+       property ButtonSoundMap;
+       property ButtonColor;
+       property ButtonFlat;
+       property ButtonHint;
+       property ButtonShortcut default 32808;
+       property ButtonGlyph;
+       property ButtonIcon;
+       property ButtonUseIcon;
+       property ButtonNumGlyphs;
+       property ButtonWidth;
+       property ButtonShowBorder;
+       property ButtonThinFrame;
+       property ButtonOldStyled;
+
+       property AltButtonCaption;
+       property AltButtonClickSound;
+
+       property AltButtonDownSound;
+       property AltButtonUpSound;
+       property AltButtonSoundMap;
+       property AltButtonDown;
+       property AltButtonEnabled;
+       property AltButtonFlat;
+       property AltButtonGlyph;
+       property AltButtonHint;
+       property AltButtonIcon;
+       property AltButtonNumGlyphs;
+       property AltButtonPopupPlace;
+       property AltButtonPosition;
+       property AltButtonPullDownMenu;
+       property AltButtonShortcut;
+       property AltButtonUseIcon;
+       property AltButtonVisible;
+       property AltButtonWidth;
+       property AltButtonShowBorder;
+       property AltButtonThinFrame;
+       property AltButtonOldStyled;
+       property OnAltButtonClick;
+
+       // VCL properties
+       property AutoSize;
+       property BorderStyle;
+       property Ctl3D;
+       property ParentCtl3D;
+       property Enabled;
+       property TabStop default True;
+       property TabOrder;
+       property PopupMenu;
+       property Color;
+       property ParentColor;
+       property Align;
+       property Font;
+       property ParentFont;
+       property ParentShowHint;
+       property ShowHint;
+       property Visible;
+       property ReadOnly;
+
+       property OnEnter;
+       property OnExit;
+       property OnClick;
+       property OnDblClick;
+       property OnKeyDown;
+       property OnKeyPress;
+       property OnKeyUp;
+       property OnStartDrag;
+       property OnDragDrop;
+       property OnDragOver;
+       property OnEndDock;
+       property OnEndDrag;
+       property OnMouseDown;
+       property OnMouseMove;
+       property OnMouseUp;
+   property OnStartDock;
+   property Anchors;
+       property Constraints;
+       property DockOrientation;
+       property Floating;
+       property DoubleBuffered;
+       property DragKind;
+   end;
+
+implementation
+
+end.

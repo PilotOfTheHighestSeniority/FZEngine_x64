@@ -1,0 +1,480 @@
+unit LMDDckStyles;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDckStyles unit (YB)
+----------------------
+Visual Styles sub-system for LMD-DockingPack.
+
+Changes
+-------
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Classes, Variants, Graphics, SysUtils, Forms, GraphUtil,
+  StrUtils, TypInfo, Math, RTLConsts, intfLMDBase, LMDUnicode, LMDTypes,
+  LMDHashTable, LMDStrings, LMDXML, LMDDckClass, LMDDckCst;
+
+type
+  ELMDDockStyles      = class(Exception);
+  TLMDDockStyles      = class;
+  TLMDDockStyle       = class;
+  TLMDStateLayer      = class;
+  TLMDStateLayerClass = class of TLMDStateLayer;
+  TLMDBuffer          = class;
+  TLMDElemState       = class;
+  TLMDStyleElem       = class;
+  TLMDStyleElemClass  = class of TLMDStyleElem;
+  TLMDElemSet         = class;
+  TLMDElemSetClass    = class of TLMDElemSet;
+
+  {$M+}
+  TLMDStyleObject = class(TObject); // RTTI enabled.
+  {$M-}
+
+  TLMDValType    = (vtString, vtNode);
+  TLMDNodeGetter = function: ILMDXmlElement of object;
+
+  TLMDValueObject = class(TLMDStyleObject)
+  protected
+    function Write(var V): TLMDValType; virtual; abstract;
+    function Read(AType: TLMDValType; const V): Boolean; virtual; abstract;
+  end;
+
+  TLMDMargins = class(TLMDValueObject)
+  private
+    FNext:   TLMDMargins;
+    FRight:  Integer;
+    FBottom: Integer;
+    FTop:    Integer;
+    FLeft:   Integer;
+  protected
+    function Write(var V): TLMDValType; override;
+    function Read(AType: TLMDValType; const V): Boolean; override;
+  public
+    function AdjustRect(const R: TRect): TRect;
+    function AdjustSize(const R: TRect): TSize; overload;
+    function AdjustSize(ASize: TSize): TSize; overload;
+    function AdjustSize(AWidth, AHeight: Integer): TSize; overload;
+    function UnadjustRect(const R: TRect): TRect;
+    function UnadjustSize(const R: TRect): TSize; overload;
+    function UnadjustSize(ASize: TSize): TSize; overload;
+    function UnadjustSize(AWidth, AHeight: Integer): TSize; overload;
+    property Left: Integer read FLeft write FLeft;
+    property Top: Integer read FTop write FTop;
+    property Right: Integer read FRight write FRight;
+    property Bottom: Integer read FBottom write FBottom;
+  end;
+
+  TLMDRegion = class(TLMDValueObject)
+  private
+    FRect:    TRect;
+    function  GetInt(const Index: Integer): Integer;
+    procedure SetInt(const Index, Value: Integer);
+  protected
+    function Write(var V): TLMDValType; override;
+    function Read(AType: TLMDValType; const V): Boolean; override;
+  public
+    property Rect: TRect read FRect;
+    property Left: Integer index 0 read GetInt write SetInt;
+    property Top: Integer index 1 read GetInt write SetInt;
+    property Right: Integer index 2 read GetInt write SetInt;
+    property Bottom: Integer index 3 read GetInt write SetInt;
+    property Width: Integer index 4 read GetInt;
+    property Height: Integer index 5 read GetInt;
+  end;
+
+  PLMDPixels = ^TLMDPixels;
+  TLMDPixels = array[0..1024] of DWORD;
+
+  TLMDBufferCanvas = class(TCanvas)
+  private
+    FDC:       HDC;
+    FDefDIB:   HBITMAP;
+    FSelected: TLMDBuffer;
+    function   GetDC: HDC;
+    procedure  FreeDC;
+  protected
+    procedure DoSelect;
+    procedure CreateHandle; override;
+  public
+    constructor Create; overload;
+    constructor Create(ABuffer: TLMDBuffer); overload;
+    destructor Destroy; override;
+
+    procedure  Select(ABuffer: TLMDBuffer);
+    property   Selected: TLMDBuffer read FSelected;
+    property   DC: HDC read GetDC; // Allows to get DC only, without
+                                   // initializing standard TCanvas
+                                   // features (handle, brush, pen).
+  end;
+
+  TLMDBufferFormat = (bf24bit, bf32bit);
+
+  TLMDBuffer = class
+  private
+    FFormat:     TLMDBufferFormat;
+    FWidth:      Integer;
+    FHeight:     Integer;
+    FSelectedIn: TLMDBufferCanvas;
+    FDefCanvas:  TLMDBufferCanvas; // Lazy inited.
+    FDIB:        HBITMAP;
+    FData:       PLMDPixels;
+    FOldSize:    Integer;
+
+    procedure RecreateDIB;
+    procedure FinalizeDIB;
+    procedure AdjustStatistic;
+  protected
+    function GetCanvas: TCanvas; virtual;
+  public
+    constructor Create(AFormat: TLMDBufferFormat = bf32bit); overload;
+    constructor Create(AWidth, AHeight: Integer;
+                       AFormat: TLMDBufferFormat = bf32bit); overload;
+    destructor Destroy; override;
+
+    class procedure BeginDraw(ACanvas: TCanvas; const R: TRect);
+    class procedure EndDraw;
+    class function  Allocated: Integer;
+    class function  MaxAllocated: Integer;
+
+    procedure Resize(AWidth, AHeight: Integer);
+    function  ScanLine(ALine: Integer): PLMDPixels;
+    property  Format: TLMDBufferFormat read FFormat;
+    property  Width: Integer read FWidth;
+    property  Height: Integer read FHeight;
+    property  DIB: HBITMAP read FDIB;
+    property  Data: PLMDPixels read FData;
+    property  Canvas: TCanvas read GetCanvas;
+  end;
+
+  TLMDRegionOpacity = (roEmpty, roTranslucent, roOpaque);
+  TLMDDrawMode      = (dmBlt, dmBlend);
+  
+  TLMDStateLayer = class(TLMDStyleObject)
+  private
+    FNext:    TLMDStateLayer;
+    FState:   TLMDElemState;
+    FOpacity: TLMDRegionOpacity;
+    FUpdated: Boolean;
+
+    function  LayerTypeFilter(const AName: TLMDString): Boolean;
+    procedure Write(const ANode: ILMDXmlElement);
+    procedure Read(const ANode: ILMDXmlElement);
+  protected
+    function  GetMaster: TLMDBuffer;
+    function  MasterOpacity(const R: TRect): TLMDRegionOpacity;
+    procedure FillEmptyRect(C: TCanvas; const R: TRect);
+    function  UpdateDrawInfo: TLMDRegionOpacity; virtual; abstract;
+    procedure Draw(C: TCanvas; const R: TRect;
+                   AMode: TLMDDrawMode); virtual; abstract;
+  public
+    constructor Create(AState: TLMDElemState); virtual;
+    destructor Destroy; override;
+
+    class function GetType: TLMDString;
+    class function GetClass(const AType: TLMDString): TLMDStateLayerClass;
+    property       State: TLMDElemState read FState;
+  end;
+
+  TLMDEmptyLayer = class(TLMDStateLayer)
+  protected
+    function  UpdateDrawInfo: TLMDRegionOpacity; override;
+    procedure Draw(C: TCanvas; const R: TRect; AMode: TLMDDrawMode); override;
+  end;
+
+  TLMDColorLayer = class(TLMDStateLayer)
+  private
+    FColor:   TColor;
+    FAlpha:   Byte;
+    FPattern: TLMDBuffer;
+    FBrush:   HBRUSH;
+  protected
+    function  UpdateDrawInfo: TLMDRegionOpacity; override;
+    procedure Draw(C: TCanvas; const R: TRect; AMode: TLMDDrawMode); override;
+  public
+    constructor Create(AState: TLMDElemState); override;
+    destructor Destroy; override;
+  published
+    property Color: TColor read FColor write FColor;
+    property Alpha: Byte read FAlpha write FAlpha;
+  end;
+
+  TLMDStretchZone  = 0..8;
+  TLMDStretchZones = set of TLMDStretchZone;
+
+  TLMDStretchSizes = record
+    case Integer of
+      0: (CX: array[0..2] of Integer;
+          CY: array[0..2] of Integer);
+      1: (LM, X1, RM: Integer;
+          TM, Y1, BM: Integer);
+  end;
+
+  TLMDStretchLayer = class(TLMDStateLayer)
+  private
+    FRegion:         TLMDRegion;
+    FStretchMargins: TLMDMargins;
+    FSrcSizes:       TLMDStretchSizes;
+    FZnOpacity:      array[TLMDStretchZone] of TLMDRegionOpacity;
+  protected
+    function  UpdateDrawInfo: TLMDRegionOpacity; override;
+    function  GetSizes(AWidth, AHeight, LM, TM,
+                       RM, BM: Integer): TLMDStretchSizes;
+    procedure Draw(C: TCanvas; const R: TRect; AMode: TLMDDrawMode); override;
+  public
+    constructor Create(AState: TLMDElemState); override;
+    destructor Destroy; override;
+  published
+    property Region: TLMDRegion read FRegion;
+    property StretchMargins: TLMDMargins read FStretchMargins;
+  end;
+
+  TLMDCenterLayer = class(TLMDStateLayer)
+  private
+    FRegion: TLMDRegion;
+  protected
+    function  UpdateDrawInfo: TLMDRegionOpacity; override;
+    procedure Draw(C: TCanvas; const R: TRect; AMode: TLMDDrawMode); override;
+  public
+    constructor Create(AState: TLMDElemState); override;
+    destructor Destroy; override;
+  published
+    property Region: TLMDRegion read FRegion;
+  end;
+
+  TLMDTileLayer = class(TLMDStateLayer)
+  private
+    FRegion:  TLMDRegion;
+    FPattern: TLMDBuffer;
+    FBrush:   HBRUSH;
+  protected
+    function  UpdateDrawInfo: TLMDRegionOpacity; override;
+    procedure Draw(C: TCanvas; const R: TRect; AMode: TLMDDrawMode); override;
+  public
+    constructor Create(AState: TLMDElemState); override;
+    destructor Destroy; override;
+  published
+    property Region: TLMDRegion read FRegion;
+  end;
+
+  TLMDElemState = class(TLMDValueObject)
+  private
+    FNext:   TLMDElemState;
+    FElem:   TLMDStyleElem;
+    FId:     Integer;
+    FLayers: TLMDStateLayer;
+
+    function  GetLayerCount: Integer;
+    function  GetLayers(AIndex: Integer): TLMDStateLayer;
+    procedure AddLayer(AItem: TLMDStateLayer);
+    procedure RemoveLayer(AItem: TLMDStateLayer);
+    function  RegionFromBuffer(B: TLMDBuffer; const R: TRect): HRGN;
+    procedure DoDraw(C: TCanvas; AMode: TLMDDrawMode; const R: TRect);
+  protected
+    function Write(var V): TLMDValType; override;
+    function Read(AType: TLMDValType; const V): Boolean; override;
+  public
+    constructor Create(AElem: TLMDStyleElem);
+    destructor Destroy; override;
+
+    function  Opacity: TLMDRegionOpacity;
+    procedure Draw(ACanvas: TCanvas; const R: TRect);
+    function  MakeRegion(const R: TRect): HRGN;
+    procedure Clear;
+    function  Add(AClass: TLMDStateLayerClass): TLMDStateLayer;
+    property  LayerCount: Integer read GetLayerCount;
+    property  Layers[AIndex: Integer]: TLMDStateLayer read GetLayers; default;
+    property  Elem: TLMDStyleElem read FElem;
+  end;
+
+  TLMDStyleElem = class(TLMDStyleObject)
+  private
+    FStyle:   TLMDDockStyle;
+    FStates:  TLMDElemState;
+    FMargins: TLMDMargins;
+  protected
+    procedure Write(const ANode: ILMDXmlElement); virtual;
+    procedure Read(const ANode: ILMDXmlElement); virtual;
+    function  GetState(const Index: Integer): TLMDElemState;
+    function  GetMargins(const Index: Integer): TLMDMargins;
+  public
+    constructor Create(AStyle: TLMDDockStyle);
+    destructor Destroy; override;
+
+    class function GetName: TLMDString; virtual;
+    property       Style: TLMDDockStyle read FStyle;
+  end;
+
+  TLMDElemSet = class(TLMDStyleObject)
+  private
+    FStyle:   TLMDDockStyle;
+    procedure SetStyle(const Value: TLMDDockStyle);
+    procedure AssignElemProc(AProp: TLMDPropInfo; AData: Pointer);
+    procedure AssignElems;
+  protected
+    procedure Changed; virtual;
+  public
+    constructor Create; overload;
+    constructor Create(AStyle: TLMDDockStyle); overload;
+    property    Style: TLMDDockStyle read FStyle write SetStyle;
+  published
+    // property MyElem1: TMyElem1;
+    // property MyElem2: TMyElem2;
+    // ...
+  end;
+
+  TLMDStyleDataKind   = (sdkXml, sdkBmp);
+  TLMDStyleSourceProc = procedure(AKind: TLMDStyleDataKind;
+                                  AStream: TStream) of object;
+
+  TLMDStyleSource = class
+  protected
+    procedure Read(AProc: TLMDStyleSourceProc); virtual; abstract;
+    procedure Write(AProc: TLMDStyleSourceProc); virtual; abstract;
+  end;
+
+  TLMDFileSource = class(TLMDStyleSource)
+  private
+    FFileName: TLMDString;
+    procedure  CallProc(AKind: TLMDStyleDataKind; AMode: Word;
+                        AProc: TLMDStyleSourceProc);
+  protected
+    procedure Read(AProc: TLMDStyleSourceProc); override;
+    procedure Write(AProc: TLMDStyleSourceProc); override;
+  public
+    constructor Create(const AFileName: TLMDString);
+    property    FileName: TLMDString read FFileName;
+  end;
+
+  TLMDResourceSource = class(TLMDStyleSource)
+  private
+    FResName: TLMDString;
+    procedure CallProc(AKind: TLMDStyleDataKind;
+                       AProc: TLMDStyleSourceProc);
+  protected
+    procedure Read(AProc: TLMDStyleSourceProc); override;
+    procedure Write(AProc: TLMDStyleSourceProc); override;
+  public
+    constructor Create(const AResName: TLMDString);
+    property    ResName: TLMDString read FResName;
+  end;
+
+  TLMDDockStyleState = set of (dssLoading, dssValid);
+  TLMDStyleName      = type TLMDString;
+
+  TLMDDockStyle = class
+  private
+    FState:    TLMDDockStyleState;
+    FStyles:   TLMDDockStyles;
+    FName:     TLMDStyleName;
+    FLazy:     TLMDStyleSource;  // Data for lazy initialization.
+    FOwnLazy:  Boolean;          //
+    FXml:      ILMDXmlDocument;
+    FBmp:      TBitmap;          // Original bitmap in a non-premultiplied
+                                 // format. Used for saving the style.
+    FMaster:   TLMDBuffer;
+    FElems:    TList;
+    FElemSets: TList;
+
+    function  GetElem(AClass: TLMDStyleElemClass): TLMDStyleElem;
+    procedure ClearElems;
+    function  CreateElemNode(AElem: TLMDStyleElem): ILMDXmlElement;
+    procedure InsertElemSet(AElemSet: TLMDElemSet);
+    procedure RemoveElemSet(AElemSet: TLMDElemSet);
+    procedure ReassignSetsElems;
+    procedure UpdateMaster;
+    procedure SaveProc(AKind: TLMDStyleDataKind; AStream: TStream);
+    procedure LoadProc(AKind: TLMDStyleDataKind; AStream: TStream);
+  public
+    constructor Create(AStyles: TLMDDockStyles; const AName: TLMDStyleName);
+    constructor CreateLazy(AStyles: TLMDDockStyles; const AName: TLMDStyleName;
+                           ASource: TLMDStyleSource; AOwnSource: Boolean);
+    destructor Destroy; override;
+
+    procedure Changed;
+    procedure Save(ASource: TLMDStyleSource);
+    procedure Load(ASource: TLMDStyleSource);
+    procedure SaveToFile(const AFileName: TLMDString);
+    procedure LoadFromFile(const AFileName: TLMDString);
+    procedure LoadFromResource(const AResName: TLMDString);
+    property  Name: TLMDStyleName read FName;
+  end;
+
+  TLMDDockStyles = class
+  private
+    FStyles:       TList;
+    FDefaultStyle: TLMDDockStyle;
+    FDefinedSets:  TList;   // List of TLMDElemSetClass.
+    FDefinedElems: TList;   // List of TLMDStyleElemClass.
+    FNextStateId:  Integer;
+    FBitmapCache:  TObject;
+
+    procedure InsertStyle(AStyle: TLMDDockStyle);
+    procedure RemoveStyle(AStyle: TLMDDockStyle);
+    function  TryGetElemClass(const AName: TLMDString;
+                              out AClass: TLMDStyleElemClass): Boolean;
+    procedure DefineElemProc(AProp: TLMDPropInfo; AData: Pointer);
+    function  EnsureLazyInit(AStyle: TLMDDockStyle): TLMDDockStyle;
+    function  GetNextStateId: Integer;
+    function  GetCount: Integer;
+    function  GetStyle(AIndex: Integer): TLMDDockStyle;
+    function  GetDefaultStyle: TLMDDockStyle;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    procedure Register(const AName: TLMDStyleName; AResName: TLMDString;
+                       ADefault: Boolean = False);
+    procedure DefineElements(AElementSet: TLMDElemSetClass);
+
+    function  Add(const AName: TLMDStyleName): TLMDDockStyle; overload;
+    function  Add(const AName: TLMDStyleName; ASource:
+                  TLMDStyleSource): TLMDDockStyle; overload;
+    procedure AddLazy(const AName: TLMDStyleName; ASource: TLMDStyleSource;
+                      AOwnSource: Boolean);
+    function  TryGetByName(const AName: TLMDStyleName;
+                           out AStyle: TLMDDockStyle): Boolean;
+    function  GetByName(const AName: TLMDStyleName): TLMDDockStyle;
+    property  Count: Integer read GetCount;
+    property  DefaultStyle: TLMDDockStyle read GetDefaultStyle;
+    property  Style[AIndex: Integer]: TLMDDockStyle read GetStyle; default;
+  end;
+
+var
+  DockStyles: TLMDDockStyles;
+
+implementation
+
+end.

@@ -1,0 +1,189 @@
+unit pLMDStdListEditorDlg;
+{$I lmdcmps.Inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+TLMDStdListEditorDlg unit (RM)
+------------------------------
+Unified editor for different container classes. Unfortunately default container
+classes and bitmap/image classes do no longer have same ancestor, hence
+additional code is required.
+
+Important
+---------
+Save Form always in BDS 4.0 or higher.
+
+Changes
+-------
+Release 8.0 (April 2006)
+ - Initial Release
+###############################################################################}
+
+interface
+
+uses
+  RTLConsts, Windows, Consts, Classes, Graphics, Forms, Controls, Dialogs,
+  ComCtrls, ToolWin, StdCtrls, Menus, ImgList, Buttons, ExtCtrls, ClipBrd,
+  LMDCustomIniComponent, LMDBaseMRUList, LMDIniCtrl, LMDCustomComponent,
+  LMDHookComponent, LMDFMDrop, LMDCustomContainer, pLMDActionsData,
+  LMDBitmapList, LMDGenericList, LMDWaveList, LMDStringList, LMDImageList,
+  LMDWndProcComponent, LMDFormPersistent;
+
+type
+  TLMDStdListEditorDlg = class(TForm)
+    FileDialog: TOpenDialog;
+    SaveDialog: TSaveDialog;
+    fm: TLMDFMDrop;
+    pop: TPopupMenu;
+    Add1: TMenuItem;
+    Remove1: TMenuItem;
+    Clear1: TMenuItem;
+    N1: TMenuItem;
+    Up1: TMenuItem;
+    Down1: TMenuItem;
+    N2: TMenuItem;
+    prop: TMenuItem;
+    MainMenu1: TMainMenu;
+    Edit1: TMenuItem;
+    mnuCut: TMenuItem;
+    bmp2iml:TMenuItem;
+    avi2iml:TMenuItem;
+    mnuCopy: TMenuItem;
+    mnuPaste: TMenuItem;
+    mnuDelete: TMenuItem;
+    N4: TMenuItem;
+    cline: TMenuItem;
+    saveasbmp:TMenuItem;
+    Up2: TMenuItem;
+    down2: TMenuItem;
+    N5: TMenuItem;
+    mnuSelectAll: TMenuItem;
+    ClearAll1: TMenuItem;
+    N6: TMenuItem;
+    Properties1: TMenuItem;
+    Tools1: TMenuItem;
+    comp: TMenuItem;
+    checkall: TMenuItem;
+    UnCheckAll: TMenuItem;
+    mnuSave:TMenuItem;
+    N7: TMenuItem;
+    mnuMulti: TMenuItem;
+    ini: TLMDIniCtrl;
+    mru: TLMDBaseMRUList;
+    Play1: TMenuItem;
+    N8: TMenuItem;
+    mnuLoad:TMenuItem;
+    quit1:TMenuItem;
+    quit2:TMenuItem;
+    pnlMain: TPanel;
+    header: THeaderControl;
+    lb: TListBox;
+    CoolBar1: TCoolBar;
+    ToolBar1: TToolBar;
+    btnLoad: TToolButton;
+    btnSave: TToolButton;
+    ToolButton3: TToolButton;
+    btnCut: TToolButton;
+    btnCopy: TToolButton;
+    btnPaste: TToolButton;
+    ToolButton7: TToolButton;
+    btnMultiSelect: TToolButton;
+    Panel1: TPanel;
+    btnOk: TButton;
+    btnCancel: TButton;
+    addfast: TToolButton;
+    remove: TToolButton;
+    up: TToolButton;
+    down: TToolButton;
+    add: TToolButton;
+    clear: TToolButton;
+    ToolButton1: TToolButton;
+    btnProp: TToolButton;
+    ToolButton4: TToolButton;
+    playdiv: TToolButton;
+    play: TToolButton;
+    mnuAddFromFile: TMenuItem;
+    fp: TLMDFormPersistent;
+    procedure FormDestroy(Sender: TObject);
+    procedure lbClick(Sender: TObject);
+    procedure PopupClick(Sender: TObject);
+    procedure fileactionClick(Sender: TObject);
+    procedure fmFMDragDrop(Sender: TObject; fcount, x, y: Integer;
+      FileList: TStrings);
+    procedure lbDblClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure mruClick(Sender: TObject; const aValue: String;
+      var Remove: Boolean);
+    procedure lbDrawItem(Control: TWinControl; Index: Integer; Rect: TRect;
+      State: TOwnerDrawState);
+    procedure FormResize(Sender: TObject);
+  private
+    FType: TLMDListItemClassType;
+    FBitmapList:TLMDBitmapList;
+    FGenericList: TLMDGenericList;
+    FStringList: TLMDStringList;
+    FWaveList: TLMDWaveList;
+    FImageList:TLMDImageList;
+    FImageListItem:TLMDImageListItem;
+    FDefaultExt,
+    FName:String;
+
+    procedure SetList(aValue: TLMDGenericList);
+    procedure SetBitmapList(const Value: TLMDBitmapList);
+    procedure SetImageList(const Value: TLMDImageList);
+    procedure SetWaves(const Value: TLMDWaveList);
+    procedure SetStrings(aValue: TLMDStringList);
+    procedure SetItemHeight(aValue:Integer);
+    procedure SetImageListItem(const Value: TLMDImageListItem);
+    procedure WriteGeneral;
+    function ImageListItemProp(aValue:TLMDImageListItem):Boolean;
+
+    // class related methods
+    function GetCount:Integer;
+    function GetEmpty:Boolean;
+    procedure LoadFromFile(const FileName:String);
+    procedure SaveToFile(const FileName:String);
+    procedure ItemDelete(index:Integer);
+  public
+    procedure SetLabels(Index:Integer; Update:Boolean=false);
+    procedure SetType(const Value: TLMDListItemClassType);
+
+    // different possible class types
+    property BitmapList: TLMDBitmapList read FBitmapList write SetBitmapList;
+    property ImageList: TLMDImageList read FImageList write SetImageList;
+    property StringList: TLMDStringList read FStringList write SetStrings;
+    property WaveList: TLMDWaveList read FWaveList write SetWaves;
+    property GenericList: TLMDGenericList read FGenericList write SetList;
+    property ImageListItem:TLMDImageListItem read FImageListItem write SetImageListItem;
+  end;
+
+implementation
+
+end.

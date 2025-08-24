@@ -1,0 +1,120 @@
+unit LMDList;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDList unit - Run time library
+-------------------------------
+Description
+
+Created: 1996
+
+Changes
+-------
+Oct 2006 (VB):
+
+[+] Prepend procedure added (insert before root)
+[*] Items[index] now returns nil if index is out of range
+[*] InsertAt(item, 0) calls Prepend procedure
+[-] Clear procedure now nullifies FLast, FRoot and FCurrent
+
+* Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,
+  LMDBuffer;
+
+type
+  TLMDCompareItemEvent = procedure (Sender : TObject; item1, item2 : Integer; result : Integer) of object;
+
+  PLMDBiDynNode = ^TLMDBiDynNode;
+  TLMDBiDynNode = record
+    item : Pointer;
+    next,
+    prev : PLMDBiDynNode;
+  end;
+
+  TLMDList = class(TLMDBuffer)
+  private
+    FCurrent,
+    FLast,
+    FRoot : PLMDBiDynNode;
+
+    FOnCompareItem : TLMDCompareItemEvent;
+    function  AllocNode: PLMDBiDynNode;
+    procedure FreeNode(Node: PLMDBiDynNode);
+  protected
+    procedure FirstNode (var node : Pointer); override;
+    procedure NextNode (var node : Pointer); override;
+    function GetItem (node : Pointer) : Pointer; override;
+    function EOFBuffer(node : Pointer) : Boolean; override;
+    procedure SetItem (index : Integer; item : Pointer);
+    public
+
+    constructor Create(AOwner: TPersistent = nil); override;
+    destructor Destroy; override;
+
+    function Item : TObject; //O(1)
+    procedure First; //O(1)
+    procedure Next; //O(1)
+    procedure Last; //O(1)
+    procedure Prev; // O(1)
+    function IsLast: Boolean; //O(1);
+    procedure Seek(index: Integer); //O(n) ... n/2
+
+    function IsEmpty: Boolean; override;
+    function IsFull: Boolean; override;
+    procedure Put(item : Pointer); override; //O(1)
+    function Get: Pointer; override; //O(1)
+    function IndexOf(aItem: Pointer): integer;
+    procedure Remove(aItem: Pointer);
+    function LastItem: Pointer;
+    function Extract: Pointer;  //O(1)
+    function ExtractByNr(index : Integer) : Pointer; //O(n) ... n/2
+    function GetItemByNr(index : Integer) : Pointer; //O(n) ... n/2
+    procedure Delete;
+    procedure Add(item: Pointer);
+    procedure Prepend(Item: Pointer);
+    procedure Insert(Item: Pointer); //O(1)
+    procedure InsertAt(Item: Pointer; index : Integer); //O(n) ... n/2
+    procedure Clear; override; //O(n)
+    procedure LoadFromStream (Stream : TStream); override;
+
+    property Items[Index: Integer]: Pointer read GetItemByNr write SetItem; default;
+    property OnCompareItem : TLMDCompareItemEvent read FOnCompareItem write FOnCompareItem;
+  end;
+
+implementation
+
+end.

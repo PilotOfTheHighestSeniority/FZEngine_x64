@@ -1,0 +1,277 @@
+unit LMDVldBase;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDVldBase unit (RS)
+--------------------
+
+Base classes and interfaces for validation components pack
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, StdCtrls, ExtCtrls,
+  Forms, Dialogs,
+  LMDTypes, LMDCustomComponent;
+
+type
+  //TLMDErrorLevel = (elError, elWarning, elHint, elNone);
+  TLMDErrorLevel = integer;
+  TLMDValueType = (vtNumber, vtString, vtDate);
+  TLMDRefSign = (rsEqual, rsGreater, rsLess);
+  TLMDValidatedListValue = (vlvText, vlvIndex);
+
+  TLMDValidationErrorEvent = procedure(Sender: TObject; ErrorLevel:
+    TLMDErrorLevel) of object;
+
+  TLMDValidationEntity = class;
+
+  {$hints off}
+  ILMDValidatedControl = interface
+    ['{ED0CAB4C-DBF2-4078-8C06-000841566690}']
+    procedure SetValidationMsgString(val: TLMDString);
+    function GetValidationMsgString: TLMDString;
+    function GetControl: TControl;
+    function GetControlBackBrush: TBrush;
+    function GetControlFont: TFont;
+    function GetValueToValidate: TLMDString;
+    function SupportsDefaultIndication: boolean;
+    property ControlFont: TFont read GetControlFont;
+    property ControlBackBrush: TBrush read GetControlBackBrush;
+    procedure RespondToError(ErrorLevel: TLMDErrorLevel);
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidator(Validator: TLMDValidationEntity);
+    property ValidationMsgString: TLMDString read GetValidationMsgString write SetValidationMsgString;
+    property Control: TControl read GetControl;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+  end;
+  {$hints on}
+
+  ILMDValidatingMsgControl = interface
+    ['{F85159D2-2952-4FAB-B795-D772368DEBC4}']
+    procedure SetErrorMessage(val: TLMDString; errorLevel: integer);
+    function GetLastErrorMessage: TLMDString;
+  end;
+
+  TLMDCustomValidator = class;
+  TLMDValidators = class;
+  TLMDCustomValidationGroup = class;
+  TLMDCustomErrorProvider = class;
+
+  TLMDValidatorItem = class(TCollectionItem)
+  private
+    procedure SetValidator(const Value: TLMDValidationEntity);
+  protected
+    FValidator: TLMDValidationEntity;
+    FTag: Integer;
+  published
+    property Validator: TLMDValidationEntity read FValidator write SetValidator;
+    property Tag: Integer read FTag write FTag;
+  end;
+
+  TLMDValidators = class(TCollection)
+  private
+    function GetItem(Index: Integer): TLMDValidatorItem;
+    procedure SetItem(Index: Integer; const Value: TLMDValidatorItem);
+  protected
+    FOwnerComponent: TComponent;
+    function GetOwner: TPersistent; override;
+    procedure Update(Item: TCollectionItem); override;
+  public
+    constructor Create(AComponent: TComponent);
+    function Add: TLMDValidatorItem;
+    property Items[Index: Integer]: TLMDValidatorItem read GetItem write
+      SetItem; default;
+  end;
+
+  TLMDErrorProviderItem = class(TCollectionItem)
+  protected
+    FErrorProvider: TLMDCustomErrorProvider;
+    procedure SetErrorProvider(const Value: TLMDCustomErrorProvider);
+  public
+    constructor Create(Collection: TCollection); override;
+  published
+    property ErrorProvider: TLMDCustomErrorProvider read FErrorProvider write SetErrorProvider;
+  end;
+
+  TLMDErrorProviders = class(TCollection)
+  protected
+    FOwner: TComponent;
+    function GetItem(Index: Integer): TLMDErrorProviderItem;
+    procedure SetItem(Index: Integer; const Value: TLMDErrorProviderItem);
+    function GetOwner: TPersistent; override;
+    procedure Update(Item: TCollectionItem); override;
+  public
+    constructor Create(Owner: TComponent);
+    function Add: TLMDErrorProviderItem;
+    property Items[Index: Integer]: TLMDErrorProviderItem read GetItem write SetItem; default;
+    function GetByProviderName(name: string): TLMDErrorProviderItem;
+  end;
+
+  TLMDValidatedControls = class;
+  TLMDValidatedControlItem = class(TCollectionItem)
+  protected
+    FControl: ILMDValidatedControl;
+    procedure SetControl(const Value: ILMDValidatedControl);
+  public
+    constructor Create(Collection: TCollection); override;
+    destructor Destroy; override;
+  published
+    property Control: ILMDValidatedControl read FControl write SetControl;
+  end;
+
+  TLMDValidatedControls = class(TCollection)
+  private
+    FValidationGroup: TLMDCustomValidationGroup;
+    function GetItem(Index: Integer): TLMDValidatedControlItem;
+    procedure SetItem(Index: Integer; const Value: TLMDValidatedControlItem);
+  protected
+    function GetOwner: TPersistent; override;
+    procedure Update(Item: TCollectionItem); override;
+  public
+    constructor Create(Group: TLMDCustomValidationGroup);
+    function Add: TLMDValidatedControlItem;
+    property Items[Index: Integer]: TLMDValidatedControlItem read GetItem write SetItem; default;
+    property ValidationGroup: TLMDCustomValidationGroup read FValidationGroup;
+  end;
+
+  TLMDCustomErrorProvider = class(TLMDCustomComponent)
+  private
+    FMaxErrorLevel: integer;
+    FMinErrorLevel: integer;
+    FActive: boolean;
+  protected
+    procedure DoDisplayError(control: ILMDValidatedControl; ErrorMsg: string; ErrorLevel: TLMDErrorLevel); virtual; abstract;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure DisplayError(control: ILMDValidatedControl; ErrorMsg: string; ErrorLevel: TLMDErrorLevel); virtual;
+  published
+    property About;
+    property MinErrorLevel: integer read FMinErrorLevel write FMinErrorLevel default 0;
+    property MaxErrorLevel: integer read FMaxErrorLevel write FMaxErrorLevel default 100;
+    property Active: boolean read FActive write FActive default true;
+  end;
+
+  TLMDValidationEntity = class(TLMDCustomComponent)
+  private
+    FErrorLevel: integer;
+    FActive: boolean;
+  protected
+    property ErrorLevel: integer read FErrorLevel write FErrorLevel default 1;
+    property Active: boolean read FActive write FActive default true;
+  public
+    constructor Create(AComponent: TComponent); override;
+    function Validate(Sender: ILMDValidatedControl): TLMDErrorLevel; overload;
+    function Validate(Sender: ILMDValidatedControl; doIndication: boolean): TLMDErrorLevel; overload; virtual; abstract;
+//    procedure AcceptControl(Control: ILMDValidatedControl); virtual;
+//    procedure ReleaseControl(Control: ILMDValidatedControl); virtual;
+    function GetMessage(Sender: ILMDValidatedControl; errorLevel: TLMDErrorLevel): string; virtual; abstract;
+  published
+    property About;
+  end;
+
+  TLMDCustomValidator = class(TLMDValidationEntity)
+  private
+    FErrorMessage: string;
+    FControl: ILMDValidatedControl;
+    FErrorProvider: TLMDCustomErrorProvider;
+    FValidateOnFocus: Boolean;
+    FValidateOnLostFocus: Boolean;
+    procedure SetErrorProvider(const Value: TLMDCustomErrorProvider);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    function PerformValidation(value: string): TLMDErrorLevel; virtual; abstract;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function Validate(Sender: ILMDValidatedControl; doIndication: boolean): TLMDErrorLevel; override;
+    function GetMessage(Sender: ILMDValidatedControl; errorLevel: TLMDErrorLevel): string; override;
+    property Control: ILMDValidatedControl read FControl;
+  published
+    property ValidateOnFocus: Boolean read FValidateOnFocus write FValidateOnFocus;
+    property ValidateOnLostFocus: Boolean read FValidateOnLostFocus write FValidateOnLostFocus;
+    property ErrorProvider: TLMDCustomErrorProvider read FErrorProvider write SetErrorProvider;
+    property ErrorMessage: string read FErrorMessage write FErrorMessage;
+    property ErrorLevel;
+    property Active;
+  end;
+
+  TLMDCustomValidationGroup = class(TLMDValidationEntity)
+  private
+    FFirstErrorOnly: Boolean;
+    FValidators: TLMDValidators;
+//    FControls: TInterfaceList;
+    FErrorProviders: TLMDErrorProviders;
+    procedure SetValidators(const Value: TLMDValidators);
+    procedure SetErrorProviders(const Value: TLMDErrorProviders);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    property Validators: TLMDValidators read FValidators write SetValidators;
+    property ErrorProviders: TLMDErrorProviders read FErrorProviders write SetErrorProviders;
+    property FirstErrorOnly: Boolean read FFirstErrorOnly write FFirstErrorOnly default false;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+//    procedure AcceptControl(Control: ILMDValidatedControl); override;
+//    procedure ReleaseControl(Control: ILMDValidatedControl); override;
+    function Validate(Sender: ILMDValidatedControl; doIndication: boolean): TLMDErrorLevel; override;
+    function GetMessage(Sender: ILMDValidatedControl; errorLevel: TLMDErrorLevel): string; override;
+  end;
+
+  TLMDValidationGroup = class(TLMDCustomValidationGroup)
+  published
+    property Validators;
+    property ErrorProviders;
+    property FirstErrorOnly;
+    property Active;
+  end;
+
+  TLMDTypedValidator = class(TLMDCustomValidator)
+  public
+
+  end;
+
+  TLMDCustomRangeValidator = class(TLMDTypedValidator)
+
+  end;
+
+function ValidatorItemsCompare(Item1, Item2: Pointer): integer;
+
+implementation
+
+end.

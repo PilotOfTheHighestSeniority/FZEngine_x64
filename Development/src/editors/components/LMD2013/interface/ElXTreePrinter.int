@@ -1,0 +1,217 @@
+unit ElXTreePrinter;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXTreePrinter unit
+-------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  ImgList, Math, Windows, Graphics, StdCtrls, Controls, Types, SysUtils, Classes,
+  ElXTree, ElXTreeCell, ElTreeInplaceEditors, ElPrinter, Forms, ElHeader, ElXHeader,
+  ElStack, ElVCLUtils,
+  LMDHTMLUnit, LMDTypes;
+
+type
+  TElXHeaderPrintSettings = class;
+  TElXTreePrintSettings = class;
+
+  TElXPrintTreeItemEvent = procedure(Sender : TObject; Item : TElXTreeItem; var Print : boolean) of object;
+  TElXPrintHeaderSectionEvent = procedure(Sender : TObject; Section : TElXHeaderSection; var Print : boolean) of object;
+  EElXTreePrinterError = class(Exception);
+
+  TElXHeaderPrintOption = (hpoPrintOnEveryPage, hpoShowSortMarks, hpoShowImages, hpoWrapCaptions, hpoFlat);
+  TElXHeaderPrintOptions = set of TElXHeaderPrintOption;
+  TElXTreePrintOption =
+    (tpoShowButtons,
+     tpoShowEmptyImages,
+     tpoShowEmptyImages2,
+     tpoShowCheckboxes,
+     tpoShowColumns,
+     tpoShowHeader,
+     tpoShowHiddenItems,
+     tpoShowHiddenSections,
+     tpoShowImages,
+     tpoShowInvisibleItems,
+     tpoShowInvisibleSections,
+     tpoShowLines,
+     tpoShowRoot,
+     tpoShowRootButtons,
+     tpoShowLeafButton,
+     tpoShowVerticalLines,
+     tpoShowHorizontalLines,
+     tpoUseItemStyles,
+     tpoUseCellStyles
+     );
+
+  TElXTreePrintOptions = set of TElXTreePrintOption;
+
+  TElXTreePrinter = class(TElControlPrinter)
+  private
+    FOnAfterPage: TPageEvent;
+    FOnBeforePage: TPageEvent;
+    procedure SetTree(Value: TCustomElXTree);
+    procedure SetTreeProps(ATree:TCustomElXtree);
+    procedure SetHeaderPS(const Value: TElXHeaderPrintSettings);
+    procedure SetTreePS(const Value: TElXTreePrintSettings);
+    procedure SetPrintAsIs(const Value: boolean);
+  protected
+    FShowPageNumbers: Boolean;
+    FPageNumbersLayout: TPNLayout;
+    FPageNumbersText: TLMDString;
+    FPageNumbersAlignment: TAlignment;
+    FCaption: TLMDString;
+    FOnDrawPageNumber: TDrawPageNumberEvent;
+    FOnDrawCaption: TDrawPageCaptionEvent;
+    FPrinting : boolean;
+    FPrintAsIs: boolean;
+
+    FRender : TLMDHTMLRender;
+    FOnItemPrinting: TElXPrintTreeItemEvent;
+    FOnSectionPrinting : TElXPrintHeaderSectionEvent;
+
+    FTree: TCustomElXTree;
+
+    FHeaderPS: TElXHeaderPrintSettings;
+    FTreePS: TElXTreePrintSettings;
+
+    procedure DoDrawHeader (Canvas : TCanvas; ARect : TRect; ATree: TCustomElXTree);
+    procedure TriggerItemPrintingEvent(Item : TElXTreeItem; var Print : boolean); virtual;
+    procedure TriggerSectionPrintingEvent(Section : TElXHeaderSection; var Print : boolean); virtual;
+    procedure TriggerAfterPage(PageNumber : integer); virtual;
+    procedure TriggerBeforePage(PageNumber : integer); virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadPageNumbersLayout(Reader: TReader);
+    procedure DoDrawPageNumber(PageNumber : integer); virtual;
+    procedure DoDrawCaption(PageNumber : integer; var Rec: TRect); virtual;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Print;
+  published
+    property PrintAsIs: boolean read FPrintAsIs write SetPrintAsIs;
+    //header print settings property
+    property HeaderPrintSettings: TElXHeaderPrintSettings read FHeaderPS write SetHeaderPS;
+    //tree print settings property
+    property TreePrintSettings: TElXTreePrintSettings read FTreePS write SetTreePS;
+    property Tree: TCustomElXTree read FTree write SetTree;
+    //page settings properties
+    property ShowPageNumbers: Boolean read FShowPageNumbers write FShowPageNumbers default true;
+    property PageNumbersLayout: TPNLayout read FPageNumbersLayout write FPageNumbersLayout default plTop;
+    property PageNumbersText: TLMDString read FPageNumbersText write FPageNumbersText;
+    property PageNumbersAlignment: TAlignment read FPageNumbersAlignment write FPageNumbersAlignment default taCenter;
+    property Caption: TLMDString read FCaption write FCaption;
+    //events
+    property OnAfterPage: TPageEvent read FOnAfterPage write FOnAfterPage;
+    property OnBeforePage: TPageEvent read FOnBeforePage write FOnBeforePage;
+    property OnItemPrinting: TElXPrintTreeItemEvent read FOnItemPrinting write FOnItemPrinting;
+    property OnSectionPrinting : TElXPrintHeaderSectionEvent read FOnSectionPrinting write FOnSectionPrinting;
+    property OnDrawPageNumber: TDrawPageNumberEvent read FOnDrawPageNumber write FOnDrawPageNumber;
+    property OnDrawCaption: TDrawPageCaptionEvent read FOnDrawCaption write FOnDrawCaption;
+  end;
+
+  TElXTreePrintSettings = class (TPersistent)
+  private
+    FPrinter: TElXTreePrinter;
+    FFont: TFont;
+    FScale: Integer;
+    FStripedEvenColor: TColor;
+    FStripedItems: Boolean;
+    FStripedOddColor: TColor;
+    FHorzDivLinesColor: TColor;
+    FVertDivLinesColor: TColor;
+    FStyle: TElXCellStyle;
+    FPrintOptions: TElXTreePrintOptions;
+    procedure Init(APrinter:TElXTreePrinter);
+    procedure SetPrintOptions(const Value: TElXTreePrintOptions);
+    procedure SetScale(Value: Integer);
+    procedure SetStyle(const Value: TElXCellStyle);
+    procedure SetVertDivLinesColor(const Value: TColor);
+    procedure SetHorzDivLinesColor(const Value: TColor);
+    procedure SetTextColor(const Value: TColor);
+    procedure SetStripedEvenColor(const Value: TColor);
+    procedure SetStripedItems(const Value: Boolean);
+    procedure SetStripedOddColor(const Value: TColor);
+    function GetTextColor: TColor;
+    procedure SetFont(const Value: TFont);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+    property Style: TElXCellStyle read FStyle write SetStyle;
+  published
+    property Font: TFont read FFont write SetFont;
+    property Scale: Integer read FScale write SetScale default 100;
+    property StripedEvenColor: TColor read FStripedEvenColor write SetStripedEvenColor;
+    property StripedItems: Boolean read FStripedItems write SetStripedItems default false;
+    property StripedOddColor: TColor read FStripedOddColor write SetStripedOddColor;
+    property TextColor: TColor read GetTextColor write SetTextColor;
+    property HorzDivLinesColor: TColor read FHorzDivLinesColor write SetHorzDivLinesColor;
+    property VertDivLinesColor: TColor read FVertDivLinesColor write SetVertDivLinesColor;
+    property TreePrintOptions:  TElXTreePrintOptions read FPrintOptions write SetPrintOptions;
+  end;
+
+  TElXHeaderPrintSettings = class (TPersistent)
+  private
+    FPrinter: TElXTreePrinter;
+    FColor:TColor;
+    FFont: TFont;
+    FHeight: integer;
+    FPrintOptions : TElXHeaderPrintOptions;
+    procedure SetFont(const Value: TFont);
+    procedure SetColor(const Value: TColor);
+    procedure SetHeight(const Value: integer);
+    procedure SetPrintOptions(const Value: TElXHeaderPrintOptions);
+    procedure Init(APrinter:TElXTreePrinter);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+  published
+    property Color: TColor read FColor write SetColor default clWhite;
+    property Font: TFont read FFont write SetFont;
+    property Height: integer read FHeight write SetHeight;
+    property HeaderPrintOptions:  TElXHeaderPrintOptions read FPrintOptions write SetPrintOptions;
+  end;
+
+implementation
+
+end.

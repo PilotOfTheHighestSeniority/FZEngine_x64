@@ -1,0 +1,184 @@
+unit ElEditCmds;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElEditCmds unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,
+  SysUtils,
+  Windows,
+  LMDTypes,
+  LMDObjectList;
+
+const
+  // Navigate commands
+  eecLeft = 1;
+  eecRight = 2;
+  eecUp = 3;
+  eecDown = 4;
+  eecLineHome = 5;
+  eecLineEnd = 6;
+  eecNextWord = 7;
+  eecPrevWord = 8;
+  eecPageUp = 9;
+  eecPageDown = 10;
+  eecTextHome = 11;
+  eecTextEnd = 12;
+
+  // Control commands
+  eecUndo = 101;
+  eecRedo = 102;
+  eecCut = 103;
+  eecCopy = 104;
+  eecPaste = 105;
+  eecDeletePrevChar = 106;
+  eecDeleteChar = 107;
+  eecDeletePrevWord = 108;
+  eecDeleteWord = 109;
+  eecChar = 110;
+  eecNewLine = 111;
+  eecTab = 112;
+  eecIndent = 113;
+  eecUnIndent = 114;
+  eecWideString = 115;
+
+  eecSetBookmark0 = 118;
+  eecSetBookmark1 = 119;
+  eecSetBookmark2 = 120;
+  eecSetBookmark3 = 121;
+  eecSetBookmark4 = 122;
+  eecSetBookmark5 = 123;
+  eecSetBookmark6 = 124;
+  eecSetBookmark7 = 125;
+  eecSetBookmark8 = 126;
+  eecSetBookmark9 = 127;
+
+  eecGotoBookmark0 = 131;
+  eecGotoBookmark1 = 132;
+  eecGotoBookmark2 = 133;
+  eecGotoBookmark3 = 134;
+  eecGotoBookmark4 = 135;
+  eecGotoBookmark5 = 136;
+  eecGotoBookmark6 = 137;
+  eecGotoBookmark7 = 138;
+  eecGotoBookmark8 = 139;
+  eecGotoBookmark9 = 140;
+  eecSetStress = 141;
+
+  //Selection commands
+  eecSelectCommands = 200;
+  eecSelectLeft = 1 + eecSelectCommands;
+  eecSelectRight = 2 + eecSelectCommands;
+  eecSelectHome = 3 + eecSelectCommands;
+  eecSelectEnd = 4 + eecSelectCommands;
+  eecSelectPrevAll = 5 + eecSelectCommands;
+  eecSelectNextAll = 6 + eecSelectCommands;
+  eecSelectPrevWord = 7 + eecSelectCommands;
+  eecSelectNextWord = 8 + eecSelectCommands;
+  eecSelectUp = 9 + eecSelectCommands;
+  eecSelectDown = 10 + eecSelectCommands;
+  eecSelectPageUp = 11 + eecSelectCommands;
+  eecSelectPageDown = 12 + eecSelectCommands;
+
+  eecSelectAll = 15 + eecSelectCommands;
+  eecSelectDelete = 16 + eecSelectCommands;
+  eecSelectNone = 17 + eecSelectCommands;
+
+  //Service command
+  eecNone = 0;
+  eecLastCommand = High(Integer);
+  eecWaitForSecondKey = eecLastCommand - 1;
+
+type
+  TElCommand = type integer;
+
+  TElKeyCommand = class(TObject)
+  private
+    function GetShortCut: TShortCut;
+  protected
+    FKey: word;
+    FShiftState: TShiftState;
+    // for second key combination like in Borland IDE editor Ctrl+K I
+    FKey2: word;
+    FShiftState2: TShiftState;
+
+    FCommand: TElCommand;
+
+    FDescription: TLMDString;
+  public
+    constructor Create(const AKey: word; const AShiftState: TShiftState; const ACommand: TElCommand;
+                       const ADescription: TLMDString); overload;
+    constructor Create(const AKey: word; const AShiftState: TShiftState;
+                       const AKey2: word; const AShiftState2: TShiftState; const ACommand: TElCommand;
+                       const ADescription: TLMDString); overload;
+    property Key: Word read FKey;
+    property ShiftState: TShiftState read FShiftState;
+    property Key2: word read FKey2;
+    property ShiftState2: TShiftState read FShiftState2;
+    property Command: TElCommand read FCommand;
+    property Description: TLMDString read FDescription;
+    property ShortCut: TShortCut read GetShortCut;
+  end;
+
+  TElKeyCommandList = class(TObject)
+  protected
+    FCommandList: TLMDObjectList;
+    function GetCommand(Index: TElCommand): TElKeyCommand;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure DefaultKeyBind;
+    procedure Add(const AKey: word; const AShiftState: TShiftState; const ACommand: TElCommand;
+                  const ADescription: TLMDString); overload;
+    procedure Add(const AKey: word; const AShiftState: TShiftState; const AKey2: word;
+                  const AShiftState2: TShiftState; const ACommand: TElCommand;
+                  const ADescription: TLMDString); overload;
+    function Find(AKey: word; AShiftState: TShiftState): TElCommand; overload;
+    function Find(const AKey: word; const AShiftState: TShiftState; AKey2: word;
+                         const AShiftState2: TShiftState): TElCommand; overload;
+    procedure Delete(ACommand: TElCommand);
+    property Commands[Index: TElCommand]: TElKeyCommand read GetCommand; default;
+  end;
+
+implementation
+
+end.

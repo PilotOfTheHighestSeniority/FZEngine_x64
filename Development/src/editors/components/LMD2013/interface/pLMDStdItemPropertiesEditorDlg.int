@@ -1,0 +1,170 @@
+unit pLMDStdItemPropertiesEditorDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+TLMDStdListItemPropertiesEditorDlg unit (RM)
+--------------------------------------------
+Unified item editor for different container classes.
+
+Changes
+-------
+Release 8.0 (April 2006)
+ - Initial Release
+###############################################################################}
+
+interface
+
+uses
+  Windows,  Messages, Classes, Controls, Forms, Dialogs, StdCtrls, ExtCtrls,
+  LMDCustomComponent, LMDCustomContainer, LMDWave, LMDShSpinEdit, Menus,
+  ComCtrls, ToolWin, LMDImageList;
+
+type
+  TLMDStdItemForm = class(TForm)
+    Button1: TButton;
+    Button2: TButton;
+    nb: TNotebook;
+    LMDSimpleLabel1: TLabel;
+    IndexW: TLabel;
+    LMDSimpleLabel3: TLabel;
+    LMDSimpleLabel5: TLabel;
+    LMDSimpleLabel2: TLabel;
+    edW: TLMDShSpinEdit;
+    btnWchange: TButton;
+    descw: TEdit;
+    compressedw: TCheckBox;
+    LMDLabel1: TLabel;
+    indexb: TLabel;
+    LMDLabel4: TLabel;
+    LMDLabel5: TLabel;
+    dimLabel: TLabel;
+    img: TImage;
+    LMDLabel2: TLabel;
+    edb: TLMDShSpinEdit;
+    btnbChange: TButton;
+    compressedb: TCheckBox;
+    descb: TEdit;
+    LMDGLabel1: TLabel;
+    indexg: TLabel;
+    LMDGLabel4: TLabel;
+    dimlabelg: TLabel;
+    LMDGLabel2: TLabel;
+    LMDGLabel5: TLabel;
+    btngChange: TButton;
+    compressedg: TCheckBox;
+    descg: TEdit;
+    edg: TLMDShSpinEdit;
+    clear: TButton;
+    Label4: TLabel;
+    cmbb: TComboBox;
+    LMDSimplePanel1: TPanel;
+    Label5: TLabel;
+    IndexS: TLabel;
+    Label6: TLabel;
+    Label8: TLabel;
+    Label9: TLabel;
+    edS: TLMDShSpinEdit;
+    descS: TEdit;
+    compressedS: TCheckBox;
+    LMDSimpleLabel4: TLabel;
+    l: TLabel;
+    ToolBar1: TToolBar;
+    ToolButton1: TToolButton;
+    ToolButton2: TToolButton;
+    Editor: TMemo;
+    editmenu: TPopupMenu;
+    Cut1: TMenuItem;
+    Copy1: TMenuItem;
+    Paste1: TMenuItem;
+    Delete1: TMenuItem;
+    N1: TMenuItem;
+    Selectall1: TMenuItem;
+    mfile: TPopupMenu;
+    mnuOpen: TMenuItem;
+    mnuSave: TMenuItem;
+    Label10: TLabel;
+    lblWidth: TLabel;
+    Label11: TLabel;
+    Label12: TLabel;
+    Label13: TLabel;
+    Maske: TCheckBox;
+    compress: TCheckBox;
+    ed3: TLMDShSpinEdit;
+    ed2: TLMDShSpinEdit;
+    desc: TEdit;
+    LMDButton1: TButton;
+    cmb: TComboBox;
+    ed1: TLMDShSpinEdit;
+    Count: TLabel;
+    mk: TCheckBox;
+    rows: TComboBox;
+    Label14: TLabel;
+    lblsize: TLabel;
+    aviLoad: TButton;
+    aviPlay: TButton;
+    Ani: TAnimate;
+    btnConvert: TButton;
+    lblframes: TLabel;
+    Load: TButton;
+    Save: TButton;
+    Play: TButton;
+    btnWClear: TButton;
+    pnlWave: TPanel;
+    Label1: TLabel;
+    Label2: TLabel;
+    Label3: TLabel;
+    Bevel1: TBevel;
+    format: TLabel;
+    size: TLabel;
+    bits: TLabel;
+    Label23: TLabel;
+    Channels: TLabel;
+    Label7: TLabel;
+    samplerate: TLabel;
+    procedure btnWchangeClick(Sender: TObject);
+    procedure clearClick(Sender: TObject);
+    procedure nbPageChanged(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure OnEditClick(Sender: TObject);
+    procedure editmenuPopup(Sender: TObject);
+    procedure EditorChange(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure btnConvertClick(Sender: TObject);
+  private
+  public
+    cWave:TLMDWave;
+    ImageListItem:TLMDImageListItem;
+    procedure SetLabels;
+  end;
+
+implementation
+
+end.

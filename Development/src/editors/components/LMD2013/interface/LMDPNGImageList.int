@@ -1,0 +1,110 @@
+unit LMDPNGImageList;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPNGImageList unit - TLMDPNGImageList class (AH)
+--------------------------------------------------
+ImageList with WriteData and ReadData fix (Win32 only)
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+{$J+}
+interface
+
+uses
+  Classes, SysUtils, Controls, Forms, Windows, Consts, CommCtrl, ImgList, Graphics, Types,
+  intfLMDBase, LMDProcs, LMDGraphUtils, LMDTypes, LMDObjectList, LMDPNGImage;
+
+type
+  TLMDPNGImageList = class(TCustomImageList, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FPngList: TLMDObjectList;
+    function GetPNGs(Index: Integer): TLMDPNGObject;
+    function GetPngsByName(Index: TLMDString): TLMDPNGObject;
+  protected
+    function MaskedPNG(AImage, AMask: TBitmap): TLMDPNGObject;
+    function MaskedColorPNG(AImage: TBitmap; AMaskColor: TColor): TLMDPNGObject;
+    procedure ReadLeft(Reader : TReader);
+    procedure ReadTop(Reader : TReader);
+    procedure WriteLeft(Writer : TWriter);
+    procedure WriteTop(Writer : TWriter);
+    procedure DefineProperties(Filer : TFiler); override;
+    function getLMDPackage:TLMDPackageID;
+    procedure DoDraw(Index: Integer; Canvas: TCanvas; X: Integer; Y: Integer; Style: Cardinal; Enabled: Boolean = True); override;
+  public
+    procedure Assign(Source: TPersistent);override;
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    //<-- Added since LMDTools 2009 R2 // VB Jan 2009---
+    function Draw(ACanvas:TCanvas; X, Y: integer; flags:Word; ListIndex:Integer): TRect;
+    function DrawExt(ACanvas:TCanvas; ARect: TRect; flags:Word; Index:Integer): TRect;
+    //-->
+    procedure ReadImg(Stream : TStream);
+    procedure WriteImg(Stream : TStream);
+    function Add(Image, Mask: TBitmap): Integer; virtual;
+    function AddMasked(AImage: TBitmap; AMaskColor: TColor): Integer; virtual;
+    function AddPng(Image: TLMDPNGObject): Integer; virtual;
+    function AddIcon(Image: TIcon): Integer; virtual;
+    procedure Clear; virtual;
+    procedure Delete(Index: Integer); virtual;
+    procedure Insert(AIndex: Integer; AImage, AMask: TBitmap); virtual;
+    procedure InsertIcon(AIndex: Integer; AImage: TIcon); virtual;
+    procedure InsertMasked(AIndex: Integer; AImage: TBitmap; AMaskColor: TColor); virtual;
+    procedure Move(CurIndex, NewIndex: Integer); virtual;
+    procedure Replace(AIndex: Integer; AImage, AMask: TBitmap); virtual;
+    procedure ReplaceIcon(AIndex: Integer; AImage: TIcon); virtual;
+    procedure ReplaceMasked(AIndex: Integer; AImage: TBitmap; AMaskColor: TColor); virtual;
+    function GetPNG(Index: Integer; Image: TLMDPNGObject): Boolean;
+    function GetBitmap(Index: Integer; Image: TBitmap): Boolean;
+    function GetPngFileNameByIndex(const AIndex: Integer): TLMDString;
+    function Equal(IL : TLMDPNGImageList) : Boolean;
+    function IndexOf(AObject: TLMDPNGObject): Integer;
+    property PNG[Index: Integer]: TLMDPNGObject read GetPNGs;
+    property PNGByName[Index: TLMDString]: TLMDPNGObject read GetPngsByName;
+    function AddImage(Value: TCustomImageList; Index: Integer): Integer; reintroduce;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Height;
+    property Width;
+    property OnChange;
+  end;
+
+implementation
+
+end.

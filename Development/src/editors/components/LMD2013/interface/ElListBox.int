@@ -1,0 +1,678 @@
+unit ElListBox;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElListBox unit
+--------------
+
+ToDo:
+-----
+- TElListBox.ItemIndex in MultiSelect mode cannot be -1.
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+30 November, 2007 (RS)
+ - Validation support added to TCustomElEdit;
+
+###############################################################################}
+
+interface
+
+uses
+  StdCtrls, Windows, SysUtils, Messages, Classes,
+  Controls, Graphics, Consts, Forms, Math, Menus, ImgList, CommCtrl,
+  RTLConsts, Types, Themes,Imm,
+
+  LMDProcs, LMDClass, LMDThemes, LMDUnicodeStrings, {$IFDEF LMD_UNICODE}LMDUnicode,{$endif}
+  LMDUtils, LMDGraphUtils, LMDGraph, LMDElConst, LMDTypes,  LMDVldBase,
+
+  ElImgFrm,  ExtCtrls, ElHintWnd, ElXPThemedControl,
+  ElInputProcessor, LMDStrings, ElSBCtrl, ElVCLUtils;
+
+type
+    //@+ 2/5/03
+    TElCheckBoxChangeEvent = procedure(aSender: TObject; aItemIndex: Integer; aItemState: TCheckBoxState) of object;
+    //@- 2/5/03
+
+    TDrawTextEvent = procedure (Sender : TObject; ACanvas: TCanvas; Index: integer;
+      var Rect: TRect; Flags: LongInt) of object;
+
+    TElCheckStateChangeEvent = procedure (Sender : TObject; Index: integer) of object;
+
+    TIntArray = array[0..MaxInt div sizeof(integer) -1] of integer;
+    PIntArray = ^TIntArray;
+
+    TCustomElListBox = class;
+
+    {$IFDEF LMD_UNICODE}
+    TElListBoxStrings = class(TLMDWideStringList)
+    {$ELSE}
+    TElListBoxStrings = class(TStringList)
+    {$ENDIF}
+    private
+      ListBox : TCustomElListBox;
+    protected
+      function Get(Index: Integer): TLMDBaseString; override;
+      function GetCount: Integer; override;
+      function GetObject(Index: Integer): TObject; override;
+      procedure Put(Index: Integer; const S: TLMDBaseString); override;
+      procedure PutObject(Index: Integer; AObject: TObject); override;
+      procedure SetUpdateState(Updating: Boolean); override;
+      procedure ResetBox;
+      {$IFNDEF LMD_UNICODE}
+      procedure InsertItem(Index: Integer; const S: string; AObject: TObject); override;
+      {$ENDIF}
+    public
+      function Add(const S: TLMDBaseString): Integer; override;
+      function AddObject(const S: TLMDBaseString; AnObject : TObject): Integer; override;
+      {$IFNDEF LMD_UNICODE}
+      procedure InsertObject(Index: Integer; const S: string; AObject: TObject); override;
+      {$ENDIF}
+      procedure Clear; override;
+      procedure Delete(Index: Integer); override;
+      procedure Exchange(Index1, Index2: Integer); override;
+      function IndexOf(const S: TLMDBaseString): Integer; override;
+      procedure Insert(Index: Integer; const S: TLMDBaseString); override;
+      {$IFDEF LMD_NATIVEUNICODE}
+      procedure InsertObject(Index: Integer; const S: string; AObject: TObject); override;
+      {$ENDIF}
+      procedure Move(CurIndex, NewIndex: Integer); override;
+    end;
+
+//en
+//    {$EXTERNALSYM TOwnerDrawState}
+//    TOwnerDrawState = ElVCLUtils.TOwnerDrawState;
+
+    TElListBoxMultiCheckEvent = procedure(Sender : TObject; FromItemNo, ToItemNo : integer) of object;
+
+    TCustomElListBox = class(TElXPThemedControl, ILMDValidatingMsgControl)
+    private
+      {< ELSCROLLBAR}
+      fUseCustomScrollBars : Boolean;
+      fSBCtrl: TElSBController;
+      FItemIndex : integer;
+      FSavedItemIndex : integer;
+      FCheckIndex : integer;
+      FOnChange : TNotifyEvent;
+      FSavedIndex: Integer;
+
+      function GetHorzScrollBar:TElCtrlScrollBarStyles;
+      function GetVertScrollBar:TElCtrlScrollBarStyles;
+      procedure SetHorzScrollBar(const Value:TElCtrlScrollBarStyles);
+      procedure SetVertScrollBar(const Value:TElCtrlScrollBarStyles);
+      procedure SetUseCustomScrollBars(const Value:Boolean);
+      function GetHorzScrollHintNeeded:TElScrollHintNeededEvent;
+      procedure SetHorzScrollHintNeeded(Value: TElScrollHintNeededEvent);
+      function GetVertScrollHintNeeded:TElScrollHintNeededEvent;
+      procedure SetVertScrollHintNeeded(Value: TElScrollHintNeededEvent);
+      {> ELSCROLLBAR}
+      function IsTopIndexStored: Boolean;
+    protected
+      FStates: array of Byte;
+      FImageIndex: PIntArray;
+      //FStates: PChar;
+      FImagesSize : integer;
+      FStatesSize : integer;
+      FBorderStyle: TBorderStyle;
+      FCanvas     : TCanvas;
+      FColumns: Integer;
+      FExtendedSelect: Boolean;
+      FIntegralHeight: Boolean;
+      FItemHeight: Integer;
+      FMultiSelect: Boolean;
+      FSorted: Boolean;
+      FTabWidth: Integer;
+      FCurHintItem : Integer;
+      FLastTopIndex : integer;
+
+      FImgFormChLink : TImgFormChangeLink;
+
+      FListBoxStrings : TLMDStrings;
+      FActiveBorderType: TElFlatBorderType;
+      FBackground: TBitmap;
+      FBorderSides: TLMDBorderSides;
+      FFlat: Boolean;
+      FFlatFocusedScrollBars: Boolean;
+      FHorizontalScroll: Boolean;
+      FInactiveBorderType: TElFlatBorderType;
+      FInvertSelection: Boolean;
+      {
+      FSelectedColor: TColor;
+      FSelectedFontColor: TColor;
+      }
+      FSelectedFont: TFont;
+      FShowLineHint: Boolean;
+      FTransparent: Boolean;
+      FTransparentSelection: Boolean;
+      FUseBackground: Boolean;
+
+      FImgForm : TElImageForm;
+
+      FMouseOver: boolean;
+      FHintTimer: TTimer;
+      FHintWnd     : TElHintWindow;
+      FHintWndProc : TWndMethod;
+      FMaxWidth    : integer;
+      FInVScroll,
+      FInHScroll     : boolean;
+      FLineBorderActiveColor: TColor;
+      FLineBorderInactiveColor: TColor;
+      FMoving : boolean;
+      FShowCheckBox: Boolean;
+      FAllowGrayed: Boolean;
+      FImages: TCustomImageList;
+      FImageChangeLink : TChangeLink;
+      FAlphaImages: TCustomImageList;
+      FAImageChangeLink : TChangeLink;
+      {$IFNDEF LMD_UNICODE}
+      FSaveItems: TStringList;
+      {$ENDIF}
+      FSaveTopIndex: Integer;
+      FSaveItemIndex: Integer;
+      {$IFDEF LMD_UNICODE}
+      FHint: TLMDString;
+      {$ENDIF}
+      FOnDrawText: TDrawTextEvent;
+      FStyle: TListBoxStyle;
+      FOnDrawItem: TDrawItemEvent;
+      //@+ 2/5/03
+      FOnCheckBoxChange: TElCheckBoxChangeEvent;
+      //@- 2/5/03
+      FOnMeasureItem: TMeasureItemEvent;
+      FUseSelectedFont: Boolean;
+      FRightAlignedView: Boolean;
+      FRightAlignedText: Boolean;
+      FFocusedSelectColor: TColor;
+      FFocusedSelectTextColor: TColor;
+      FHideSelectColor: TColor;
+      FHideSelectTextColor: TColor;
+      FHideSelection: Boolean;
+      FHighlightAlphaLevel: Integer;
+      Input : TElKeyboardInput;
+      SearchTextTimeoutThread : TThread;
+
+      FOnMultiCheck : TElListBoxMultiCheckEvent;
+      FOnCheckStateChange: TElCheckStateChangeEvent;
+      FIncrementalSearchTimeout: Integer;
+      FBorderColorFace      : TColor;
+      FBorderColorShadow    : TColor;
+      FBorderColorHighlight: TColor;
+      FBorderColorDkShadow  : TColor;
+      FBorderColorWindow: TColor;
+      FForceSetItemIndex: boolean;
+      FHideFocusRect: Boolean;
+
+      procedure SetStyle(Value: TListBoxStyle);
+      procedure SetHideFocusRect(Value: Boolean);virtual;
+      procedure SetActiveBorderType(const Value: TElFlatBorderType);
+      procedure SetBackground(const Value: TBitmap);
+      procedure SetBorderSides(Value: TLMDBorderSides);
+      procedure SetFlat(const Value: boolean);
+      procedure SetFlatFocusedScrollBars(const Value: boolean);
+      procedure SetHorizontalScroll(Value: Boolean);
+
+      procedure SetImageForm(newValue : TElImageForm);
+
+      procedure SetInactiveBorderType(const Value: TElFlatBorderType);
+      procedure SetInvertSelection(const Value: boolean);
+      procedure SetSelectedFont(const Value: TFont);
+      procedure SetTransparent(const Value: boolean);
+      procedure SetTransparentSelection(Value: Boolean);
+      procedure SetUseBackground(const Value: boolean);
+      procedure BackgroundChanged(Sender: TObject);
+      procedure CancelLineHint;
+      procedure CMFontChanged(var Msg: TMessage); message CM_FONTCHANGED;
+      procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+      procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+      procedure CMParentColorChanged(var Msg: TMessage); message
+          CM_PARENTCOLORCHANGED;
+      procedure CMParentFontChanged(var Msg: TMessage); message CM_PARENTFONTCHANGED;
+      procedure DrawBackground(DC: HDC; R: TRect);
+      procedure DrawBackgroundEx(DC: HDC; R, SubR: TRect);
+      procedure DrawFlatBorder(DC: HDC; HDragging, VDragging : boolean);
+      procedure DrawParentControl(DC: HDC);
+      procedure DrawParentControlEx(DC: HDC; R: TRect);
+      procedure HintWndProc(var Message: TMessage);
+
+      procedure ImageFormChange(Sender : TObject);
+
+      procedure IntMouseMove(XPos, YPos : SmallInt);
+      procedure LBGetTopIndex(var Msg: TMessage); message LB_GETTOPINDEX;
+      procedure OnLineHintTimer(Sender : TObject);
+      procedure ResetHorizontalExtent; virtual;
+      procedure SelectedFontChanged(Sender: TObject);
+      procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+      procedure WMHScroll(var Message: TWMHScroll); message WM_HSCROLL;
+      procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+      procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+      procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+      procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+      procedure WMNCMouseMove(var Message: TWMNCMouseMove); message WM_NCMOUSEMOVE;
+      procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+      procedure WMVScroll(var Message: TWMVScroll); message WM_VSCROLL;
+
+      procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message
+          WM_WINDOWPOSCHANGED;
+
+      {$ifdef LMD_UNICODE}
+      procedure WMDeadChar(var Message: TWMDeadChar); message WM_DEADCHAR;
+      procedure WMIMEComposition(var Message: TMessage); message WM_IME_COMPOSITION;
+      {$endif}
+      procedure WMIMEStartComposition(var Message: TMessage); message
+          WM_IME_STARTCOMPOSITION;
+      procedure SetHorizontalExtent; virtual;
+      procedure SetColumnWidth;
+      procedure CMCtl3DChanged(var Message: TMessage); message CM_CTL3DCHANGED;
+      procedure CNCommand(var Message: TWMCommand); message CN_COMMAND;
+      procedure CNDrawItem(var Message: TWMDrawItem); message CN_DRAWITEM;
+      procedure CNMeasureItem(var Message: TWMMeasureItem); message CN_MEASUREITEM;
+      procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
+      procedure WMLButtonUp(var Message: TWMLButtonDown); message WM_LBUTTONUP;
+      procedure WMSize(var Message: TWMSize); message WM_SIZE;
+      procedure WMMouseWheel(var Message: TWMMouseWheel); message WM_MOUSEWHEEL;
+      procedure WMChar(var Message: TWMChar); message WM_CHAR;
+      function GetItemHeight: Integer;
+      function GetItemIndex: Integer;
+      function GetSelCount: Integer;
+      function GetSelected(Index: Integer): Boolean;
+      function GetTopIndex: Integer;
+      procedure SetBorderStyle(Value: TBorderStyle);
+      procedure SetColumns(Value: Integer);
+      procedure SetExtendedSelect(Value: Boolean);
+      procedure SetIntegralHeight(Value: Boolean);
+      procedure SetItemHeight(Value: Integer);
+      procedure SetItemIndex(Value: Integer);
+      procedure SetItems(Value: TLMDStrings);
+      procedure SetMultiSelect(Value: Boolean);
+      procedure SetSelected(Index: Integer; Value: Boolean);
+      procedure SetSorted(Value: Boolean);
+      procedure SetTabWidth(Value: Integer);
+      procedure SetTopIndex(Value: Integer);
+
+      function GetBackground: TBitmap; virtual;
+      procedure SetLineBorderActiveColor(Value: TColor);
+      procedure SetLineBorderInactiveColor(Value: TColor);
+      function CreateHintWindow: TElHintWindow; virtual;
+      procedure CreateParams(var Params: TCreateParams); override;
+      procedure CreateWnd; override;
+      procedure DestroyWnd; override;
+      procedure DrawItem(Index: Integer; R: TRect; State: TOwnerDrawState); virtual;
+      function GetItemWidth(Index: Integer): Integer; virtual;
+      function GetParentCtlHeight: Integer; virtual;
+      function GetParentCtlWidth: Integer; virtual;
+      function GetThemedElement: TThemedElement; override;
+
+      procedure IFMRepaintChildren(var Message: TMessage); message
+          IFM_REPAINTCHILDREN;
+
+      procedure Loaded; override;
+      procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+      function RealScreenToClient(APoint : TPoint): TPoint; virtual;
+      procedure WMNCPaint(var Msg: TWMNCPaint); message WM_NCPAINT;
+      procedure WndProc(var Message: TMessage); override;
+      function InternalGetItemData(Index: Integer): LongInt; dynamic;
+      procedure InternalSetItemData(Index: Integer; AData: Longint); dynamic;
+      function GetItemData(Index: Integer): LongInt; dynamic;
+      procedure SetItemData(Index: Integer; AData: LongInt); dynamic;
+      procedure ResetContent; dynamic;
+      procedure DeleteString(Index: Integer); dynamic;
+      procedure SetShowCheckBox(Value: Boolean);
+      function GetState(Index: Integer): TCheckBoxState;
+      procedure SetState(Index: Integer; Value: TCheckBoxState);
+      function GetCheckBoxSize: TSize;
+      procedure SetAllowGrayed(Value: Boolean);
+      procedure DrawFlatFrame(Canvas : TCanvas; R : TRect);
+      procedure OnImageListChange(Sender : TObject);
+      procedure SetImages(newValue : TCustomImageList);
+      procedure SetAlphaImages(newValue : TCustomImageList);
+      procedure AdjustItemHeight; virtual;
+      function GetImageIndex(Index: Integer): Integer;
+      procedure SetImageIndex(Index: Integer; Value: Integer);
+      procedure SetStatesSize(aSize : integer);
+      procedure SetImagesSize(aSize : integer);
+
+      {$IFDEF LMD_UNICODE}
+      procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+      {$ENDIF}
+
+      {$IFDEF LMD_UNICODE}
+      procedure SetHint(Value: TLMDString);
+      {$ENDIF}
+      procedure ItemsChange(Sender : TObject);
+
+      procedure StartClearSearchTimeoutThread;
+      procedure StopClearSearchTimeoutThread;
+      function DoPerformSearch(SearchText : TLMDString; AFromIndex: Integer = 0): Boolean; virtual;
+      procedure SearchTextTimeout(Sender : TObject);
+      function DoCompareItems(SearchText : String; ItemIndex : integer): Boolean;
+          virtual;
+
+      procedure DoDrawText(Sender : TObject; ACanvas: TCanvas; const ACaption: TLMDString;
+        var Rect: TRect; Flags: LongInt); virtual;
+
+      procedure MeasureItem(Index: Integer; var Height: Integer); virtual;
+      procedure SetUseSelectedFont(Value: Boolean);
+      procedure SetRightAlignedView(Value: Boolean);
+      procedure SetRightAlignedText(Value: Boolean);
+      procedure SetFocusedSelectColor(newValue: TColor);
+      procedure SetFocusedSelectTextColor(newValue: TColor);
+      procedure SetHideSelectColor(newValue: TColor);
+      procedure SetHideSelectTextColor(newValue: TColor);
+      procedure SetHideSelection(Value: Boolean);
+      procedure DefineProperties(Filer : TFiler); override;
+      procedure ReadSelectedColor(Reader : TReader);
+      procedure ReadSelectedFontColor(Reader : TReader);
+      procedure SetHighlightAlphaLevel(Value: Integer);
+      procedure TriggerChange;
+      procedure TriggerCheckStateChange(ItemNo : integer); virtual;
+      procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+      procedure WMKeyUp(var Message: TWMKeyUp); message WM_KEYUP;
+      procedure TriggerCheckBoxChange(ItemNo : integer; ItemState: TCheckBoxState);
+          virtual;
+      procedure TriggerMultiCheckEvent(FromItemNo, ToItemNo : integer); virtual;
+      procedure SetUseXPThemes(const Value : boolean); override;
+      procedure SetThemeMode(const Value: TLMDThemeMode);override;
+      procedure SetThemeGlobalMode(const Value: Boolean);override;
+
+      function GetCount:Integer;
+      procedure UpdateItemHeight; virtual;
+      procedure SetBorderColorFace(Value: TColor);
+      procedure SetBorderColorShadow(Value: TColor);
+      procedure SetBorderColorDkShadow(Value: TColor);
+      procedure SetBorderColorHighlight(Value: TColor);
+      procedure SetBorderColorWindow(Value: TColor);
+      property Count:Integer read GetCount;
+      property BorderStyle: TBorderStyle read FBorderStyle write SetBorderStyle
+          default bsSingle;
+      property Columns: Integer read FColumns write SetColumns default 0;
+      property ExtendedSelect: Boolean read FExtendedSelect write SetExtendedSelect
+          default True;
+      property IntegralHeight: Boolean read FIntegralHeight write SetIntegralHeight
+          default False;
+      property ItemHeight: Integer read GetItemHeight write SetItemHeight;
+      property MultiSelect: Boolean read FMultiSelect write SetMultiSelect default
+          False;
+      property ParentColor default False;
+      property Sorted: Boolean read FSorted write SetSorted default False;
+      property TabWidth: Integer read FTabWidth write SetTabWidth default 0;
+      property ItemIndex: Integer read GetItemIndex write SetItemIndex;
+      {$IFDEF LMD_UNICODE}
+      property Items: TLMDWideStrings read FListBoxStrings write SetItems;
+      {$ELSE}
+      property Items: TStrings read FListBoxStrings write SetItems;
+      {$ENDIF}
+      property SelCount: Integer read GetSelCount;
+      property TopIndex: Integer read GetTopIndex write SetTopIndex stored IsTopIndexStored;
+
+      property ActiveBorderType: TElFlatBorderType read FActiveBorderType write
+          SetActiveBorderType default fbtSunken;
+      property Background: TBitmap read GetBackground write SetBackground;
+      property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides
+        default [ebsLeft, ebsTop, ebsRight, ebsBottom];
+      property Flat: Boolean read FFlat write SetFlat default False;
+      property FlatFocusedScrollBars: Boolean read FFlatFocusedScrollBars write
+          SetFlatFocusedScrollBars default False;
+      property HorizontalScroll: Boolean read FHorizontalScroll write
+          SetHorizontalScroll default False;
+
+      property ImageForm: TElImageForm read FImgForm write SetImageForm;
+
+      property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write
+          SetInactiveBorderType default fbtSunkenOuter;
+      property InvertSelection: Boolean read FInvertSelection write
+          SetInvertSelection default False;
+      property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+          SetLineBorderActiveColor default clBlack;
+      property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+          SetLineBorderInactiveColor default clBlack;
+      {
+      property SelectedColor: TColor read FSelectedColor write SetSelectedColor
+          default clHighlight;
+      property SelectedFontColor: TColor read FSelectedFontColor write
+          SetSelectedFontColor default clHighlightText;
+      }
+      property SelectedFont: TFont read FSelectedFont write SetSelectedFont;
+      property ShowLineHint: Boolean read FShowLineHint write FShowLineHint default
+          false;
+      property Transparent: Boolean read FTransparent write SetTransparent default
+          False;
+      property TransparentSelection: Boolean read FTransparentSelection write
+          SetTransparentSelection default false;
+      property UseBackground: Boolean read FUseBackground write SetUseBackground
+          default False;
+      property TabStop default True;
+      property ShowCheckBox: Boolean read FShowCheckBox write SetShowCheckBox default
+          false;
+      property AllowGrayed: Boolean read FAllowGrayed write SetAllowGrayed default
+          true;
+      property Images: TCustomImageList read FImages write SetImages;
+      property AlphaForImages: TCustomImageList read FAlphaImages write SetAlphaImages;
+      property Style: TListBoxStyle read FStyle write SetStyle default lbStandard;
+      property UseSelectedFont: Boolean read FUseSelectedFont write
+          SetUseSelectedFont default false;
+      property RightAlignedView: Boolean read FRightAlignedView write
+          SetRightAlignedView default false;
+      property RightAlignedText: Boolean read FRightAlignedText write
+          SetRightAlignedText default false;
+      property FocusedSelectColor: TColor read FFocusedSelectColor write
+          SetFocusedSelectColor default clHighlight;
+      property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write
+          SetFocusedSelectTextColor default clHighlightText;
+      property HideSelectColor: TColor read FHideSelectColor write SetHideSelectColor
+          default clBtnFace;
+      property HideSelectTextColor: TColor read FHideSelectTextColor write
+          SetHideSelectTextColor default LMDElHideSelectTextColor;
+      property HideSelection: Boolean read FHideSelection write SetHideSelection
+          default true;
+      property HighlightAlphaLevel: Integer read FHighlightAlphaLevel write
+          SetHighlightAlphaLevel default 255;
+      property OnChange: TNotifyEvent read FOnChange write FOnChange;
+      property OnCheckStateChange: TElCheckStateChangeEvent read FOnCheckStateChange
+          write FOnCheckStateChange;
+      property OnMultiCheck : TElListBoxMultiCheckEvent read FOnMultiCheck write FOnMultiCheck;
+      property IncrementalSearchTimeout: Integer read FIncrementalSearchTimeout write
+          FIncrementalSearchTimeout default 500;
+    public
+      constructor Create(AOwner : TComponent); override;
+      destructor Destroy; override;
+      function ItemAtPos(Pos: TPoint; Existing: Boolean): Integer;
+      function ItemRect(Index: Integer): TRect;
+
+      //Validation support, November 2007, RS
+      procedure SetErrorMessage(val: TLMDString; errorLevel: integer);
+      function GetLastErrorMessage: TLMDString;
+      //end of Validation support
+
+      //@+ 2/5/03
+      procedure CheckAll;
+      procedure CheckSelected;
+      procedure GrayAll;
+      procedure GraySelected;
+      procedure UncheckAll;
+      procedure UncheckSelected;
+      property ForceSetItemIndex: boolean read FForceSetItemIndex write FForceSetItemIndex default false;
+      //@- 2/5/03
+      property Canvas: TCanvas read FCanvas;
+      property Selected[Index: Integer]: Boolean read GetSelected write SetSelected;
+      property State[Index: Integer]: TCheckBoxState read GetState write SetState;
+      property ImageIndex[Index: Integer]: Integer read GetImageIndex write
+          SetImageIndex;
+      //@+ 2/5/03
+      property OnCheckBoxChange: TElCheckBoxChangeEvent read FOnCheckBoxChange write FOnCheckBoxChange;
+      //@- 2/5/03
+      property OnDrawText: TDrawTextEvent read FOnDrawText write
+          FOnDrawText;
+      property OnDrawItem: TDrawItemEvent read FOnDrawItem write FOnDrawItem;
+      property OnMeasureItem: TMeasureItemEvent read FOnMeasureItem write FOnMeasureItem;
+      {< ELSCROLLBAR}
+      property UseCustomScrollBars : Boolean read fUseCustomScrollBars write SetUseCustomScrollBars
+        default True;
+      property HorzScrollBarStyles: TElCtrlScrollBarStyles read GetHorzScrollBar
+        write SetHorzScrollBar;
+      property VertScrollBarStyles: TElCtrlScrollBarStyles read GetVertScrollBar
+        write SetVertScrollBar;
+      property OnHorzScrollHintNeeded: TElScrollHintNeededEvent read GetHorzScrollHintNeeded
+        write SetHorzScrollHintNeeded;
+      property OnVertScrollHintNeeded: TElScrollHintNeededEvent read GetVertScrollHintNeeded
+        write SetVertScrollHintNeeded;
+      {> ELSCROLLBAR}
+    published
+      property DoubleBuffered;
+      {$IFDEF LMD_UNICODE}
+      property Hint: TLMDString read FHint write SetHint;
+      {$ENDIF}
+      property BorderColorFace : TColor read FBorderColorFace write SetBorderColorFace default
+          clBtnFace;
+      property BorderColorShadow : TColor read FBorderColorShadow write SetBorderColorShadow default
+          clBtnShadow;
+      property BorderColorDkShadow : TColor read FBorderColorDkShadow write SetBorderColorDkShadow default
+          cl3DDkShadow;
+      property BorderColorHighlight: TColor read FBorderColorHighlight write
+          SetBorderColorHighlight default clBtnHighlight;
+      property BorderColorWindow: TColor read FBorderColorWindow write
+          SetBorderColorWindow default clWindow;
+      property HideFocusRect: Boolean read FHideFocusRect write SetHideFocusRect default False;
+    end;
+
+    TElListBox = class(TCustomElListBox)
+    published
+      property AllowGrayed;
+      property BorderStyle;
+      property Columns;
+      property ExtendedSelect;
+      property FocusedSelectColor;
+      property FocusedSelectTextColor;
+      property HideSelection;
+      property HideSelectColor;
+      property HideSelectTextColor;
+      property IntegralHeight;
+      property IncrementalSearchTimeout;
+      property ItemHeight;
+      property MultiSelect;
+      property ParentColor;
+      property Sorted;
+      property TabWidth;
+      property ItemIndex;
+      property Items;
+      property SelCount;
+      property TopIndex;
+      property ShowCheckBox;
+      property ThemeMode;
+      property ThemeGlobalMode;
+
+      property ActiveBorderType;
+      property Background;
+      property BorderSides;
+      property Flat;
+      property Ctl3D;
+      property ParentCtl3D;
+      property Font;
+      property FlatFocusedScrollBars;
+      property HighlightAlphaLevel;
+      property HorizontalScroll;
+      property Images;
+      property AlphaForImages;
+
+      property ImageForm;
+
+      property InactiveBorderType;
+      property InvertSelection;
+      property LineBorderActiveColor;
+      property LineBorderInactiveColor;
+
+      property SelectedFont;
+      property ShowLineHint;
+      property Transparent;
+      property TransparentSelection;
+      property UseBackground;
+      property UseSelectedFont;
+      property TabStop;
+      property ParentFont;
+
+      property OnChange;
+      property OnClick;
+      property OnCheckStateChange;
+      property OnMultiCheck;
+      //@+ 2/5/03
+      property OnCheckBoxChange;
+      //@- 2/5/03
+      property OnContextPopup;
+      property OnDblClick;
+      property OnDragDrop;
+      property OnDragOver;
+      property OnEndDock;
+      property OnEndDrag;
+      property OnEnter;
+      property OnExit;
+      property OnKeyDown;
+      property OnKeyPress;
+      property OnKeyUp;
+      property OnMouseDown;
+      property OnMouseMove;
+      property OnMouseUp;
+      property OnResize;
+      property OnStartDock;
+      property OnStartDrag;
+
+      property Align;
+      property Anchors;
+      property BiDiMode;
+      property Color;
+      property Constraints;
+      property DragCursor;
+      property DragKind;
+      property DragMode;
+      property Enabled;
+      property ImeMode;
+      property ImeName;
+      property ParentBiDiMode;
+      property ParentShowHint;
+      property PopupMenu;
+      property ShowHint;
+      property TabOrder;
+      property Visible;
+      property Style;
+      property OnDrawItem;
+      property OnMeasureItem;
+      {< ELSCROLLBAR}
+      property UseCustomScrollBars;
+      property HorzScrollBarStyles;
+      property VertScrollBarStyles;
+      {> ELSCROLLBAR}
+      property RightAlignedView;
+    end;
+
+implementation
+
+end.

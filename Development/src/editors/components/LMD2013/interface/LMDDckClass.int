@@ -1,0 +1,87 @@
+unit LMDDckClass;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDckClass unit (YB)
+---------------------
+Unit contains bases classes needed in LMD DockingPack.
+
+Changes
+-------
+Release 4.0 (January 2009)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, GraphUtil, Controls,
+  LMDTypes;
+
+//{$R LMDDckClass.res}
+
+{************************** LMDGradientFillCanvas *****************************}
+
+type
+  TLMDGradientDirection = {$IFDEF LMDCOMP9} GraphUtil.TGradientDirection
+                          {$ELSE} (gdHorizontal, gdVertical) {$ENDIF};
+  TLMDSide = alTop..alRight;
+
+procedure LMDGradientFillCanvas(const ACanvas: TCanvas; const AStartColor,
+                                AEndColor: TColor; const ARect: TRect;
+                                const Direction: TLMDGradientDirection);
+function  LMDGetHighLightColor(const Color: TColor;
+                               Luminance: Integer = 19): TColor;
+function  LMDGetShadowColor(const Color: TColor;
+                            Luminance: Integer = -50): TColor;
+
+{******************************* Other Utils **********************************}
+
+const
+  LMDOppsiteSide: array[TLMDSide] of TLMDSide = (alBottom, alTop, alRight,
+                                                 alLeft);
+
+function  LMDGetRectSide(const ARect: TRect; ASide: TLMDSide): Integer;
+procedure LMDSetRectSide(var ARect: TRect; ASide: TLMDSide; AValue: Integer);
+procedure LMDGetRectCorner(const ARect: TRect; AHorz, AVert: TLMDSide;
+                           ACornerSize: Integer; AResult: PPoint);
+procedure LMDInflateRectSide(var ARect: TRect; ASide: TLMDSide;
+                             AOffset: Integer);
+procedure LMDDrawTextWithElipsis(ACanvas: TCanvas; const S: TLMDString;
+                                 const R: TRect);
+procedure LMDDrawOrientedText(ACanvas: TCanvas; const S: TLMDString;
+                              X, Y: Integer; const R: TRect);
+procedure LMDDrawParentBackground(AWnd: HWND; ACanvas: TCanvas; R: PRect);
+
+implementation
+
+end.

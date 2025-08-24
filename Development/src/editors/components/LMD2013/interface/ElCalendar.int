@@ -1,0 +1,424 @@
+unit ElCalendar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCalendar unit
+---------------
+
+Changes
+-------
+Release 6.0 (March 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDTypes, Classes, Windows, Messages, Graphics, Controls, StdCtrls, Forms, Buttons,
+  Types, Grids, ImgList, Math, SysUtils, Themes,
+  ElVCLUtils, ElStyleMan, ElImgFrm, LMDUtils, ElCalendarDefs, 
+  LMDElConst, intfLMDBase,  LMDObjectList, LMDGraph,  LMDThemes,LMDClass, 
+  LMDDateUtils, LMDProcs;
+
+type
+
+  TElCalendar = class(TCustomGrid, ILMDComponent)
+  private
+    FCustomCalendarNames: TElCustomCalendarNames;
+    FAbout: TLMDAboutVar;
+    FHolidayColor : TColor;
+    FShowPeriods : Boolean;
+    FPeriodStart : TDateTime;
+    FPeriodLength : Word;
+    FPeriodInterval : Word;
+    FPeriodColor : TColor;
+    FShowHolidays : Boolean;
+    FHolidays : TElHolidays;
+    FWeekEndColor : TColor;
+    FWeekEndDays : TElWeekEndDays;
+    FShowWeekNum : Boolean;
+    FDate : TDateTime;
+    FMonthOffset : Integer;
+    FOnChange : TNotifyEvent;
+    FReadOnly : Boolean;
+    FStartOfWeek : TDayOfWeek;
+    FUpdating : Boolean;
+    FUserNavigation : boolean;
+    FUseCurrentDate : Boolean;
+    FTranslateDays : boolean;
+    FTmpBmp : TBitmap;
+    FImgFormChLink  : TImgFormChangeLink;
+    FImgForm : TElImageForm;
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FMouseOver : boolean;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FFlat : boolean;
+    FActiveBorderType : TElFlatBorderType;
+    FInactiveBorderType : TElFlatBorderType;
+    FUseLineColors: Boolean;
+    FBorderSides: TLMDBorderSides;
+    FSelectionBorder: TElFlatBorderType;
+    FDayCellBorder: TElFlatBorderType;
+    FCurrentDayBorder: TElFlatBorderType;
+    FCurrentDayBitmap: TBitmap;
+    FCurrentDayUseBitmap: Boolean;
+    FLastHit : TGridCoord;
+    FWeekNumCellBorder: TElFlatBorderType;
+    procedure NamesChanged(Sender: TObject);
+    procedure SetActiveBorderType(newValue : TElFlatBorderType);
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType);
+    function GetCellText(ACol, ARow : Integer) : TLMDString;//string;
+    function GetDateElement(Index : Integer) : Integer;
+    procedure SetCalendarDate(Value : TDateTime);
+    procedure SetDateElement(Index : Integer; Value : Integer);
+    procedure SetStartOfWeek(Value : TDayOfWeek);
+    procedure SetUseCurrentDate(Value : Boolean);
+    function StoreCalendarDate : Boolean;
+    procedure SetShowWeekNum(newValue : Boolean);
+    procedure SetWeekEndDays(newValue : TElWeekEndDays);
+    procedure SetWeekEndColor(newValue : TColor);
+    procedure CMHintShow(var Msg : TCMHintShow); message CM_HINTSHOW;
+    procedure SetHolidays(newValue : TElHolidays);
+    procedure FixHolidayDate(AHoliday : TElHoliday; var Date : TDateTime);
+    procedure SetShowHolidays(newValue : Boolean);
+    procedure SetShowPeriods(newValue : Boolean);
+    procedure SetPeriodStart(newValue : TDateTime);
+    procedure SetPeriodLength(newValue : Word);
+    procedure SetPeriodInterval(newValue : Word);
+    procedure SetPeriodColor(newValue : TColor);
+    procedure SetHolidayColor(newValue : TColor);
+    procedure SetDate(newValue : TDateTime);
+    procedure SetFlat(newValue : Boolean);
+    procedure SetTranslateDays(value : boolean);
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure StyleMgrChange(Sender : TObject);
+    procedure UpdateStyle;
+
+    procedure DrawFlatBorder;
+    procedure CMMouseEnter(var Msg : TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure WMNCPaint(var Msg : TWMNCPaint); message WM_NCPAINT;
+    procedure WMSetFocus(var Msg : TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg : TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMPaint(var Msg : TWMPaint); message WM_PAINT;
+    procedure WMVScroll(var Msg : TWMVScroll); message WM_VSCROLL;
+    procedure WMHScroll(var Msg : TWMHScroll); message WM_HSCROLL;
+    procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure WMSize(var Message : TWMSize); message WM_SIZE;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMWindowPosChanging(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGING;
+    procedure IFMRepaintChildren(var Message: TMessage); message IFM_REPAINTCHILDREN;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+
+    function StoreDate: boolean;
+    procedure SetLineColorLight(Value: TColor);
+    procedure SetLineColorDark(Value: TColor);
+    procedure SetUseLineColors(Value: Boolean);
+    procedure SetSelectionBorder(Value: TElFlatBorderType);
+    procedure SetDayCellBorder(Value: TElFlatBorderType);
+    procedure SetCurrentDayBitmap(Value : TBitmap);
+    procedure SetCurrentDayUseBitmap(Value : Boolean);
+    procedure SetCurrentDayBorder(Value: TElFlatBorderType);
+    procedure SetWeekNumCellBorder(Value: TElFlatBorderType);
+    procedure SetCustomCalendarNames(const Value: TElCustomCalendarNames);
+  protected
+    FLineBorderColor : TColor;
+    FLineColorLight: TColor;
+    FLineColorDark: TColor;
+    FUseSystemStartOfWeek: Boolean;
+    FOnDetermineHoliday: TElHolidayEvent;
+    FFocusedSelectColor: TColor;
+    FFocusedSelectTextColor: TColor;
+    FHideSelectColor: TColor;
+    FHideSelection: Boolean;
+    FHideSelectTextColor: TColor;
+    FBackground: TBitmap;
+    FBackgroundType: TLMDBackgroundType;
+    FGradientEndColor: TColor;
+    FGradientStartColor: TColor;
+    FGradientSteps: Integer;
+    FGridLineColor: TColor;
+    FHighlightAlphaLevel: Integer;
+    FDayNameColor: TColor;
+    FWeekNumColor: TColor;
+    FDayNameTextColor: TColor;
+    FWeekNumTextColor: TColor;
+    FOnBeforeCellDraw: TBeforeCellDrawEvent;
+    FShowOtherMonthDays: Boolean;
+    FOtherMonthDayColor: TColor;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+  procedure SetAutoSize(Value: Boolean); override;
+  procedure CalcSizes;virtual;
+    procedure SetLineBorderColor(Value: TColor);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure ImageFormChange(Sender : TObject);
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    {$endif}
+    procedure Change; dynamic;
+    procedure ChangeMonth(Delta : Integer);
+    procedure Click; override;
+    function DaysThisMonth : Integer; virtual;
+    function IsLeapYear(AYear : Integer) : Boolean; virtual;
+    function SelectCell(ACol, ARow : Longint) : Boolean; override;
+    procedure Loaded; override;
+    procedure UpdateFrame;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure SetUseSystemStartOfWeek(Value: Boolean);
+    procedure TriggerDetermineHoliday(ADay, AMonth, AYear : word; var IsHoliday : boolean);
+        virtual;
+    procedure SetFocusedSelectColor(newValue: TColor);
+    procedure SetFocusedSelectTextColor(newValue: TColor);
+    procedure SetHideSelectColor(newValue: TColor);
+    procedure SetHideSelection(Value: Boolean);
+    procedure SetHideSelectTextColor(newValue: TColor);
+    procedure SetBackground(newValue : TBitmap);
+    procedure SetBackgroundType(newValue : TLMDBackgroundType);
+    procedure SetGradientEndColor(newValue : TColor);
+    procedure SetGradientStartColor(newValue : TColor);
+    procedure SetGradientSteps(newValue : Integer);
+    procedure RedoTmpBmp;
+    procedure ImageChange(Sender : TObject);
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    procedure Paint; override;
+    procedure SetGridLineColor(Value: TColor);
+    procedure DrawBackground(Canvas : TCanvas);
+    procedure DefineProperties(Filer : TFiler); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure DrawCell(ACol, ARow : Longint; ARect : TRect; AState :TGridDrawState); override;
+    procedure SetHighlightAlphaLevel(Value: Integer);
+    procedure SetDayNameColor(Value: TColor);
+    procedure SetWeekNumColor(Value: TColor);
+    procedure SetDayNameTextColor(Value: TColor);
+    procedure SetWeekNumTextColor(Value: TColor);
+    function GetGridVertLines: Boolean;
+    procedure SetGridVertLines(Value: Boolean);
+    function GetGridHorzLines: Boolean;
+    procedure SetGridHorzLines(Value: Boolean);
+    procedure TriggerBeforeCellDraw(Canvas : TCanvas; RowNum, ColNum : integer; Date : TDateTime;
+        CellType : TElCalendarCellTypes);
+    function DaysPrevMonth: Integer; virtual;
+    procedure SetShowOtherMonthDays(Value: Boolean);
+    procedure SetOtherMonthDayColor(Value: TColor);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure NextMonth;
+    procedure NextYear;
+    procedure PrevMonth;
+    procedure PrevYear;
+    procedure UpdateCalendar; virtual;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
+
+    procedure MouseToCell(X, Y : Integer; var ACol, ARow : Longint);
+
+    property CalendarDate : TDateTime read FDate write SetCalendarDate stored StoreCalendarDate;
+    property CellText[ACol, ARow : Integer] : TLMDString read GetCellText;
+    function IsHoliday(AYear, AMonth, ADay : integer) : Boolean;
+    function IsInPeriod(AYear, AMonth, ADay : word) : Boolean;
+
+    function IsRestHoliday(AYear, AMonth, ADay : word) : Boolean;
+    function GetEffectiveHeight: Integer;
+    function GetEffectiveWidth: Integer;
+    function getLMDPackage:TLMDPackageID;
+  published
+    property CustomCalendarNames: TElCustomCalendarNames read FCustomCalendarNames write SetCustomCalendarNames;
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Flat : Boolean read FFlat write SetFlat; { Published }
+
+    property Date : TDateTime read FDate write SetDate stored StoreDate;
+    property Day : Integer index 3 read GetDateElement write SetDateElement stored False;
+    property Holidays : TElHolidays read FHolidays write SetHolidays;
+    property Month : Integer index 2 read GetDateElement write SetDateElement stored False;
+    property ReadOnly : Boolean read FReadOnly write FReadOnly default False;
+
+    property StartOfWeek : TDayOfWeek read FStartOfWeek write SetStartOfWeek default 0;
+    property TranslateDays : boolean read FTranslateDays write SetTranslateDays default true;
+    property UseCurrentDate : Boolean read FUseCurrentDate write SetUseCurrentDate default True;
+    property Year : Integer index 1 read GetDateElement write SetDateElement stored False;
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+    property ImageForm : TElImageForm read FImgForm write SetImageForm;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+
+    property ShowWeekNum : Boolean read FShowWeekNum write SetShowWeekNum default False;
+    property WeekEndDays : TElWeekEndDays read FWeekEndDays write SetWeekEndDays  default [Sat, Sun];
+    property WeekEndColor : TColor read FWeekEndColor write SetWeekEndColor default clRed;
+    property ShowHolidays : Boolean read FShowHolidays write SetShowHolidays default True;
+    property ShowPeriods : Boolean read FShowPeriods write SetShowPeriods default False;
+    property PeriodStart : TDateTime read FPeriodStart write SetPeriodStart;
+    property PeriodLength : Word read FPeriodLength write SetPeriodLength default 1;
+    property PeriodInterval : Word read FPeriodInterval write SetPeriodInterval default 28;
+    property PeriodColor : TColor read FPeriodColor write SetPeriodColor default clAqua;
+    property HolidayColor : TColor read FHolidayColor write SetHolidayColor default clWindowText;
+    property ActiveBorderType : TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;  { Published }
+    property InactiveBorderType : TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;  { Published }
+    property UserNavigation : boolean read FUserNavigation write FUserNavigation default False;
+    property LineColorLight: TColor read FLineColorLight write SetLineColorLight
+        stored FUseLineColors default clWindow;
+    property LineColorDark: TColor read FLineColorDark write SetLineColorDark
+        stored FUseLineColors default clBtnFace;
+    property LineBorderColor: TColor read FLineBorderColor write SetLineBorderColor default clWindowText;
+    property UseSystemStartOfWeek: Boolean read FUseSystemStartOfWeek write
+        SetUseSystemStartOfWeek default True;
+    property UseLineColors: Boolean read FUseLineColors write SetUseLineColors
+        default false;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides default [ebsLeft, ebsTop, ebsRight, ebsBottom];
+    property SelectionBorder: TElFlatBorderType read FSelectionBorder write
+        SetSelectionBorder default fbtSunken;
+    property DayCellBorder: TElFlatBorderType read FDayCellBorder write
+        SetDayCellBorder default fbtLine;
+    property CurrentDayBorder: TElFlatBorderType read FCurrentDayBorder write
+        SetCurrentDayBorder default fbtSunken;
+    property CurrentDayUseBitmap: Boolean read FCurrentDayUseBitmap write SetCurrentDayUseBitmap default false;
+    property CurrentDayBitmap: TBitmap read FCurrentDayBitmap write SetCurrentDayBitmap;
+    property OnDetermineHoliday: TElHolidayEvent read FOnDetermineHoliday write
+        FOnDetermineHoliday;
+    property FocusedSelectColor: TColor read FFocusedSelectColor write
+        SetFocusedSelectColor default clHighlight;
+    property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write
+        SetFocusedSelectTextColor default clHighlightText;
+    property HideSelectColor: TColor read FHideSelectColor write SetHideSelectColor
+        default clBtnFace;
+    property HideSelection: Boolean read FHideSelection write SetHideSelection
+        default true;
+    property HideSelectTextColor: TColor read FHideSelectTextColor write
+        SetHideSelectTextColor default LMDElHideSelectTextColor;
+    property Background: TBitmap read FBackground write SetBackground;
+    property BackgroundType: TLMDBackgroundType read FBackgroundType write
+        SetBackgroundType default bgtColorFill;
+    property GradientEndColor: TColor read FGradientEndColor write
+        SetGradientEndColor default clBlack;
+    property GradientStartColor: TColor read FGradientStartColor write
+        SetGradientStartColor default clBlack;
+    property GradientSteps: Integer read FGradientSteps write SetGradientSteps
+        default 16;
+    property GridLineColor: TColor read FGridLineColor write SetGridLineColor
+        default clBtnFace;
+    property HighlightAlphaLevel: Integer read FHighlightAlphaLevel write
+        SetHighlightAlphaLevel default 255;
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property DayNameColor: TColor read FDayNameColor write SetDayNameColor default
+        clBtnFace;
+    property WeekNumColor: TColor read FWeekNumColor write SetWeekNumColor default
+        clBtnFace;
+    property DayNameTextColor: TColor read FDayNameTextColor write
+        SetDayNameTextColor default clBtnText;
+    property WeekNumTextColor: TColor read FWeekNumTextColor write
+        SetWeekNumTextColor default clBtnText;
+    property WeekNumCellBorder: TElFlatBorderType read FWeekNumCellBorder write
+        SetWeekNumCellBorder default fbtNone;
+    property GridVertLines: Boolean read GetGridVertLines write SetGridVertLines
+        default true;
+    property GridHorzLines: Boolean read GetGridHorzLines write SetGridHorzLines
+        default true;
+    property OnBeforeCellDraw: TBeforeCellDrawEvent read FOnBeforeCellDraw write
+        FOnBeforeCellDraw;
+    property ShowOtherMonthDays: Boolean read FShowOtherMonthDays write
+        SetShowOtherMonthDays default false;
+    property OtherMonthDayColor: TColor read FOtherMonthDayColor write
+        SetOtherMonthDayColor default clGrayText;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+
+  property AutoSize;
+  property Align;
+    property BorderStyle;
+    property Color;
+    property Ctl3D;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseMove;
+    property OnMouseDown;
+    property OnMouseUp;
+    property OnStartDrag;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+    {$IFDEF LMCCOMP14}
+    property OnGesture;
+    property Touch;
+    {$ENDIF}
+    end;
+
+implementation
+
+end.

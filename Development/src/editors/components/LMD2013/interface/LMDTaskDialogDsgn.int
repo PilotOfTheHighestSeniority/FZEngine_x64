@@ -1,0 +1,243 @@
+unit LMDTaskDialogDsgn;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD-Tools Shared(X) LMDTaskDialog Designer (AH)
+-----------------------------------------------
+
+Changes
+-------
+Release 8.0 (May 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms,
+  Dialogs, ComCtrls, StdCtrls, ImgList, LMDTaskDlg, LMDTaskDialogButtonDsgn,
+  ExtCtrls, LMDStrings, LMDTypes;
+
+type
+  TLMDTaskDialogDesigner = class(TForm)
+    pgTaskDialogSetup: TPageControl;
+    tabGeneral: TTabSheet;
+    tabIcons: TTabSheet;
+    btnShowDialog: TButton;
+    tabExpanded: TTabSheet;
+    tabButtons: TTabSheet;
+    tabRadio: TTabSheet;
+    GroupBox1: TGroupBox;
+    chbOk: TCheckBox;
+    chbCancel: TCheckBox;
+    chbYes: TCheckBox;
+    chbNo: TCheckBox;
+    chbRetry: TCheckBox;
+    chbClose: TCheckBox;
+    GroupBox2: TGroupBox;
+    chbUseCommandLinks: TCheckBox;
+    chbUseCommandLinksNoIcon: TCheckBox;
+    lstvButtons: TListView;
+    btnAddButton: TButton;
+    btnEditButton: TButton;
+    btnDelButton: TButton;
+    GroupBox3: TGroupBox;
+    GroupBox4: TGroupBox;
+    lstvMainIcon: TListView;
+    lstvFooterIcon: TListView;
+    btnMainIcon: TButton;
+    btnFooterIcon: TButton;
+    chbCustomFooterIcon: TCheckBox;
+    chbCustomMainIcon: TCheckBox;
+    dlgOpenIcon: TOpenDialog;
+    imgMainIcons: TImageList;
+    imgFooterIcons: TImageList;
+    imgState: TImageList;
+    btnEnableButton: TButton;
+    btnDisableButton: TButton;
+    grbDefault: TGroupBox;
+    cmbDefaultButton: TComboBox;
+    Label5: TLabel;
+    GroupBox5: TGroupBox;
+    GroupBox6: TGroupBox;
+    edtExpandedInfo: TMemo;
+    Label6: TLabel;
+    edtCollapsedText: TEdit;
+    edtExpandedText: TEdit;
+    Label7: TLabel;
+    Label8: TLabel;
+    btnOk: TButton;
+    btnCancel: TButton;
+    chbExpandFooterArea: TCheckBox;
+    chbExpandedByDefault: TCheckBox;
+    tabProgressBar: TTabSheet;
+    GroupBox7: TGroupBox;
+    chbShowProgressbar: TCheckBox;
+    chbMarqueBar: TCheckBox;
+    Label9: TLabel;
+    edtMarqueeSpeed: TEdit;
+    Label10: TLabel;
+    edtMin: TEdit;
+    Label11: TLabel;
+    edtMax: TEdit;
+    Label12: TLabel;
+    edtPosition: TEdit;
+    cmbState: TComboBox;
+    Label13: TLabel;
+    udMin: TUpDown;
+    udMax: TUpDown;
+    udPosition: TUpDown;
+    udMarqueSpeed: TUpDown;
+    btnClear: TButton;
+    GroupBox8: TGroupBox;
+    Label14: TLabel;
+    cmbDefaultRadioBtn: TComboBox;
+    btnClearBtn: TButton;
+    GroupBox9: TGroupBox;
+    lstvRadionButton: TListView;
+    btnAddRadioBtn: TButton;
+    btnEditRadioBtn: TButton;
+    btnDeleteBtn: TButton;
+    btnEnableRadioBtn: TButton;
+    btnDisableRadioBtn: TButton;
+    GroupBox10: TGroupBox;
+    GroupBox11: TGroupBox;
+    imgFooterIconPreview: TImage;
+    imgMainIconPreview: TImage;
+    GroupBox12: TGroupBox;
+    edtFooterText: TEdit;
+    Label15: TLabel;
+    edtVerification: TEdit;
+    chbVerificationChecked: TCheckBox;
+    Label4: TLabel;
+    edtContent: TEdit;
+    Label3: TLabel;
+    edtMainInstruction: TEdit;
+    Label2: TLabel;
+    edtCaption: TEdit;
+    Label1: TLabel;
+    GroupBox13: TGroupBox;
+    chbCanMinimized: TCheckBox;
+    chbAllowCancel: TCheckBox;
+    chbCallbackTimer: TCheckBox;
+    chbRTLLayout: TCheckBox;
+    chbEnableHyperLinks: TCheckBox;
+    chbPositionRelative: TCheckBox;
+    btnContentEdit: TButton;
+    btnMainTextEdit: TButton;
+    btnFooterEdit: TButton;
+    procedure chbCustomFooterIconClick(Sender: TObject);
+    procedure chbCustomMainIconClick(Sender: TObject);
+    procedure btnEnableButtonClick(Sender: TObject);
+    procedure btnDisableButtonClick(Sender: TObject);
+    procedure btnShowDialogClick(Sender: TObject);
+    procedure edtCaptionChange(Sender: TObject);
+    procedure edtMainInstructionChange(Sender: TObject);
+    procedure edtContentChange(Sender: TObject);
+    procedure edtVerificationChange(Sender: TObject);
+    procedure edtExpandedInfoChange(Sender: TObject);
+    procedure edtCollapsedTextChange(Sender: TObject);
+    procedure edtExpandedTextChange(Sender: TObject);
+    procedure chbOkClick(Sender: TObject);
+    procedure chbYesClick(Sender: TObject);
+    procedure addCommonButtonToCheckbox(AButton: TLMDTaskDialogCommonButton);
+    procedure removeCommonButtonToCheckbox(AButton: TLMDTaskDialogCommonButton);
+    procedure chbNoClick(Sender: TObject);
+    procedure chbCancelClick(Sender: TObject);
+    procedure chbRetryClick(Sender: TObject);
+    procedure chbCloseClick(Sender: TObject);
+    procedure chbUseCommandLinksClick(Sender: TObject);
+    procedure chbUseCommandLinksNoIconClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure chbExpandFooterAreaClick(Sender: TObject);
+    procedure chbExpandedByDefaultClick(Sender: TObject);
+    procedure chbShowProgressbarClick(Sender: TObject);
+    procedure chbMarqueBarClick(Sender: TObject);
+    procedure cmbStateChange(Sender: TObject);
+    procedure udMinChanging(Sender: TObject; var AllowChange: Boolean);
+    procedure udMaxChanging(Sender: TObject; var AllowChange: Boolean);
+    procedure udPositionChanging(Sender: TObject; var AllowChange: Boolean);
+    procedure udMarqueSpeedChanging(Sender: TObject; var AllowChange: Boolean);
+    procedure cmbDefaultButtonChange(Sender: TObject);
+    procedure lstvMainIconSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
+    procedure lstvFooterIconSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
+    procedure btnAddButtonClick(Sender: TObject);
+    procedure lstvButtonsSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
+    procedure btnClearBtnClick(Sender: TObject);
+    procedure btnEditButtonClick(Sender: TObject);
+    procedure btnDelButtonClick(Sender: TObject);
+    procedure edtFooterTextChange(Sender: TObject);
+    procedure btnClearClick(Sender: TObject);
+    procedure btnAddRadioBtnClick(Sender: TObject);
+    procedure btnEditRadioBtnClick(Sender: TObject);
+    procedure btnDeleteBtnClick(Sender: TObject);
+    procedure btnEnableRadioBtnClick(Sender: TObject);
+    procedure btnDisableRadioBtnClick(Sender: TObject);
+    procedure btnMainIconClick(Sender: TObject);
+    procedure btnFooterIconClick(Sender: TObject);
+    procedure chbVerificationCheckedClick(Sender: TObject);
+    procedure chbAllowCancelClick(Sender: TObject);
+    procedure chbCanMinimizedClick(Sender: TObject);
+    procedure chbCallbackTimerClick(Sender: TObject);
+    procedure chbRTLLayoutClick(Sender: TObject);
+    procedure lstvRadionButtonSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
+    procedure chbEnableHyperLinksClick(Sender: TObject);
+    procedure chbPositionRelativeClick(Sender: TObject);
+    procedure cmbDefaultRadioBtnChange(Sender: TObject);
+    procedure lstvRadionButtonChange(Sender: TObject; Item: TListItem;
+      Change: TItemChange);
+    procedure lstvButtonsChange(Sender: TObject; Item: TListItem;
+      Change: TItemChange);
+    procedure btnMainTextEditClick(Sender: TObject);
+    procedure btnFooterEditClick(Sender: TObject);
+    procedure btnContentEditClick(Sender: TObject);
+  private
+    FTaskDialog: TLMDTaskDialog;
+    procedure SetTaskDialog(const Value: TLMDTaskDialog);
+    procedure AddIconToMainIcons(ACaption: string; AIcon: PChar);
+    procedure AddIconToFooterIcons(ACaption: string; AIcon: PChar);
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property TaskDialog: TLMDTaskDialog read FTaskDialog write SetTaskDialog;
+  end;
+
+var
+  LMDTaskDialogDesigner: TLMDTaskDialogDesigner = nil;
+
+implementation
+
+end.

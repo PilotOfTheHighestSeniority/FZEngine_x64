@@ -1,0 +1,387 @@
+unit ElDBLookupCtrls;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBLookupCtrls unit
+--------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+(*
+
+Version History
+
+23/10/2004
+  Released support fkLookup fields like native Delphi DBLookup
+  controllers such TDBLookupComboBox or TDBLookupListBox
+
+03/19/2003
+
+ fixed comparision of variants
+
+08/11/2002
+
+  TDBLookupListBox - now works via virtual list. Works only for Style in [lbVirtual, lbVirtualOwnerDraw]
+  Delphi 6/7 only.
+{todo: In IDE Cut(Copy)/Paste doesn't work. It's OK with Wide LookupListBox .}
+*)
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs, DB, DBCtrls,
+  Variants,
+  StdCtrls,
+  {$IFDEF LMD_UNICODE}
+  ElDBWidelookupControls,
+  {$else}
+  ElACtrls,
+  {$endif}
+  LMDTypes,
+  LMDGraphUtils,
+  ElVCLUtils;
+
+type
+  {$IFDEF LMD_UNICODE}
+  TElDBLookupListBox = class(TElWideDBLookupListbox);
+  TElDBLookupComboBox = class(TElWideDBLookupCombobox);
+  {$else}
+  TElDBLookupListBox = class;
+  TElDBLookupComboBox = class;
+  TElDBLookupListControl = class;
+
+  TElNotInListEvent = procedure(Sender: TObject; Text: string;
+    var Accept: boolean) of object;
+
+  TElDBLookupListControl = class(TDBLookupControl)
+  private
+    { Private declarations }
+    FElDBLookupListBox: TElDBLookupListBox;
+    FSelected: integer;
+    FUpdate: Boolean;
+    FSavedOnUpdateDataEvent: TNotifyEvent;
+    //vAd:
+    fOLDListState :TDataSetState;
+  protected
+    { Protected declarations }
+    procedure KeyValueChanged; override;
+    procedure UpdateListFields; override;
+    //vAd:
+    procedure UpdateBuffer;
+
+    procedure SelectCurrent;
+    procedure Select( Value: Integer );
+    procedure UpdateData(Sender: TObject);
+    procedure ListLinkDataChanged; override;
+  public
+    { Public declarations }
+    function ExecuteAction( Action: TBasicAction ): Boolean; override;
+    function UpdateAction( Action: TBasicAction ): Boolean; override;
+  published
+    { Published declarations }
+  end;
+
+  TElDBLookUpComboControl = class( TDBLookupControl )
+  private
+    { Private declarations }
+    FElDBLookupComboBox: TElDBLookupComboBox;
+    FSelected: integer;
+    FSavedOnUpdateDataEvent: TNotifyEvent;
+    FUpdate: Boolean;
+  protected
+    { Protected declarations }
+    procedure KeyValueChanged; override;
+    procedure UpdateListFields; override;
+    procedure SelectCurrent;
+    procedure Select( Value: Integer );
+    property Selected: integer read FSelected;
+    procedure UpdateData(Sender: TObject);
+  public
+    { Public declarations }
+    function ExecuteAction( Action: TBasicAction ): Boolean; override;
+    function UpdateAction( Action: TBasicAction ): Boolean; override;
+
+  published
+    { Published declarations }
+  end;
+
+//  TOwnerDrawState = ElVCLUtils.TOwnerDrawState;
+
+  TElDBLookupListBox = class( TElAdvancedListBox )
+  private
+    { Private declarations }
+    FElDBLookupControl: TElDBLookupListControl;
+    FOnChange : TNotifyEvent;
+    FReadOnly: Boolean;
+    FFieldCount: integer;
+
+    //vAd: FFields: array of TStrings;
+    FFieldWidth: array of integer;
+
+    procedure SetDataSource( Value: TDataSource );
+    procedure SetListSource( Value: TDataSource );
+    procedure SetDataFieldName( const Value: string );
+    procedure SetListFieldName( const Value: string );
+    procedure SetKeyFieldName( const Value: string );
+    procedure SetKeyValue( const Value: Variant );
+    procedure SetListFieldIndex( Value: integer );
+    function GetField: TField;
+    function GetListFieldIndex: integer;
+    function GetDataSource: TDataSource;
+    function GetListSource: TDataSource;
+    function GetListFieldName: string;
+    function GetDataFieldName: string;
+    function GetKeyFieldName: string;
+    function GetKeyValue: Variant;
+    function GetSelectedString: string;
+    procedure WMLButtonDown( var Message: TWMLButtonDown ); message WM_LBUTTONDOWN;
+    procedure WMLButtonDblClk( var Message: TWMLButtonDblClk ); message WM_LBUTTONDBLCLK;
+    procedure WMChar( var Message: TWMChar ); message WM_CHAR;
+    //vAd: function GetFields( Index: integer ): TStrings;
+    procedure WMSize( var Message: TWMSize ); message WM_SIZE;
+    procedure WMKeyDown( var Message: TWMKeyDown ); message WM_KEYDOWN;
+    function GetSelected(Index: Integer): Boolean;
+    function GetHorizontalScroll:Boolean;
+    procedure SetHorizontalScroll(Value:Boolean);
+
+  protected
+    { Protected declarations }
+    procedure DrawItem( Index: Integer; Rect: TRect; State: TOwnerDrawState ); override;
+    procedure MouseDown( Button: TMouseButton; Shift: TShiftState; X, Y: Integer ); override;
+
+    procedure SetFieldCount( Value: integer );
+    procedure ClearFields;
+
+    //vAd:
+    function GetStyle:TListBoxStyle;
+    procedure SetStyle(Value:TListBoxStyle);
+    procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
+    //vAd: procedure AddItem( const Value: string; Field: integer );
+    //vAd: property Fields[Index: Integer]: TStrings read GetFields{ write SetField};
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    { Public declarations }
+    constructor Create( AOwner: TComponent ); override;
+    destructor Destroy; override;
+    function ExecuteAction( Action: TBasicAction ): Boolean; override;
+    function UpdateAction( Action: TBasicAction ): Boolean; override;
+    property KeyValue: Variant read GetKeyValue write SetKeyValue;
+    property SelectedItem: string read GetSelectedString;
+    property ListFieldIndex: integer read GetListFieldIndex write SetListFieldIndex;
+    property Field: TField read GetField;
+    //vAd:
+    property Selected[Index: Integer]: Boolean read GetSelected;
+  published
+    { Published declarations }
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ListSource: TDataSource read GetListSource write SetListSource;
+    property DataField: string read GetDataFieldName write SetDataFieldName;
+    property ListField: string read GetListFieldName write SetListFieldName;
+    property KeyField: string read GetKeyFieldName write SetKeyFieldName;
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+    property ReadOnly: Boolean read FReadOnly write FReadOnly default false;
+    //vAd:
+    property Style:TListBoxStyle read GetStyle write SetStyle stored false;// emulate as read Only for reading from old dfm resource
+    property HorizontalScroll: Boolean read GetHorizontalScroll write SetHorizontalScroll;
+    property Items stored False;
+    property ItemIndex stored False;
+  end;
+
+  TElDBLookupComboBox = class( TCustomElAdvancedComboBox )
+  private
+    { Private declarations }
+    FElDBLookupControl: TElDBLookupComboControl;
+    FSelected: array of Boolean;
+    FMaxItems: integer;
+    FFieldCount: integer;
+    FFields: array of TStrings;
+    FFieldWidth: array of integer;
+    FReadOnly: boolean;
+    FCompleteting: boolean;
+    FOnNotInList: TElNotInListEvent;
+    fNeedUpdate:Boolean;
+    procedure SetDataSource( Value: TDataSource );
+    procedure SetListSource( Value: TDataSource );
+    procedure SetDataFieldName( const Value: string );
+    procedure SetListFieldName( const Value: string );
+    procedure SetKeyFieldName( const Value: string );
+    procedure SetKeyValue( const Value: Variant );
+    procedure SetListFieldIndex( Value: integer );
+    procedure SetSelected( index: integer; Value: Boolean );
+    function GetSelected( index: integer ): boolean;
+    function GetField: TField;
+    function GetListFieldIndex: integer;
+    function GetDataSource: TDataSource;
+    function GetListSource: TDataSource;
+    function GetListFieldName: string;
+    function GetDataFieldName: string;
+    function GetKeyFieldName: string;
+    function GetKeyValue: Variant;
+    function GetSelectedString: string;
+    function GetFields( Index: integer ): TStrings;
+    procedure DoComplete(Accept: Boolean);
+    procedure SetHScrollBarWidth;
+    procedure WMMouseWheel( var Message: TWMMouseWheel ); message WM_MOUSEWHEEL;
+    procedure CMFontChanged( var Msg: TMessage ); message CM_FONTCHANGED;
+    procedure WMKeyDown( var Message: TWMKeyDown ); message WM_KEYDOWN;
+    function GetStyle:TComboBoxStyle;
+
+  protected
+    { Protected declarations }
+    procedure EditWndProc( var Message : TMessage ); override;
+    procedure ListWndProc( var Message : TMessage ); override;
+    procedure DrawItem( Index: Integer; Rect: TRect; State: TOwnerDrawState ); override;
+    procedure SetFieldCount( Value: integer );
+    procedure ClearFields;
+    procedure AddFieldItem( const Value: string; Field: integer );
+    property Fields[Index: Integer]: TStrings read GetFields{ write SetField};
+    procedure MouseDown( Button: TMouseButton; Shift: TShiftState;
+      X, Y: Integer ); override;
+    procedure Change; override;
+    procedure DoExit; override;
+    procedure DefineProperties(Filer: TFiler); override;
+
+    procedure DropDown; override;
+    procedure SetStyle(Value:TComboBoxStyle); override;
+
+  public
+    { Public declarations }
+    constructor Create( AOwner: TComponent ); override;
+    destructor Destroy; override;
+    procedure UpdateData;
+    function ExecuteAction( Action: TBasicAction ): Boolean; override;
+    function UpdateAction( Action: TBasicAction ): Boolean; override;
+    property KeyValue: Variant read GetKeyValue write SetKeyValue;
+    property SelectedItem: string read GetSelectedString;
+    property ListFieldIndex: integer read GetListFieldIndex write SetListFieldIndex;
+    property Field: TField read GetField;
+    property Selected[Index: Integer]: Boolean read GetSelected write SetSelected;
+    property UseXPThemes;
+  published
+    { Published declarations }
+    property AutoCompletion;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ListSource: TDataSource read GetListSource write SetListSource;
+    property DataField: string read GetDataFieldName write SetDataFieldName;
+    property ListField: string read GetListFieldName write SetListFieldName;
+    property KeyField: string read GetKeyFieldName write SetKeyFieldName;
+    property ReadOnly: Boolean read FReadOnly write FReadOnly default false;
+    property OnNotInList: TElNotInListEvent read FOnNotInList write FOnNotInList;
+
+    property ActiveBorderType;
+    property Align;
+    property Style:TComboBoxStyle read GetStyle write SetStyle default csOwnerDrawFixed;
+    property Anchors;
+    property BiDiMode;
+    //    property BtnFlat;
+//    property BtnThinFrame;
+//    property BtnTransparent;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property DropDownCount;
+    property DropDownWidth;
+    property Enabled;
+    property Font;
+    property Flat;
+    property HandleDialogKeys;
+    property Hint;
+    property HorizontalScroll;
+    property ImeMode;
+    property ImeName;
+    property InactiveBorderType;
+    property ItemIndex stored false;
+    property ItemHeight;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+    property MaxLength;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Text stored false;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property Visible;
+
+    property OnChange;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnDrawItem;
+    property OnDropDown;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMeasureItem;
+    property OnStartDock;
+    property OnStartDrag;
+
+    {$ifdef LMDCOMP7}
+    property AutoCloseUp default False;
+    {$endif}
+
+    property AutoDropDown default False;
+
+    property BevelEdges;
+    property BevelInner;
+    property BevelKind default bkNone;
+    property BevelOuter;
+
+    property OnCloseUp;
+    property OnSelect;
+    property Items stored false;
+  end;
+  {$endif}
+
+implementation
+
+end.

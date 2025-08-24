@@ -1,0 +1,180 @@
+unit pLMDElCE;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD ElPack specific component editors (Core)
+--------------------------------------------
+
+ToDo
+----
+* Make HotkeyEditor work for TElHotkeyEdit as well
+
+Changes
+-------
+Release 6.0 (September 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, TypInfo, Dialogs,
+  DesignEditors, DesignWindows, DesignMenus, DsnConst, DesignIntf, RTLConsts,
+  LMDUtils,
+  LMDElConst,
+  ElPgCtl;
+
+type
+
+  {*********************** TElDlgEditor ***************************************}
+  TElDlgEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+  {*********************** TElExplorerBarEditor *******************************}
+  TElExplorerBarEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer) : string; override;
+    function GetVerbCount : Integer; override;
+  end;
+
+  {*********************** TFormCtlProperty ***********************************}
+  TFormCtlProperty = class(TComponentProperty)
+  public
+    procedure GetValues(Proc : TGetStrProc); override;
+    procedure SetValue(const Value : string); override;
+  end;
+
+  {----------------------  Class TElHotKeyEditor ------------------------------}
+  TElHotKeyEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+  {----------------------  Class TElHTMLContainerEditor -----------------------}
+  TElHTMLContainerEditor = class(TDefaultEditor)
+  protected
+    procedure EditProperty(const Prop: IProperty; var Continue: Boolean); override;
+    public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+  {*********************** TElHeaderEditor ************************************}
+  TElHeaderEditor = class(TDefaultEditor)
+  public
+    procedure EditProperty(const Prop: IProperty; var Continue: Boolean); override;
+    procedure ExecuteVerb(Index: integer); override;
+    function GetVerb(Index: integer): string; override;
+    function GetVerbCount: integer; override;
+  end;
+
+  {*********************** TElMRUCollectionEditor *****************************}
+  TElMRUCollectionEditor = class(TDefaultEditor)
+  public
+    procedure EditProperty(const Prop: IProperty; var Continue: Boolean); override;
+    procedure ExecuteVerb(Index: integer); override;
+    function GetVerb(Index: integer): string; override;
+    function GetVerbCount: integer; override;
+  end;
+
+  {*********************** TElPageControlEditor *******************************}
+  TElPageControlEditor = class(TComponentEditor)
+  private
+    function GetPageControl : TElPageControl;
+  public
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer): string; override;
+    function GetVerbCount: Integer; override;
+    procedure PrepareItem(Index: Integer; const AItem: IMenuItem); override;
+  end;
+
+  {*********************** TElSideBarEditor ***********************************}
+  TElSideBarEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: integer); override;
+    function GetVerb(Index: integer): string; override;
+    function GetVerbCount: integer; override;
+  end;
+
+  {*********************** TElStatusBarEditor *********************************}
+  TElStatusBarEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: integer); override;
+    function GetVerb(Index: integer): string; override;
+    function GetVerbCount: integer; override;
+  end;
+
+  {*********************** TStrPoolItemsEditor ********************************}
+  TStrPoolItemsEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer) : string; override;
+    function GetVerbCount : Integer; override;
+  end;
+
+  {*********************** TElTimerPoolEditor *********************************}
+  TElTimerPoolEditor = class(TDefaultEditor)
+  public
+    procedure EditProperty(const Prop: IProperty; var Continue: Boolean); override;
+    procedure ExecuteVerb(Index: integer); override;
+    function GetVerb(Index: integer): string; override;
+    function GetVerbCount: integer; override;
+  end;
+
+  {*********************** TElToolBarEditor ***********************************}
+  TElToolBarEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer) : string; override;
+    function GetVerbCount : Integer; override;
+  end;
+
+  {*********************** TElTreeEditor **************************************}
+  TElTreeEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer) : string; override;
+    function GetVerbCount : Integer; override;
+  end;
+
+  {*********************** TElXTreeEditor **************************************}
+  TElXTreeEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer) : string; override;
+    function GetVerbCount : Integer; override;
+  end;
+
+implementation
+
+end.

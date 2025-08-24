@@ -1,0 +1,70 @@
+unit pLMDElXRelSourcePropDsgn;
+{$I lmdcmps.inc}
+{
+  ##############################################################################
+  # Author:             LMD Innovative (EK, AH)
+  # Created:            05/05/2005
+  # Description:
+  # State:              release
+  # Comments:
+  #---------------------------------- CHANGES ----------------------------------
+  # Author:
+  # Date:
+  # Description:
+  # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  # Author:
+  # Date:
+  # Description:
+  ##############################################################################
+}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Db,
+  DBCtrls,
+  TypInfo,
+  Dialogs,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  LMDElDBConst,
+  ElDBXTree;
+
+type
+// TElFieldProperty
+
+  TElXDataFieldProperty = class(TStringProperty)
+    function GetAttributes : TPropertyAttributes; override;
+    procedure GetValues( Proc : TGetStrProc ) ; override;
+    procedure SetValue(const Value: string); override;
+  end;
+
+// редакторы св-в  для RelationItem
+
+  TElXMasterFieldProperty = class(TStringProperty)
+    function GetAttributes : TPropertyAttributes; override;
+    procedure GetValues( Proc : TGetStrProc ) ; override;
+    procedure SetValue(const Value: string); override;
+    function GetValue: string; override;
+  end;
+
+  TElXDetailFieldProperty = class(TStringProperty)
+    function GetAttributes : TPropertyAttributes; override;
+    procedure GetValues( Proc : TGetStrProc ) ; override;
+    procedure SetValue(const Value: string); override;
+  end;
+
+  TElXDetailDisplayFieldProperty = class(TStringProperty)
+    function GetAttributes : TPropertyAttributes; override;
+    procedure GetValues( Proc : TGetStrProc ) ; override;
+    procedure SetValue(const Value: string); override;
+  end;
+
+implementation
+
+end.

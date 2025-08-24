@@ -1,0 +1,117 @@
+unit ElShadowWindow;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElShadowWindow unit
+-------------------
+TElShadow component for create window shadow in OSes that doens't support
+CS_DROPSHADOW style
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Classes,
+  Controls,
+  Windows,
+  Graphics,
+  Forms,
+  Messages,
+  LMDProcs,
+  LMDGraphUtils,
+  ElVCLUtils;
+
+type
+  TElShadowRect = class(TCustomControl)
+  protected
+    FShadowMask: TBitmap;
+    FSavedBack: TBitmap;
+    FShadowIntensity: Integer;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure Paint; override;
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMMouseActivate(var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+  public
+    constructor Create(Owner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetBounds(ALeft: Integer; ATop: Integer; AWidth: Integer; AHeight: Integer); override;
+  end;
+
+  TElVerticalShadow = class(TElShadowRect)
+  public
+    procedure SetBounds(ALeft: Integer; ATop: Integer; AWidth: Integer; AHeight: Integer); override;
+  end;
+
+  TElHorizontalShadow = class(TElShadowRect)
+  public
+    procedure SetBounds(ALeft: Integer; ATop: Integer; AWidth: Integer; AHeight: Integer); override;
+  end;
+
+  TElShadow = class(TComponent)
+  private
+    FControl: TControl;
+    FVertShadow: TElShadowRect;
+    FHorzShadow: TElShadowRect;
+    FShadowWidth: Integer;
+    FTopLeftPoint: TPoint;
+    FShadowIntensity: Byte;
+    FVisibleHorzShadow: Boolean;
+    function GetVisibleHorizontalShadow: boolean;
+    procedure SetVisibleHorizontalShadow(const Value: boolean);
+    procedure SetShadowIntensity(const Value: Byte);
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetBounds(LTopLeftPoint: TPoint); virtual;
+    procedure SetShadowWidth(const Value: Integer); virtual;
+    procedure SetControl(const Value: TControl); virtual;
+    function GetVisible: Boolean;
+    procedure SetVisble(const Value: Boolean);
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Show;
+    procedure Hide;
+    destructor Destroy; override;
+    property VisibleHorizontalShadow: boolean read GetVisibleHorizontalShadow write SetVisibleHorizontalShadow default True;
+    property Visible: Boolean read GetVisible write SetVisble;
+    property Control: TControl read FControl write SetControl;
+    property ShadowWidth: Integer read FShadowWidth write SetShadowWidth default 4;
+    property ShadowIntensity: Byte read FShadowIntensity write SetShadowIntensity default 49;
+  end;
+
+implementation
+
+end.

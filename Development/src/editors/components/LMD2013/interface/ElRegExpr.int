@@ -1,0 +1,157 @@
+unit ElRegExpr;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElRegExpr unit (AH)
+---------------------
+This unit is wrapper around LMDRegExpr, but this unit is deprecated, please
+use LMDRegExpr instead of.
+
+Changes
+-------
+Release 8.0 (July 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Classes,
+  SysUtils,
+  LMDTypes,
+  LMDRegExpr,
+  LMDFiles,
+  LMDProcs,
+  LMDStrings,
+  ElComponent;
+
+type
+  PPCRECalloutBlock = Pointer;
+  TElCalloutEvent = procedure(Sender: TObject; const Data: PPCRECalloutBlock) of object;
+
+  TElRegOptions = class(TPersistent)
+  private
+    FFlags: Integer;
+    FOnChange: TNotifyEvent;
+    function GetCaseLess: Boolean;
+    function GetExtended: Boolean;
+    function GetMultiLine: Boolean;
+    function GetSingleLine: Boolean;
+    function GetUngreedy: Boolean;
+    function GetUTF8: Boolean;
+    procedure SetCaseLess(const Value: Boolean);
+    procedure SetExtended(const Value: Boolean);
+    procedure SetMultiLine(const Value: Boolean);
+    procedure SetSingleLine(const Value: Boolean);
+    procedure SetUngreedy(const Value: Boolean);
+    procedure SetUTF8(const Value: Boolean);
+    procedure TriggerChange;
+  protected
+    property Flags: Integer read FFlags;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  public
+    constructor Create;
+  published
+    property eroCaseLess: Boolean read GetCaseLess write SetCaseLess default True;
+    property eroSingleLine: Boolean read GetSingleLine write SetSingleLine default True;
+    property eroMultiLine: Boolean read GetMultiLine write SetMultiLine default False;
+    property eroExtendedMode: Boolean read GetExtended write SetExtended default True;
+    property eroUngreedyMode: Boolean read GetUngreedy write SetUngreedy default False;
+    property eroUTF8: Boolean read GetUTF8 write SetUTF8 default False;
+  end;
+
+  TElRegExpHeader = record
+    Id: Longint;
+    Flags: Integer;
+  end;
+
+  TElRegExpr = class(TElComponent)
+  protected
+    FRegExprEngine: TLMDRegExp;
+    FOptions: TElRegOptions;
+    FInputText: String;
+    FMatchCountLimit: Integer;
+    FOnCalloutEvent: TElCalloutEvent;
+    procedure Compile;
+    function GetMatch(i: Integer): string;
+    function GetMatchLen(i: Integer): integer;
+    function GetMatchPos(i: Integer): integer;
+    function GetNumMatches: Integer;
+    function GetExpr: String;
+    procedure SetExpr(const Value: String);
+    function GetInputText: String;
+    procedure SetInputText(const Value: String);
+    procedure DoChange(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure Study; // deprecated;
+
+    procedure SaveToStream(AStream: TStream);
+    procedure LoadFromStream(AStream: TStream);
+    procedure SaveToFile(AFileName: TLMDString);
+    procedure LoadFromFile(AFileName: TLMDString);
+
+    function Exec: boolean; overload;
+    function Exec(const AInputText: string): Boolean; overload;
+
+    function ExecNext: Boolean;
+    function ExecPos(AStartOffs: Integer): boolean;
+
+    procedure Split(AInputText: string; AResult: TLMDStrings); overload;
+    procedure Split(AResult: TLMDStrings); overload;
+
+    function Substitute(const ATemplate: string): string;
+
+    function Replace(const AReplace: string; AUseTemplates: Boolean): string; overload;
+    function Replace(const AInputText: string; const AReplace: string; AUseTemplates: Boolean): string; overload;
+
+    property Match[i: Integer]: string read GetMatch;
+    property MatchPos[i: Integer]: integer read GetMatchPos;
+    property MatchLen[i: Integer]: integer read GetMatchLen;
+    property MatchCount: Integer read GetNumMatches;
+
+  published
+    property Options: TElRegOptions read FOptions;
+    property MatchCountLimit: Integer read FMatchCountLimit default 100;
+
+    property Expression: string read GetExpr write SetExpr;
+    property InputText: string read GetInputText Write SetInputText;
+
+    property OnCallout: TElCalloutEvent read FOnCalloutEvent write FOnCalloutEvent;
+  end;
+
+implementation
+
+end.

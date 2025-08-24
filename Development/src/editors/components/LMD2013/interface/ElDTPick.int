@@ -1,0 +1,836 @@
+unit ElDTPick;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDTPick unit
+--------------
+TElDateTimePicker component.
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+November 2007 (EV):
+
+[+] edfShortDateShortTime was added in the list of possible formats.
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  TypInfo,
+  Math,
+  Types,
+  Windows,
+  Messages,
+  Graphics,
+  Controls,
+  StdCtrls,
+  Forms,
+  Buttons,
+  Menus,
+  ExtCtrls,
+  Clipbrd,
+  ComCtrls,
+  CommCtrl,
+  ImgList,
+  Grids,
+  Themes,
+  Variants,
+
+  LMDTypes,
+  LMDProcs,
+  LMDDateUtils,
+  LMDObjectList,
+  LMDSysIn,
+  LMDGraphUtils,
+  LMDThemes,
+  {$ifdef LMD_UNICODE}LMDUnicode,{$endif}
+  LMDGlyphs,
+  LMDStrings,
+  LMDElConst,
+  LMDClass,
+  LMDGraph,
+  LMDDropdownForm,
+
+  ElImgFrm,
+  ElSpinBtn,
+  ElPopBtn,
+  ElCalendarDefs,
+  ElClock,
+  ElVCLUtils,
+  ElXPThemedControl,
+  ElPanel,
+  ElGroupBox,
+  ElCalendar,
+  ElSpin,
+  ElCombos,
+  ElBtnCtl;
+
+type
+
+  {
+  Possible values for DPart :
+  -1: plain text
+  0 : year long (4 digits)
+  1 : year short (2 digits)
+  2 : month
+  3 : day
+  4 : hour long (24 hours)
+  5 : hour short (12 hours)
+  6 : minute
+  7 : second
+  8 : am/pm sign
+  9 : separator
+  10: day name
+  11: milliseconds
+  }
+  TElCalendarForm = class;
+
+  TDTFPart = record
+  Text   : string;
+    DPart  : integer;
+    TSPos,
+    TEPos,
+    SPos,
+    EPos   : integer;
+  end;
+  PDTFPart = ^TDTFPart;
+  TElDatePickerFormat = (edfShortDateLongTime,
+                         edfShortDateShortTime,
+                         edfLongDate,
+                         edfShortDate,
+                         edfLongTime,
+                         edfShortTime,
+                         edfCustom);
+
+  TElCalendarStyle = (csElCalendar, csMonthCalendar);
+
+  TElDateTimePicker = class(TElXPThemedControl)
+  private
+    FUserNavigation: Boolean;
+    function GetCalendarUserNavigation: Boolean;
+    procedure SetCalendarUserNavigation(const Value: Boolean);
+  protected
+    FCustomCalendarNames: TElCustomCalendarNames;
+    FIgnoreReadOnlyState: Boolean;
+    FUnassignedChar : TLMDChar;
+    FHandleDialogKeys: Boolean;
+    FModified : Boolean;
+    FShowCheckBox : Boolean;
+    FChecked : Boolean;
+    FAltChangeMethod : Boolean;
+    FShowPopupCalendar : Boolean;
+    FNavigationInPopup : boolean;
+    FBorderStyle : TBorderStyle;
+    FOnChange : TNotifyEvent;
+    Use12Hours : boolean;
+    FCalButton : TElGraphicButton;
+    FButton    : TElSpinButton;
+    FBtnWidth  : Integer;
+    DTFParts   : TLMDObjectList;
+    FFormatStr : string;
+    FFormat    : TElDatePickerFormat;
+    FDate      : TDateTime;
+    FFocused   : boolean;
+    FCurPart   : integer;
+    FAlignment : TAlignment;
+    FMouseOver : boolean;
+    FForm      : TElCalendarForm;
+    TmpDC      : HDC;
+    FOnDropDown: TNotifyEvent;
+    FGradientSteps : Integer;
+    FGradientStartColor : TColor;
+    FGradientEndColor : TColor;
+    FTmpBmp : TBitmap;
+    FTransparent : Boolean;
+    FBackground : TBitmap;
+    FBackgroundType : TLMDBackgroundType;
+    FImgFormChLink  : TImgFormChangeLink;
+    FImgForm : TElImageForm;
+    FActiveBorderType : TElFlatBorderType;
+    FInactiveBorderType : TElFlatBorderType;
+    FFlat : boolean;
+    FMinDate: TDateTime;
+    FMaxDate: TDateTime;
+    FFontMargin: Integer;
+
+    FDI   : string;
+    FText : TLMDString;
+    FDroppedDown : boolean;
+    InDblClick   : boolean;
+    FOnCheckBoxChange: TNotifyEvent;
+    FBorderSides: TLMDBorderSides;
+    //FButtonWidth: Integer;
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FButtonVisible: Boolean;
+    FUnassigned: Boolean;
+    FUnassignedColor: TColor;
+    FUnassignedAllowed: Boolean;
+    FReadOnly: Boolean;
+    FButtonShowOnFocus: Boolean;
+    FUseCurrentDate: Boolean;
+    FButtonThinFrame: Boolean;
+    FAutoSize: Boolean;
+    FAlwaysResetUnassigned: Boolean;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FShowBlankWhenZero: Boolean;
+    FAutoAdvance: Boolean;
+    FFocusedSelectColor: TColor;
+    FFocusedSelectTextColor: TColor;
+    FHideSelectColor: TColor;
+    FHideSelectTextColor: TColor;
+    FHideSelection: Boolean;
+    FHighlightAlphaLevel: Integer;
+    FButtonColor: TColor;
+    FButtonShowBorder: Boolean;
+    FLinkedControlPosition: TElLinkCtlPos;
+    FLinkedControl: TControl;
+    FLinkedControlSpacing: Integer;
+    FDropDownAlignment: TAlignment;
+    FCalendarKeepWithinForm: Boolean;
+    FButtonFlat: Boolean;
+    FButtonOldStyled: Boolean;
+    FDisabledColor: TColor;
+    FDisabledFontColor: TColor;
+    FUseDisabledColors: Boolean;
+    FButtonUseSystemWidth: Boolean;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+    FCalendarShowClock: Boolean;
+    FShowTodayButton: Boolean;
+    FLineColorLight: TColor;
+    FLineColorDark: TColor;
+    FCalendarBackColor: TColor;
+    FStartOfWeek: TDayOfWeek;
+    FWeekEndDays: TElWeekEndDays;
+    FUseSystemStartOfWeek: Boolean;
+    FUseLineColors: Boolean;
+    FWeekendColor: TColor;
+    FCalendarGridVertLines: Boolean;
+    FCurrentDayBorder: TElFlatBorderType;
+    FCalendarDayCellBorder: TElFlatBorderType;
+    FCalendarSelectionBorder: TElFlatBorderType;
+    FTranslateDays: Boolean;
+    FCalendarHolidays: TElHolidays;
+    FCalendarShowWeekNum: Boolean;
+    FOnDetermineHoliday: TElHolidayEvent;
+    FCalendarHolidayColor: TColor;
+    FCalendarGridHorzLines: Boolean;
+    FCalendarGridLineColor: TColor;
+    FCalendarOtherMonthDayColor: TColor;
+    FOnBeforeCellDraw: TBeforeCellDrawEvent;
+    FCalendarShowOtherMonthDays: Boolean;
+    FDisplayReadOnlyOptions: TElDisplayOptions;
+    FCalendarLineBorderColor : TColor;
+    FCalendarCurrentDayBitmap: TBitmap;
+    FCalendarCurrentDayUseBitmap: Boolean;
+    FOldFontChanged: TNotifyEvent;
+    FUseMonthCalendar: Boolean;
+    FCalendarFlatButtons: Boolean;
+    function GetCalendarLiveClock(): Boolean;
+    procedure SetCalendarLiveClock(AValue: Boolean);
+
+    function GetThemedElementDetails(): TThemedElementDetails;
+
+    procedure NamesChanged(Sender: TObject);
+    procedure SetCustomCalendarNames(const Value: TElCustomCalendarNames);
+    procedure ChangeBtnGlyph;
+    function GetCalendarStyle: TElCalendarStyle;
+    procedure SetCalendarStyle(const Value: TElCalendarStyle);
+    procedure ChangeToNearValid(var ST: TSystemTime; Param: Integer);
+    procedure FontChanged(Sender: TObject);
+    procedure CalcFormSizes;
+    procedure WMSize(var Msg : TWMSize); message WM_SIZE;
+    procedure WMSysKeyDown(var Msg: TWMKeyDown); message WM_SYSKEYDOWN;
+    procedure CMCancelMode(var Msg: TCMCancelMode); message CM_CANCELMODE;
+    procedure CMCtl3DChanged(var Msg : TMessage); message CM_CTL3DCHANGED;
+    procedure CMFontChanged(var Msg : TMessage); message CM_FONTCHANGED;
+    procedure CMSysColorChange(var Msg : TMessage); message CM_SYSCOLORCHANGE;
+    procedure CMMouseEnter(var Msg : TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure CMMouseWheel(var Msg: TMessage); message WM_MOUSEWHEEL;// CM_MOUSEWHEEL;
+    procedure WMNCPaint(var Msg : TWMNCPaint); message WM_NCPAINT;
+    procedure WMSetFocus(var Msg : TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg : TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMEraseBkgnd(var Msg : TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure CMEnabledChanged(var Msg : TMessage); message CM_ENABLEDCHANGED;
+    procedure WMGetDlgCode(var Msg : TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure IFMRepaintChildren(var Message: TMessage); message IFM_REPAINTCHILDREN;
+    procedure KeyDown(var Key : Word; Shift : TShiftState); override;
+
+    procedure SetDisplayReadOnlyOptions(const Value: TElDisplayOptions);
+    procedure SetBorderStyle(Value: TBorderStyle);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure SetTransparent(newValue : boolean);
+    procedure SetBackground(newValue : TBitmap);
+    procedure SetBackgroundType(newValue : TLMDBackgroundType);
+    procedure ImageChange(Sender : TObject);
+    procedure CurrDayImageChange(Sender : TObject);
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetGradientStartColor(newValue : TColor);
+    procedure SetGradientEndColor(newValue : TColor);
+    procedure SetGradientSteps(newValue : Integer);
+    procedure RedoTmpBmp;
+    procedure DrawFlatBorder;
+    procedure PaintWindow(DC: HDC); override;
+    procedure InvalidateEdit;
+    procedure CloseUp(AcceptValue : boolean); virtual;
+    procedure CalendarDeactivate(Sender : TObject);
+
+    procedure SpinUpClick(Sender : TObject; Increment : Double);
+    procedure SpinDownClick(Sender : TObject; Increment : Double);
+    procedure CalBtnClick(Sender : TObject);
+
+    procedure IncValue(Increment : integer);
+    procedure ParseFormat(AFormat : string);
+    procedure UpdatePart;
+    procedure UpdateFrame;
+    procedure UpdateText(ADate: TDateTime = 0); overload;
+    procedure UpdateText(ST: TSystemTime); overload;
+    procedure OnDTFPartDelete(Sender: TObject; var Item: TxListItem);
+
+    function GetTextColor: TColor; virtual;
+    function GetBkColor: TColor; virtual;
+
+    function GetStdFormat(Fmt : TElDatePickerFormat) : string;
+    procedure TuneupCalendarControls;
+
+    function GetCalendarUseLineColors: Boolean;
+    procedure SetCalendarUseLineColors(Value: Boolean);
+
+    function StoreStartOfWeek: Boolean;
+    function GetCalendarWeekendColor: TColor;
+    procedure SetCalendarWeekendColor(Value: TColor);
+    procedure DrawFlatFrame(Canvas : TCanvas; R : TRect);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure SetFormat(newValue : TElDatePickerFormat); virtual;
+    procedure SetFormatStr(newValue : String); virtual;
+    procedure SetDateTime(newValue: TDateTime); virtual;
+    procedure SetAlignment(Value: TAlignment); virtual;
+    function  GetBtnWidth   : integer; virtual;
+    function  GetCheckDims  : integer; virtual;
+    function  GetCheckWidth : integer; virtual;
+    procedure SetEditRect;
+    function GetShowTodayButton: boolean;
+    procedure SetShowTodayButton(Value: boolean);
+    procedure DropDown; virtual;
+    procedure Paint; override;
+    procedure DoDropDown; virtual;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure TriggerChangeEvent; virtual;
+    procedure SetActiveBorderType(newValue : TElFlatBorderType); virtual;
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType); virtual;
+    procedure SetFlat(newValue : Boolean); virtual;
+    procedure SetNavigationInPopup(newValue : boolean); virtual;
+    procedure SetDate(newValue : TDateTime); virtual;
+    function GetDate : TDateTime; virtual;
+
+    procedure DisplayOptionsChange(Sender: TObject);
+
+    procedure SetTime(newValue : TDateTime); virtual;
+    function GetTime : TDateTime; virtual;
+    function GetDroppedDown : boolean;
+    procedure SetDroppedDown(newValue : boolean); virtual;
+    function GetStartOfWeek: TDayOfWeek;
+    procedure SetStartOfWeek(Value: TDayOfWeek);
+    function GetWeekEndDays: TElWeekEndDays;
+    procedure SetWeekEndDays(Value: TElWeekEndDays);
+    procedure SetCalendarLineColorLight(Value: TColor);
+    function GetCalendarLineColorDark: TColor;
+    procedure SetCalendarLineColorDark(Value: TColor);
+    function GetCalendarLineColorLight: TColor;
+    function GetCalendarBackColor: TColor;
+    procedure SetCalendarBackColor(Value: TColor);
+    procedure SetCalendarFlatBtn(Value: Boolean);
+    function GetCalendarFlatBtn: Boolean;
+    function GetUseSystemStartOfWeek: Boolean;
+    procedure SetUseSystemStartOfWeek(Value: Boolean);
+
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    procedure CreateParams(var Params : TCreateParams); override;
+    procedure Loaded; override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure AdjustHeight;
+    procedure UpdateHeight;
+    procedure CreateWnd; override;
+    procedure SetShowPopupCalendar(newValue : Boolean); virtual;
+    procedure CalendarKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure CalendarChange(Sender: TObject);
+
+    procedure DblClick; override;
+
+    procedure SetShowCheckBox(newValue : Boolean); virtual;
+    procedure SetChecked(newValue : Boolean); virtual;
+    procedure SetModified(newValue : Boolean); virtual;
+    procedure TriggerCheckboxChangeEvent;
+    function GetCalendarCurrentDayBorder: TElFlatBorderType;
+    procedure SetCalendarCurrentDayBorder(Value: TElFlatBorderType);
+    function GetCalendarDayCellBorder: TElFlatBorderType;
+    procedure SetCalendarDayCellBorder(Value: TElFlatBorderType);
+    function GetCalendarSelectionBorder: TElFlatBorderType;
+    procedure SetCalendarSelectionBorder(Value: TElFlatBorderType);
+    procedure SetMinDate(Value: TDateTime);
+    procedure SetMaxDate(Value: TDateTime);
+    function DoSetDateTime(ADate : TDateTime): Boolean;
+    function GetThemedElement: TThemedElement; override;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure DoThemeChanged; override;
+    function GetButtonDir: TElSpinBtnDir;
+    procedure SetButtonDir(Value: TElSpinBtnDir);
+    function GetButtonType: TElSpinBtnType;
+    procedure SetButtonType(Value: TElSpinBtnType);
+    procedure SetButtonWidth(Value: Integer);
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure UpdateButtonStyles;
+    procedure SetButtonVisible(Value: Boolean);
+    procedure SetUnassigned(Value: Boolean);
+    procedure SetUnassignedColor(Value: TColor);
+    procedure SetUnassignedAllowed(Value: Boolean);
+    function GetReadOnly: Boolean; virtual;
+    procedure SetReadOnly(Value: Boolean); virtual;
+    procedure SetButtonShowOnFocus(Value: Boolean);
+    function IsDateTimeStored: Boolean;
+    procedure SetButtonThinFrame(Value: Boolean);
+    procedure SetAutoSize(Value: Boolean); reintroduce;
+
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+    function GetUnassignedChar: TLMDString;
+    procedure SetUnassignedChar(Value: TLMDString);
+    function MakeUnassignedString(Length : integer): TLMDString;
+    function GetTranslateDays: Boolean;
+    procedure SetTranslateDays(Value: Boolean);
+    function GetCalendarHolidays: TElHolidays;
+    procedure SetCalendarHolidays(Value: TElHolidays);
+    function SeparatorValue(Symbol : char): Char;
+    procedure KeyPress(var Key : char); override;
+    function GetCalendarShowWeekNum: Boolean;
+    procedure SetCalendarShowWeekNum(Value: Boolean);
+    function GetOnDetermineHoliday: TElHolidayEvent;
+    procedure SetOnDetermineHoliday(Value: TElHolidayEvent);
+    function GetCalendarHolidayColor: TColor;
+    procedure SetCalendarHolidayColor(Value: TColor);
+    procedure AdvancePosition;
+    procedure SetFocusedSelectColor(newValue: TColor);
+    procedure SetFocusedSelectTextColor(newValue: TColor);
+    procedure SetHideSelectColor(newValue: TColor);
+    procedure SetHideSelectTextColor(newValue: TColor);
+    procedure SetHideSelection(Value: Boolean);
+    procedure SetHighlightAlphaLevel(Value: Integer);
+    procedure SetButtonColor(Value: TColor);
+    procedure SetButtonShowBorder(Value: Boolean);
+    procedure SetLinkedControlPosition(Value: TElLinkCtlPos);
+    procedure SetLinkedControl(Value: TControl);
+    procedure SetLinkedControlSpacing(Value: Integer);
+    procedure UpdateLinkedControl;
+    function GetCalendarGridVertLines: Boolean;
+    procedure SetCalendarGridVertLines(Value: Boolean);
+    function GetCalendarGridHorzLines: Boolean;
+    procedure SetCalendarGridHorzLines(Value: Boolean);
+    function GetCalendarGridLineColor: TColor;
+    procedure SetCalendarGridLineColor(Value: TColor);
+    function GetCalendarLineBorderColor: TColor;
+    procedure SetCalendarLineBorderColor(Value : TColor);
+    function GetCalendarCurrentDayBitmap: TBitmap;
+    procedure SetCalendarCurrentDayBitmap(Value : TBitmap);
+    function GetCalendarCurrentDayUseBitmap: Boolean;
+    procedure SetCalendarCurrentDayUseBitmap(Value : Boolean);
+    procedure SetButtonFlat(Value: Boolean);
+    procedure SetButtonOldStyled(Value: Boolean);
+    procedure SetDisabledColor(Value: TColor);
+    procedure SetDisabledFontColor(Value: TColor);
+    procedure SetUseDisabledColors(Value: Boolean);
+    procedure ReadChangeDisabledText(Reader : TReader);
+    procedure DefineProperties(Filer : TFiler); override;
+    procedure SetButtonUseSystemWidth(Value: Boolean);
+    function GetActiveButtonWidth: Integer;
+    function GetText : String;
+    procedure DestroyWnd; override;
+    function GetCalendarOtherMonthDayColor: TColor;
+    procedure SetCalendarOtherMonthDayColor(Value: TColor);
+    function GetOnBeforeCellDraw : TBeforeCellDrawEvent;
+    procedure SetOnBeforeCellDraw(Value: TBeforeCellDrawEvent);
+    function GetCalendarShowOtherMonthDays: Boolean;
+    procedure SetCalendarShowOtherMonthDays(Value: Boolean);
+    procedure SetCalendarShowClock(Value: Boolean);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+
+    procedure Clipbrd_Copy;
+    procedure Clipbrd_Paste;
+    procedure Clipbrd_Cut;
+    procedure WMSetRedraw(var Message: TWMSetRedraw); message WM_SETREDRAW;
+  public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+
+    procedure SetCalendarDate(Date : TDateTime);
+
+    property MouseOver   : boolean read FMouseOver;
+
+    property DroppedDown : boolean read GetDroppedDown write SetDroppedDown;
+    property AlwaysResetUnassigned: Boolean read FAlwaysResetUnassigned write
+        FAlwaysResetUnassigned default false;
+
+    property Date : TDateTime read GetDate write SetDate;
+    property Time : TDateTime read GetTime write SetTime;
+    property ShowBlankWhenZero: Boolean read FShowBlankWhenZero write
+        FShowBlankWhenZero default false;
+    property CalendarHolidays: TElHolidays read GetCalendarHolidays write
+        SetCalendarHolidays;
+    property Text : String read GetText;
+
+  published
+    property CustomCalendarNames: TElCustomCalendarNames read FCustomCalendarNames write SetCustomCalendarNames;
+    property DisplayReadOnlyOptions: TElDisplayOptions read FDisplayReadOnlyOptions write SetDisplayReadOnlyOptions;
+    property Format : TElDatePickerFormat read FFormat write SetFormat default edfShortDateLongTime;
+    property FormatString : String read FFormatStr write SetFormatStr;  { Published }
+    property DateTime: TDateTime read FDate write SetDateTime stored IsDateTimeStored;
+    property Alignment: TAlignment read FAlignment write SetAlignment default taLeftJustify;
+    property ImageForm : TElImageForm read FImgForm write SetImageForm;
+    property AutoSize: Boolean read FAutoSize write SetAutoSize default true;
+    property GradientStartColor : TColor read FGradientStartColor write SetGradientStartColor default clBlack;  { Protected }
+    property GradientEndColor : TColor read FGradientEndColor write SetGradientEndColor default clBlack;  { Protected }
+    property GradientSteps : Integer read FGradientSteps write SetGradientSteps default 16;  { Protected }
+    property Background : TBitmap read FBackground write SetBackground;
+    property BackgroundType : TLMDBackgroundType read FBackgroundType write SetBackgroundType default bgtColorFill;
+    property BorderStyle: TBorderStyle read FBorderStyle write SetBorderStyle default bsSingle;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property Transparent : Boolean read FTransparent write SetTransparent default false; { Protected }
+    property ActiveBorderType : TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;
+    property InactiveBorderType : TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;
+    property Flat : Boolean read FFlat write SetFlat default false;
+    property FontMargin: Integer read FFontMargin write FFontMargin default 1;
+    property ShowPopupCalendar : Boolean read FShowPopupCalendar write SetShowPopupCalendar default false;  { Published }
+    property NavigationInPopup : boolean read FNavigationInPopup write SetNavigationInPopup default true;
+    property AltChangeMethod : Boolean read FAltChangeMethod write FAltChangeMethod default False;  { Published }
+    property ShowCheckBox : Boolean read FShowCheckBox write SetShowCheckBox default False;  { Published }
+    property ShowTodayButton: boolean read GetShowTodayButton write SetShowTodayButton stored True default True;
+    property Checked  : Boolean read FChecked write SetChecked default True;  { Published }
+    property Modified : Boolean read FModified write SetModified default False;  { Published }
+    property HighlightAlphaLevel: Integer read FHighlightAlphaLevel write SetHighlightAlphaLevel default 255;
+    property BtnWidth : integer read GetBtnWidth;
+    property DisabledColor: TColor read FDisabledColor write SetDisabledColor default clBtnFace;
+    property DisabledFontColor: TColor read FDisabledFontColor write
+        SetDisabledFontColor default clGrayText;
+    property UseDisabledColors: Boolean read FUseDisabledColors write
+        SetUseDisabledColors default false;
+
+    property CalendarLineColorDark: TColor read GetCalendarLineColorDark write
+        SetCalendarLineColorDark stored True default clBtnFace;
+    property CalendarLineColorLight: TColor read GetCalendarLineColorLight write
+        SetCalendarLineColorLight stored True default clWindow;
+    property CalendarBackColor: TColor read GetCalendarBackColor write
+        SetCalendarBackColor stored True default clWindow;
+    property StartOfWeek: TDayOfWeek read GetStartOfWeek write SetStartOfWeek
+        stored True default 0;
+    property UseSystemStartOfWeek: Boolean read GetUseSystemStartOfWeek write
+        SetUseSystemStartOfWeek stored True default True;
+    property WeekEndDays: TElWeekEndDays read GetWeekEndDays write SetWeekEndDays stored true;
+    property CalendarUseLineColors: Boolean read GetCalendarUseLineColors write
+        SetCalendarUseLineColors stored true default False;
+    property CalendarWeekendColor: TColor read GetCalendarWeekendColor write
+        SetCalendarWeekendColor stored true default clRed;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides default [ebsLeft, ebsRight, ebsTop, ebsBottom];
+    property CalendarCurrentDayBorder: TElFlatBorderType read
+        GetCalendarCurrentDayBorder write SetCalendarCurrentDayBorder default fbtSunken;
+    property CalendarCurrentDayUseBitmap: Boolean read GetCalendarCurrentDayUseBitmap write SetCalendarCurrentDayUseBitmap default False;
+    property CalendarCurrentDayBitmap: TBitmap read GetCalendarCurrentDayBitmap write SetCalendarCurrentDayBitmap;
+    property CalendarLineBorderColor: TColor read GetCalendarLineBorderColor write SetCalendarLineBorderColor default clWindowText;
+    property CalendarDayCellBorder: TElFlatBorderType read GetCalendarDayCellBorder
+        write SetCalendarDayCellBorder default fbtLine;
+    property CalendarSelectionBorder: TElFlatBorderType read
+        GetCalendarSelectionBorder write SetCalendarSelectionBorder default fbtSunken;
+    property MinDate: TDateTime read FMinDate write SetMinDate;
+    property MaxDate: TDateTime read FMaxDate write SetMaxDate;
+    property HandleDialogKeys: Boolean read FHandleDialogKeys write
+        FHandleDialogKeys default false;
+    property ButtonDir: TElSpinBtnDir read GetButtonDir write SetButtonDir default sbdUpDown;
+    property ButtonType: TElSpinBtnType read GetButtonType write SetButtonType default sbtUpDown;
+    property ButtonWidth: Integer read FBtnWidth write SetButtonWidth nodefault;
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor default clBtnFace;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor default clBtnFace;
+    property ButtonVisible: Boolean read FButtonVisible write SetButtonVisible
+        default true;
+    property Unassigned: Boolean read FUnassigned write SetUnassigned default false;
+    property UnassignedColor: TColor read FUnassignedColor write SetUnassignedColor
+        default clRed;
+    property UnassignedAllowed: Boolean read FUnassignedAllowed write
+        SetUnassignedAllowed default false;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly default false;
+    property ButtonShowOnFocus: Boolean read FButtonShowOnFocus write
+        SetButtonShowOnFocus default false;
+    property UseCurrentDate: Boolean read FUseCurrentDate write FUseCurrentDate
+        default false;
+    property ButtonThinFrame: Boolean read FButtonThinFrame write
+        SetButtonThinFrame default True;
+    property UnassignedChar: TLMDString read GetUnassignedChar write
+        SetUnassignedChar;
+    property TranslateDays: Boolean read GetTranslateDays write SetTranslateDays default False;
+    property CalendarShowWeekNum: Boolean read GetCalendarShowWeekNum write
+        SetCalendarShowWeekNum default False;
+    property CalendarFlatButtons: Boolean read GetCalendarFlatBtn write SetCalendarFlatBtn default True;
+    property OnDetermineHoliday: TElHolidayEvent read GetOnDetermineHoliday write
+        SetOnDetermineHoliday;
+    property CalendarHolidayColor: TColor read GetCalendarHolidayColor write
+        SetCalendarHolidayColor default clWindowText;
+    property AutoAdvance: Boolean read FAutoAdvance write FAutoAdvance default
+        false;
+    property FocusedSelectColor: TColor read FFocusedSelectColor write
+        SetFocusedSelectColor default clHighlight;
+    property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write
+        SetFocusedSelectTextColor default clHighlightText;
+    property HideSelectColor: TColor read FHideSelectColor write SetHideSelectColor
+        default clBtnFace;
+    property HideSelectTextColor: TColor read FHideSelectTextColor write
+        SetHideSelectTextColor default LMDElHideSelectTextColor;
+    property HideSelection: Boolean read FHideSelection write SetHideSelection
+        default true;
+    property ButtonColor: TColor read FButtonColor write SetButtonColor default
+        clBtnFace;
+    property ButtonShowBorder: Boolean read FButtonShowBorder write
+        SetButtonShowBorder default true;
+    property LinkedControlPosition: TElLinkCtlPos read FLinkedControlPosition write
+        SetLinkedControlPosition default lcpTopLeft;
+    property LinkedControl: TControl read FLinkedControl write SetLinkedControl;
+    property LinkedControlSpacing: Integer read FLinkedControlSpacing write
+        SetLinkedControlSpacing default 0;
+    property DropDownAlignment: TAlignment read FDropDownAlignment write
+        FDropDownAlignment  default taRightJustify;
+    property CalendarKeepWithinForm: Boolean read FCalendarKeepWithinForm write
+        FCalendarKeepWithinForm default false;
+    property CalendarGridVertLines: Boolean read GetCalendarGridVertLines write
+        SetCalendarGridVertLines stored True default True;
+    property CalendarGridHorzLines: Boolean read GetCalendarGridHorzLines write
+        SetCalendarGridHorzLines stored True default True;
+    property CalendarGridLineColor: TColor read GetCalendarGridLineColor write
+        SetCalendarGridLineColor default clBtnFace;
+    property ButtonFlat: Boolean read FButtonFlat write SetButtonFlat default false;
+    property ButtonOldStyled: Boolean read FButtonOldStyled write
+        SetButtonOldStyled default false;
+    property ButtonUseSystemWidth: Boolean read FButtonUseSystemWidth write
+        SetButtonUseSystemWidth default false;
+    property CalendarOtherMonthDayColor: TColor read GetCalendarOtherMonthDayColor
+        write SetCalendarOtherMonthDayColor default clGrayText;
+    property CalendarShowOtherMonthDays: Boolean read GetCalendarShowOtherMonthDays
+        write SetCalendarShowOtherMonthDays default False;
+    property CalendarUserNavigation: Boolean read GetCalendarUserNavigation
+        write SetCalendarUserNavigation default False;
+
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+    property OnDropDown: TNotifyEvent read FOnDropDown write FOnDropDown;
+    property OnBeforeCellDraw: TBeforeCellDrawEvent read GetOnBeforeCellDraw write
+        SetOnBeforeCellDraw;
+    property OnCheckBoxChange: TNotifyEvent read FOnCheckBoxChange write
+        FOnCheckBoxChange;
+
+    property CalendarShowClock: Boolean read FCalendarShowClock write
+        SetCalendarShowClock default False;
+    property CalendarStyle: TElCalendarStyle read GetCalendarStyle write SetCalendarStyle default csElCalendar;
+    property CalendarLiveClock: Boolean read GetCalendarLiveClock write SetCalendarLiveClock default False;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property DragKind;
+    property Align;
+    property Color;
+    property Ctl3D;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ImeMode;
+    property ImeName;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    { Inherited events: }
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+    property OnEndDock;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+
+  end;  { TElDateTimePicker }
+
+  TElTClock = class(TElClock)
+  protected
+    FOnKick: TNotifyEvent;
+  public
+    procedure Kick; override;
+    property OnKick: TNotifyEvent read FOnKick write FOnKick;
+  end;
+
+  TElCalendarForm = class(TLMDDropDownForm)
+    procedure FormCreate(Sender : TObject);
+    procedure FormShow(Sender : TObject);
+    procedure TodayBtnClick(Sender : TObject);
+    procedure CalendarChange(Sender : TObject);
+    procedure CalendarClick(Sender: TObject);
+    procedure ClearBtnClick(Sender : TObject);
+    procedure RangeButtons;
+  private
+    FCustomCalendarNames: TElCustomCalendarNames;
+    FFlatButtons: Boolean;
+    FShowTodayButton: boolean;
+    FShowClock: Boolean;
+    FUseMonthCalendar: Boolean;
+    FCalendarLiveClock: Boolean;
+    FTag: Integer;
+    procedure WMNotify(var Msg : TWMNotify); message WM_NOTIFY;
+    procedure WMActivate(var Msg : TWMActivate); message WM_ACTIVATE;
+    procedure SetShowTodayButton(const Value: Boolean);
+    procedure SetShowClock(const Value: Boolean);
+    procedure SetFlatButtons(const Value: Boolean);
+    procedure SetUseMonthCalendar(const Value: Boolean);
+    procedure SetCustomCalendarNames(const Value: TElCustomCalendarNames);
+  public
+    Unassigned : boolean;
+    TodayBtn: TElPopupButton;
+    ClearBtn: TElPopupButton;
+//    Panel2  : TElPanel;
+    Panel3  : TElPanel;
+    OkBtn: TElPopupButton;
+    CancelBtn: TElPopupButton;
+
+    CalendarGB : TElGroupBox;
+    ClockGB : TElGroupBox;
+    ClockPanel  : TElPanel;
+    CalendarPanel  : TElPanel;
+    Calendar: TElCalendar;
+    Panel1: TElPanel;
+    PrevMonBtn: TElPopupButton;
+    PrevYearBtn: TElPopupButton;
+    NextMonBtn: TElPopupButton;
+    NextYearBtn: TElPopupButton;
+    YearSpin: TElSpinEdit;
+    MonthCombo: TElComboBox;
+    Clock: TElTClock;
+    PanelCl  : TElPanel;
+    TimeDTP: TELDateTimePicker;
+    MCalendar: TMonthCalendar;
+
+    procedure SetFormThemed(Value: Boolean);  override;
+    procedure SetThemeMode(AMode: TLMDThemeMode); override;
+
+    procedure CalcFormSizes;
+    procedure ClockKick(Sender : TObject);
+    procedure TimeChange(Sender : TObject);
+//    procedure TimesSpinChange(Sender : TObject);
+    procedure PrevYearBtnClick(Sender : TObject);
+    procedure PrevMonBtnClick(Sender : TObject);
+    procedure MonthComboChange(Sender : TObject);
+    procedure NextMonBtnClick(Sender : TObject);
+    procedure NextYearBtnClick(Sender : TObject);
+    procedure YearSpinChange(Sender : TObject);
+
+    procedure SetNames;
+    procedure UpdateLabel;
+    destructor Destroy; override;
+    constructor CreateNew(AOwner : TComponent; Dummy: Integer); override;
+    property FlatButtons: Boolean read FFlatButtons write SetFlatButtons default True;
+    property ShowTodayButton: Boolean read FShowTodayButton write SetShowTodayButton default True;
+    property ShowClock: Boolean read FShowClock write SetShowClock default True;
+    property UseMonthCalendar: Boolean read FUseMonthCalendar write SetUseMonthCalendar default False;
+    property CustomCalendarNames: TElCustomCalendarNames read FCustomCalendarNames write SetCustomCalendarNames;
+    property CalendarLiveClock: Boolean read FCalendarLiveClock write FCalendarLiveClock;
+  end;
+
+var ClearCap,
+    TodayCap,
+    OkCap,
+    CancelCap,
+    CalendarCap,
+    CapCalendarGB,
+    CapClockGB,
+    NextYearHint,
+    NextMonthHint,
+    PrevYearHint,
+    PrevMonthHint : TLMDString;
+
+implementation
+
+end.

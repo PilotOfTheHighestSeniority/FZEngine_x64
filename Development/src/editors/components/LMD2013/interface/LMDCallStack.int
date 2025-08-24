@@ -1,0 +1,93 @@
+unit LMDCallStack;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDCallStack unit (EN, AH)
+---------------------------
+Trace call stack
+
+Changes
+-------
+Release 8.0 (Mart 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  SysUtils,
+  Classes,
+  LMDTypes;
+
+type
+  TLMDStackFrame = class(TObject)
+  private
+    FMapAddress: Cardinal;
+    function GetFileName: String;
+    function GetLineNumber: Integer;
+    function GetMethodName: string;
+  public
+    constructor Create(AAddress: TLMDPtrUInt);
+    function ToString: String; {$ifdef LMDCOMP12}override;{$endif}
+    function IsEmpty: Boolean;
+    property FileName: String read GetFileName;
+    property LineNumber: Integer read GetLineNumber;
+    property Method: string read GetMethodName;
+  end;
+
+  TLMDCallStack = class(TObject)
+  private
+    FCallStack: array of TLMDStackFrame;
+    FMaxStackLevel: Integer;
+    FSkipEmptyFrames: Boolean;
+    function CheckCallAddress(AAddress: TLMDPtrUInt): Boolean;
+    function GetStackFrame(Index: Integer): TLMDStackFrame;
+    function GetFrameCount: Integer;
+    procedure SetMaxStackLevel(const Value: Integer);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    class function Instance: TLMDCallStack;
+    function ToString: String; {$ifdef LMDCOMP12}override;{$endif}
+    function FillCallStack(ACallStackLength: integer): Integer;
+    property SkipEmptyFrames: Boolean read FSkipEmptyFrames write FSkipEmptyFrames;
+    property MaxStackLevel: Integer read FMaxStackLevel write SetMaxStackLevel;
+    property FrameCount: Integer read GetFrameCount;
+    property StackFrames[Index: Integer]: TLMDStackFrame read GetStackFrame;
+  end;
+
+function GetCallStack(var ACallStack: array of TLMDStackFrame): Integer;
+
+implementation
+
+end.

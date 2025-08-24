@@ -1,0 +1,170 @@
+unit LMDCustomImageList;
+{$I lmdcmps.INC}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDCustomImageList unit (RM)
+----------------------------
+Base class for all native LMD ImageLists.
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Classes, Graphics, Consts, Controls, Imglist,
+  LMDClass, LMDGraph, LMDProcs, LMDCustomContainer, intfLMDBase, LMDTypes;
+
+const
+  LMDPixelFormatColors:array[TLMDSavePixelFormat] of LongInt=(-1, 2, 16, 256, 65536);
+
+type
+
+  {----------------------TLMDCustomImageList-----------------------------------}
+  TLMDCustomImageList = class(TCustomImageList, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FUpdateCount: Word;
+    function GetItemByName(index:String):TLMDListItem;
+    procedure SetIndex(aValue:Integer);
+    procedure SetSource(aValue:TLMDContainerSource);
+    procedure SetPrefix(aValue:TLMDPathPrefix);
+    procedure ReadLeft(Reader: TReader);
+    procedure ReadTop(Reader: TReader);
+    procedure WriteLeft(Writer: TWriter);
+    procedure WriteTop(Writer: TWriter);
+  protected
+    FDefault:Boolean;
+    FPrefix:TLMDPathPrefix;
+    FSource:TLMDContainerSource;
+    FFileName:TFileName;
+    FList:TList;
+    FListClass:TLMDListItemClass;
+    FListType:TLMDListItemClassType;
+    FIndex:Integer;
+    FDefaultPixel:TLMDSavePixelFormat;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    function GetChildOwner: TComponent; override;
+    procedure Change; override;
+    function GetCount:Integer;virtual;
+    function GetEmpty:Boolean;virtual;
+    function GetItem(index:Integer):TLMDListItem;virtual;
+    procedure ReadData(Stream:TStream); {$IFDEF LMDCOMP7}override;{$ENDIF}
+    procedure WriteData(Stream:TStream); {$IFDEF LMDCOMP7}override;{$ENDIF}
+    procedure ReadStream(Stream:TStream; flag:Boolean);virtual;
+    procedure WriteStream(Stream:TStream; flag:Boolean);virtual;
+    procedure Update(Sender:TObject);
+//    procedure Initialize;override;       // disable TCustomImageList features
+  public
+    constructor Create(aOwner: TComponent);override;
+    destructor Destroy; override;
+    procedure Assign(Source:TPersistent);override;
+
+    // Basic LMD CustomImageList functions
+    function BmpCanvas(index:Integer):TCanvas;virtual;abstract; {3.10}
+    function ItemRect(index, item:Integer):TRect;virtual;abstract; {3.10}
+    function Dimensions(index:Integer; tp:Byte):Integer;virtual;abstract;
+    function ItemCount(index:Integer):Integer;virtual;abstract;
+    function IsValidItem(index, item:Integer):Boolean;virtual;abstract;
+    procedure GetBitmapItem(index, item:integer; tb:TBitmap);virtual;abstract;
+    function Masked(index:Integer):Boolean; virtual; abstract;
+    function Palette(index:Integer):HPalette;virtual;abstract;
+    function TransparentColor(index, item:Integer):TColor;virtual;abstract;
+    function GetColorAtPoint(aPoint: TPoint; index, item:Integer): TColor; virtual;abstract;
+
+    {Drawing}
+    procedure Draw(Canvas: TCanvas; X, Y: Integer; ListIndex, Index: Integer);virtual; abstract;
+    function DrawExt(Canvas:TCanvas; target:TRect; flags:Word; ListIndex, Index:Integer):TRect;virtual; abstract;
+
+    {Extended Drawing}
+    procedure ClipDraw(Canvas:TCanvas; target:TRect; flags:WORD;
+                       pos:LongInt; transColor:TColor; ListIndex, index:Integer);virtual; abstract;
+
+    {admin functions}
+    function Add(aValue:TLMDListItem=nil):Integer;
+    procedure AddList(aValue:TLMDCustomImageList);
+    procedure Clear;
+    procedure Delete(Index: Integer);
+    function  IndexOf(aValue:TLMDListItem):Integer;
+    procedure Insert(Index:Integer; aValue:TLMDListItem=nil);
+    procedure Move(OldIndex, NewIndex:Integer);
+
+    {i/o}
+    procedure LoadFromFile(const Filename: string);
+    procedure LoadFromStream(Stream:TStream);
+    procedure SaveToStream(Stream:TStream);
+    procedure SaveToFile(const Filename: string);
+
+    procedure BeginUpdate;
+    function IsUpdating:Boolean;
+    procedure EndUpdate(aValue:Boolean=True);
+    function getLMDPackage:TLMDPackageID;
+
+    property Index:Integer read FIndex write SetIndex default 0;
+    property DefaultPixelFormat:TLMDSavePixelFormat read FDefaultPixel write FDefaultPixel default spfDefault;
+
+    {properties, read only}
+    property Count:Integer read GetCount;
+    property Empty:Boolean read GetEmpty;
+    property Contents[Index:Integer]:TLMDListItem read GetItem;
+    property ContentsByName[Index:String]:TLMDListItem read GetItemByName;
+
+    {ResSource -> datei, LMDList, RessDLL/Exe, ResApp
+    TLMDContainerSource=(sdComponent, sdFile, sdAppResource, sdDLLResource, sdPath);}
+    property DefaultCompressed:Boolean read FDefault write FDefault default False;
+    property Source:TLMDContainerSource read FSource write SetSource default sdComponent;
+    property FileName:TFileName read FFileName write FFileName;
+    property FilePrefix:TLMDPathPrefix read FPrefix write SetPrefix default ppProgram;
+  published
+    property About:TLMDAboutVar read FAbout write FAbout stored false;
+    property OnChange;
+    //property Source;
+    //property FileName;
+    //property FilePrefix;
+  end;
+
+const
+  ITF_BMPMONO=$10;
+  ITF_BMP16=$20;
+  ITF_BMP256=$40;
+  ITF_BMP65K=$80;
+
+  function LMDBmpLoad(hlib:THandle; index:Integer; aBitmap:TBitmap):Boolean;
+  function LMDBmpLoadFromFile(const FileName:String; index:Integer; aBitmap:TBitmap):Boolean;
+
+implementation
+
+end.

@@ -1,0 +1,65 @@
+unit LMDSimpleDocLayout;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDSimpleDocLayout unit (RS)
+-----------------------------------
+PageLayout implementation for simple documents which consist of sequential
+doc elements, one below another, which can flow over to next pages
+only downwards (not to the right)  
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses Graphics, Classes, LMDPrinter, LMDDocModel, LMDPrintablePage,
+        LMDPageLayout, LMDDocElementRenderer;
+
+type
+
+  TLMDSimpleDocLayout = class (TLMDCustomPageLayout)
+  protected
+    procedure GetElementAreaIndexesByPage(ARenderer: TLMDCustomDocElementRenderer;
+                                          APageNum: integer;
+                                          out AVertIndex: integer;
+                                          out AHorizIndex: integer); override;
+  public
+    procedure PreparePages(APageWidth, APageHeight: Integer;
+                           ACanvas: TCanvas); override;
+  end;
+
+implementation
+
+end.

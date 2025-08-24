@@ -1,0 +1,157 @@
+unit ElDBSpin;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBSpin unit
+-------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+     DB,
+     DBCtrls,
+     ElDBCtrls,
+     Menus,
+     ElSpin,
+     Forms,
+     LMDTypes,
+     Windows,
+     Controls,
+     StdCtrls,
+     Messages,
+
+Types,
+
+     Classes,
+     SysUtils;
+
+type
+
+  TElDBSpinEdit = class(TElSpinEdit)
+  private
+    FNullValueKey: TShortCut;
+    FDataLink: TFieldDataLink;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure DataChange(Sender: TObject);
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+    function  GetCReadOnly: Boolean;
+    procedure SetCReadOnly(Value: Boolean);
+    procedure UpdateData(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    function GetDBReadOnlyState: Boolean;
+    procedure ActiveChange(Sender: TObject);
+  protected
+
+    procedure SetValueUndefined(Value: Boolean);override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SpinDownClick(Sender : TObject; Increment : Double); override;
+    procedure SpinDrag(Sender : TObject; NewValue : Double); override;
+    procedure SpinUpClick(Sender : TObject; Increment : Double); override;
+    procedure KeyDown(var Key : Word; Shift : TShiftState); override;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ReadOnly: Boolean read GetCReadOnly write SetCReadOnly default False;
+    property DisplayReadOnlyOptions;
+  end;
+
+  TElDBFloatSpinEdit = class(TElFloatSpinEdit)
+  private
+    FNullValueKey: TShortCut;
+    FDataLink: TFieldDataLink;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure DataChange(Sender: TObject);
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    function GetCReadOnly: Boolean;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetCReadOnly(Value: Boolean);
+    procedure UpdateData(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    function GetDBReadOnlyState: Boolean;
+    procedure ActiveChange(Sender: TObject);
+  protected
+
+    procedure SetValueUndefined(Value: Boolean);override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SpinDownClick(Sender : TObject; Increment : Double); override;
+    procedure SpinDrag(Sender : TObject; NewValue : Double); override;
+    procedure SpinUpClick(Sender : TObject; Increment : Double); override;
+    procedure KeyDown(var Key : Word; Shift : TShiftState); override;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ReadOnly: Boolean read GetCReadOnly write SetCReadOnly default False;
+    property DisplayReadOnlyOptions;
+  end;
+
+implementation
+
+end.

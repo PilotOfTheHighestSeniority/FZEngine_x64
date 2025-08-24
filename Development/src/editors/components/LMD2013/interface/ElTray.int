@@ -1,0 +1,265 @@
+unit ElTray;
+
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTray unit
+-----------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Messages, Graphics, Classes, Controls, Math, Menus, Forms,
+  ExtCtrls, ImgList, StdCtrls, ShellApi, Types,
+
+  LMDDebugUnit, LMDProcs, LMDUtils, LMDShUtils, LMDTypes, LMDSysIn, LMDHTMLUnit,
+
+  ElBaseComp, ElVCLUtils, ElTimers, ElTrayInfo;
+
+type
+  TElTrayExtHintShowEvent = procedure(Sender : TObject; var DoShow : boolean) of object;
+  TElTrayExtHintCreateEvent = procedure(Sender : TObject; FormClass : String; var Form : TForm) of object;
+  TQueryEndSessionEvent   = procedure(Sender : TObject; Action : Integer; var CanClose : boolean) of object;
+
+  TClickInfo = record
+    Button : TMouseButton;
+    Shift  : TShiftState;
+    X, Y : Integer;
+  end;
+
+  TElTrayIcon = class;
+
+  TElTrayInfoSettings = class(TPersistent)
+  protected
+    FOwner: TElTrayIcon;
+    FEnabled: Boolean;
+    function GetMsgs: TElTrayMessageList;
+    function GetVisualScheme: TElTrayVisualScheme;
+    procedure SetMsgs(const Value: TElTrayMessageList);
+    procedure SetVisualScheme(const Value: TElTrayVisualScheme);
+    procedure SetColor(Value: TColor);
+    procedure SetInfoType(newValue: TElTrayInfoType); virtual;
+    procedure SetIsHTML(newValue: Boolean); virtual;
+    function GetIsHTML: Boolean;
+    procedure SetMessage(newValue: TLMDString); virtual;
+    function GetColor: TColor;
+    function GetInfoType: TElTrayInfoType;
+
+    function GetMessage: TLMDString;
+    procedure SetEnabled(Value: Boolean);
+    function GetFont: TFont;
+    procedure SetFont(Value: TFont);
+  public
+    constructor Create(AOwner: TPersistent);
+    procedure Assign(Source : TPersistent); override;
+  published
+    property Color: TColor read GetColor write SetColor default clInfoBk;
+    property InfoType: TElTrayInfoType read GetInfoType write SetInfoType;
+    property IsHTML: Boolean read GetIsHTML write SetIsHTML default false;
+    property Message: TLMDString read GetMessage write SetMessage;
+    property Enabled: Boolean read FEnabled write SetEnabled default false;
+    property Font: TFont read GetFont write SetFont;
+    property VisualScheme: TElTrayVisualScheme read GetVisualScheme write SetVisualScheme;
+    property Messages: TElTrayMessageList read GetMsgs write SetMsgs;
+  end;
+
+  TElTrayIcon = class(TElBaseComponent)
+  private
+    FPopupVis: Boolean;
+    FExtHintWndStyle : Cardinal;
+    FExtHintWndExStyle : Cardinal;
+    FOnBeforeExtendedHintShow : TElTrayExtHintShowEvent;
+    FOnExtHintFormCreate : TElTrayExtHintCreateEvent;
+    FHideTaskBarIcon : Boolean;
+    FExtendedHintDelay : Cardinal;
+    FOnQueryEndSession : TQueryEndSessionEvent;
+    FPopupWhenModal : Boolean;
+    FHint : string;
+    FStaticIcon : TIcon;
+    FAnimated : Boolean;
+    FIcon : TIcon;
+    FIcons : TCustomImageList;
+    FInterval : Integer;
+    FPopupMenu : TPopupMenu;
+    FClickInfo : TClickInfo;
+    FClickTimer,
+    FHintTimer,
+    FTimer : TElTimerPoolItem;
+    FTimerPool: TElTimerPool;
+    FImgIdx : integer;
+    FOnClick : TMouseEvent;
+    FOnDblClick : TNotifyEvent;
+    FOnMouseDown : TMouseEvent;
+    FOnMouseUp : TMouseEvent;
+    FOnMouseMove : TMouseMoveEvent;
+    FOnAnimationStopped : TNotifyEvent;
+    StaticChangeLink,
+    MyChangeLink : TChangeLink;
+    FInWndProc : boolean;
+    FSet : Boolean;
+    FIconData : TLMDNotifyIconData; // TNotifyIconData; //chmv
+    FIconID   : Cardinal; // UINT
+    FLClick   : boolean;
+    FMClick   : boolean;
+    FRClick   : boolean;
+    FExtForm  : TForm;
+    FExtFormName: string;
+    FExtFormPt  : TPoint;
+    FHideForm   : boolean;
+    FExtFormInt : boolean;
+    FNoShow     : boolean;
+    FOnDblClickEx: TMouseEvent;
+    FStaticIcons: TCustomImageList;
+    FAnimateOnce: Boolean;
+    FUseStaticIcons: Boolean;
+    FStaticIconIndex: Integer;
+    TrayInfoVisible : boolean;
+    NewMenuProc: Pointer;
+    OldMenuProc: UniPtr;
+    procedure SetExtForm(newValue : String);
+    procedure SetAnimated(newValue : Boolean);
+    procedure SetDesignActive(newValue : Boolean);
+    procedure SetIcons(newValue : TCustomImageList);
+    procedure SetInterval(newValue : Integer);
+    procedure SetPopupMenu(newValue : TPopupMenu);
+    procedure SetStaticIcon(newValue : TIcon);
+    procedure OnClickTimer(Sender : TObject);
+    procedure OnTimer(Sender : TObject);
+    procedure OnHintTimer(Sender : TObject);
+    procedure OnImagesChange(Sender : TObject);
+    procedure SetHint(newValue : string);
+    function  DoPopupMenu(X, Y : integer) : boolean;
+    function  DoDblClick(Perform : boolean) : boolean;
+    procedure SetStaticIcons(Value: TCustomImageList);
+    procedure OnStaticIconsChange(Sender : TObject);
+  protected
+    FTrayInfo: TElTrayInfo;
+    FTrayInfoSettings: TElTrayInfoSettings;
+    FOnTrayInfoImageNeeded: TElHTMLImageNeededEvent;
+    FOnTrayInfoLinkClick: TElHTMLLinkClickEvent;
+    procedure TriggerClickEvent(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); virtual;
+    procedure TriggerDblClickEvent; virtual;
+    procedure TriggerMouseDownEvent(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); virtual;
+    procedure TriggerMouseUpEvent(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); virtual;
+    procedure TriggerMouseMoveEvent(Shift : TShiftState; X, Y : Integer); virtual;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure PopupMenuProc(var Message : TMessage);
+    function HookWndProc(var Message : TMessage): Boolean;
+    procedure WndProc(var Message : TMessage); override;
+    procedure DoSetEnabled(AEnabled : boolean); override;
+    procedure UpdateIconData(remove : boolean); virtual;
+    procedure Loaded; override;
+    procedure TriggerQueryEndSessionEvent(Action : Integer; var CanClose : boolean); virtual;
+    procedure SetExtendedHintDelay(newValue : Cardinal); virtual;
+    procedure SetHideTaskBarIcon(newValue : Boolean); virtual;
+    procedure DoHideTaskBarIcon;
+    procedure DoShowTaskBarIcon;
+    procedure TriggerBeforeExtendedHintShowEvent(var DoShow : boolean); virtual;
+    function  FindExtForm(Name : string) : TComponentClass;
+    procedure TriggerDblClickExEvent(Button : TMouseButton; Shift : TShiftState; X,
+        Y : Integer); virtual;
+    procedure SetUseStaticIcons(Value: Boolean);
+    function GetStaticIconIndex : integer;
+    procedure SetStaticIconIndex(Value: Integer);
+    procedure UpdateStaticIcon;
+    procedure TrayInfoShowHandler(Sender : TObject);
+    procedure TrayInfoHideHandler(Sender : TObject);
+    procedure SetTrayInfoSettings(Value: TElTrayInfoSettings);
+    function AdjustY(Y : integer): Integer;
+    procedure LinkClickTransfer(Sender: TObject; HRef: TLMDString); virtual;
+    procedure ImageNeededTransfer(Sender: TObject; Src: TLMDString; var Image: TBitmap); virtual;
+    procedure TriggerAnimationStopped; virtual;
+    procedure PerformIconHiding;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure ShowExtForm(X, Y : Integer);
+    property Handle;
+    property ExtendedHintForm : TForm read FExtForm;
+    property ExtHintWndStyle  : Cardinal read FExtHintWndStyle write FExtHintWndStyle;  { Public }
+    property ExtHintWndExStyle: Cardinal read FExtHintWndExStyle write FExtHintWndExStyle;  { Public }
+    function ShowBalloonHint(const aInfoTitle, aInfo: String; aFlags: TLMDBalloonFlags = bfNone; aTimeOut: Integer = 10000) : Boolean;
+  published
+    property Icons : TCustomImageList read FIcons write SetIcons;
+    property Animated : Boolean read FAnimated write SetAnimated default false;
+    property DesignActive : Boolean read FDesignActive write SetDesignActive default false;
+    property Interval : Integer read FInterval write SetInterval default 200;
+    property PopupMenu : TPopupMenu read FPopupMenu write SetPopupMenu;
+    property OnClick : TMouseEvent read FOnClick write FOnClick;
+    property OnDblClick : TNotifyEvent read FOnDblClick write FOnDblClick;
+    property OnMouseDown : TMouseEvent read FOnMouseDown write FOnMouseDown;
+    property OnMouseUp : TMouseEvent read FOnMouseUp write FOnMouseUp;
+    property OnMouseMove : TMouseMoveEvent read FOnMouseMove write FOnMouseMove;
+    property StaticIcon : TIcon read FStaticIcon write SetStaticIcon;
+    property Hint : string read FHint write SetHint;
+    property Enabled;
+    property ExtendedHint : String read FExtFormName write SetExtForm;
+    property ExtendedHintInteractive : boolean read FExtFormInt write FExtFormInt default false;
+    property PopupWhenModal : Boolean read FPopupWhenModal write FPopupWhenModal
+      default False;
+    property OnQueryEndSession : TQueryEndSessionEvent read FOnQueryEndSession write FOnQueryEndSession;
+    property ExtendedHintDelay : Cardinal read FExtendedHintDelay write SetExtendedHintDelay;
+    property HideTaskBarIcon : Boolean read FHideTaskBarIcon write SetHideTaskBarIcon default False;
+    property OnBeforeExtendedHintShow : TElTrayExtHintShowEvent read FOnBeforeExtendedHintShow write FOnBeforeExtendedHintShow;
+    property OnExtHintFormCreate : TElTrayExtHintCreateEvent read FOnExtHintFormCreate write FOnExtHintFormCreate;
+    property OnDblClickEx: TMouseEvent read FOnDblClickEx write FOnDblClickEx;
+    property AnimateOnce: Boolean read FAnimateOnce write FAnimateOnce default
+        false;
+    property StaticIcons: TCustomImageList read FStaticIcons write SetStaticIcons;
+    property UseStaticIcons: Boolean read FUseStaticIcons write SetUseStaticIcons
+        default false;
+    property StaticIconIndex: Integer read GetStaticIconIndex write
+        SetStaticIconIndex default -1;
+    property TrayInfoSettings: TElTrayInfoSettings read FTrayInfoSettings write
+        SetTrayInfoSettings;
+    property IconID : Cardinal read FIconID write FIconID;
+    property OnTrayInfoImageNeeded: TElHTMLImageNeededEvent read FOnTrayInfoImageNeeded write FOnTrayInfoImageNeeded;
+    property OnTrayInfoLinkClick: TElHTMLLinkClickEvent read FOnTrayInfoLinkClick write FOnTrayInfoLinkClick;
+    property OnAnimationStopped : TNotifyEvent read FOnAnimationStopped write FOnAnimationStopped;
+  end;
+
+const
+  TrackInterval : integer = 100;
+  HideInterval  : integer = 400;
+
+//  FInMenu       : boolean = false;
+
+implementation
+
+end.

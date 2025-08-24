@@ -1,0 +1,82 @@
+unit ElPropTools;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElPropTools unit
+----------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, TypInfo, ElIni, ElTools, ElVCLUtils, 
+  LMDUnicodeStrings, LMDUnicode;
+
+function HasProperty(Comp : TObject; PropertyName : string) : boolean;
+function GetPropertyRecord(Comp : TObject; PropertyName : string) : PPropInfo;
+
+procedure StoreSetProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure StoreFloatProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure StoreObject(Comp : TObject; Storage : TElIniFile);
+procedure StoreCollection(Collection : TCollection; Name : string; Storage : TElIniFile);
+procedure StoreIntegerProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure StoreEnumProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure StoreStringProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure StoreStringList(Strings : TStrings; Name : string; Storage : TElIniFile);
+
+{$ifdef LMD_UNICODE}
+procedure StoreWideStringProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure StoreWideStringList(Strings : TLMDWideStrings; Name : string; Storage : TElIniFile);
+{$endif}
+
+procedure LoadSetProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure LoadFloatProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure LoadObject(Comp : TObject; Storage : TElIniFile);
+procedure LoadCollection(Collection : TCollection; Name : string; Storage : TElIniFile);
+procedure LoadIntegerProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure LoadEnumProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure LoadStringProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure LoadStringList(Strings : TStrings; Name : string; Storage : TElIniFile);
+
+{$ifdef LMD_UNICODE}
+procedure LoadWideStringProperty(Comp : TObject; Prop : PPropInfo; Storage : TElIniFile);
+procedure LoadWideStringList(Strings : TLMDWideStrings; Name : string; Storage : TElIniFile);
+{$endif}
+
+implementation
+
+end.

@@ -1,0 +1,118 @@
+unit LMDCustomPrintTask;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDCustomPrintTask unit (RS)
+-----------------------------------
+Base class for all the Print Tasks of printing support package.
+Tasks which use page-making and rendering logic from some control (e.g. the Syntax Edit case)
+should derive directly from this class. Tasks which use TLMDLayout manager and Renderers
+to lay out and render the document should derive from TLMDLayoutRenderPrintTask.
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses
+    Math, Classes, SysUtils, Windows, Printers, Graphics, Dialogs, Types,
+    LMDTypes, LMDCustomComponent, LMDPrinter, LMDDocModel,
+    LMDDocElementRenderer, LMDPrintConst;
+
+type
+
+  TLMDCustomPrintTask = class(TLMDCustomComponent)
+  private
+    FPagesPrepared: Boolean;
+
+    FPrinter: TLMDPrinter;
+
+    FRendererProxy: TLMDPrintRendererBase;
+
+    procedure SetPrinter(const Value: TLMDPrinter);
+
+    function  GetUnits: TLMDMeasureUnits;
+    procedure SetUnits(const Value: TLMDMeasureUnits);
+    function  GetRealUnits: TLMDMeasureUnits;
+  protected
+    FUtilPrinter: TLMDPrinter;
+
+    procedure CheckPrinterAssigned;
+    procedure CheckPagesPrepared;
+    procedure CheckPagesNotPrepared;
+
+    procedure Notification(AComponent: TComponent;
+                           Operation: TOperation); override;
+
+    //Base renderer methods
+    procedure PreparePagesInternal(APageWidth, APageHeight: Integer;
+                                   ACanvas: TCanvas);
+                                   virtual; abstract;
+
+    function GetPagesCountInternal(ARange: TLMDPrintOperationRange): integer;
+                                   virtual; abstract;
+
+    procedure DrawPageInternal(ARange: TLMDPrintOperationRange; ANum: Integer;
+                               APoint: TPoint; ACanvas: TCanvas);
+                               virtual; abstract;
+
+    procedure FinalizePagesInternal; virtual; abstract;
+
+    procedure OnUnitsChanged(AOldUnits, ANewUnits: TLMDMeasureUnits); virtual;
+
+    property Units: TLMDMeasureUnits read GetUnits write SetUnits
+                                     default unMillimeters;
+    property RealUnits: TLMDMeasureUnits read GetRealUnits;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure PreparePages; virtual;
+    function  GetPagesCount: Integer; virtual;
+    procedure FinalizePages; virtual;
+
+    procedure Print; overload;
+    procedure Print(AStart, ACount: Integer); overload;
+
+    procedure ExecPrintPreviewDlg;
+    procedure ExecPrintDlg;
+    procedure ExecPrintSetupDlg;
+    procedure ExecPageSetupDlg;
+  published
+    property Printer: TLMDPrinter read FPrinter write SetPrinter;
+  end;
+
+implementation
+
+end.

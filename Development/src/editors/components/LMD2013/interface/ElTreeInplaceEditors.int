@@ -1,0 +1,262 @@
+unit ElTreeInplaceEditors;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreeInplaceEditors unit
+-------------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, Controls, Messages, Windows, Graphics, Forms, StdCtrls,
+  ExtCtrls, CommCtrl,  Types,  ImgList, Buttons, Menus,
+  Variants, Imm, ActiveX, TypInfo,
+
+  LMDVldBase,
+  LMDElConst, LMDClass, LMDThemes, Themes, LMDTypes,
+  {$ifdef LMD_UNICODE}LMDUnicodeStrings,{$endif}
+  LMDHTMLUnit, LMDObjectList, LMDProcs, LMDGraphUtils,
+
+  ElStyleMan, ElComponent,  ElHook, ElXPThemedControl,
+  ElHeader, ElSBCtrl, ElScrollBar, ElHintWnd, ElInputProcessor,
+  ElIni, LMDGlyphs, ElImgFrm, ElDragDrop, ElVCLUtils;
+
+const
+  DefaultTreeOwnerDrawMask = '~~@~~';
+
+type
+  {$EXTERNALSYM TElFieldType}
+  TElFieldType = ElHeader.TElFieldType;
+  {$EXTERNALSYM TElFieldTypes}
+  TElFieldTypes = ElHeader.TElFieldTypes;
+  TSTItemPart  = (ipButton, ipMainText, ipColumn, ipInside, ipPicture, ipPicture2, ipCheckBox, ipGutter, ipOutside);
+  TSTXItemPart  = TSTItemPart;
+  TElDragType = (dtOLE, dtDelphi, dtBoth);
+  TSTSelModes  = (smSimple, smUsual);
+  TSortDirs    = (sdAscend, sdDescend);
+  TSortModes   = (smNone, smAdd, smClick, smAddClick);
+  TSortTypes   = (stCustom, stText, stNumber, stFloating, stDateTime, stDate, stTime, stBoolean, stCurrency);
+  THintModes   = (shmNone, shmLong, shmAll);
+  TLineHintType= (lhtMainTextOnly, lhtCellTextOnly, lhtSmart);
+  TElHintType  = (shtMainText, shtHintOnly, shtHintOrText);
+  TDragImgMode = (dimNever, dimOne, dimAll);
+  TNodeAttachMode = (naAdd, naAddFirst, naAddChild, naAddChildFirst, naInsert);
+  TElCheckBoxType = (ectCheckBox, ect3SCheckBox, ectRadioButton);
+  TElDblClickMode = (dcmNone, dcmExpand, dcmEdit);
+  TElIncSearchScope = (issWholeTree, issWithinParent);
+  TElIncSearchColumn = (iscMainText, iscSortColumn);
+  TVirtualityLevel= (vlNone,{ vlText,} vlTextAndStyles, vlAllProps);
+  TElItemBorderStyle  = (ibsNone, ibsRaised, ibsFlat, ibsSunken, ibsSpace);
+  TItemChangeMode = (icmText, icmState, icmCheckState, icmColumnText);
+
+  TColumnNotifyEvent = procedure(Sender: TObject; SectionIndex: Integer) of object;
+
+  EElTreeError = class(Exception)
+  end;
+
+  TElVirtPropType = (vptMainText, // item text
+                     vptCellText, // cell text
+                     vptStyles,   // ibfUseStyles and all styles
+                     vptFontStyle,// item main text style
+                     vptVisual,   // assorted drawing flags
+                     vptHTML,     // ibfHintIsHTML
+                     vptCheck,    // check box flags
+                     vptSelection,// reserved
+                     vptButtons,  // button flags
+                     vptImages,   // item images
+                     vptColors,   // item colors
+                     vptEdit,     // ibfAllowEdit
+                     vptIndent    // ibfIndentAdjust
+                    );
+  TElVirtPropTypes = set of TElVirtPropType;
+
+  TDragTargetDraw = (ColorFrame,
+                     ColorRect,
+                     SelColorRect,
+                     dtdNone,
+                     dtdUpColorLine,
+                     dtdDownColorLine,
+                     dtdUpSelColorLine,
+                     dtdDownSelColorLine);
+     // ColorFrame - usual background, color frame
+     // ColorRect  - green rect (drop allowed) or red rect (drop not allowed)
+     // SelColorRect - usual selected color rect
+
+// *****************************************************************************
+
+const
+  AllVirtPropTypes = [vptMainText, vptCellText, vptStyles, vptFontStyle, vptVisual, vptHTML, vptCheck, vptSelection, vptButtons, vptImages, vptColors, vptEdit, vptIndent];
+
+type
+  TElTreeInplaceEditor = class;
+  TInplaceOperationEvent      = procedure (Sender: TObject; var DefaultConversion: boolean) of object;
+  TInplaceAfterOperationEvent = procedure (Sender: TObject; var Accepted: boolean; var DefaultConversion: boolean) of object;
+  TInplaceValidationEvent     = procedure (Sender: TObject; var InputValid: boolean) of object;
+  TInplaceOperationCompleteEvent = procedure (Editor: TElTreeInplaceEditor; Accepted: boolean) of object;
+
+  TElTreeInplaceManager = class;
+  TElTreeViewAncestor = class;
+
+  IElTreeView = interface
+    procedure EditOperationAccepted;
+    procedure EditOperationCancelled;
+  end;
+
+  {$hints off}
+  IElTree = interface
+    function GetEditorManager: TElTreeInplaceManager;
+    function GetView: TElTreeViewAncestor;
+    property View: TElTreeViewAncestor read GetView;
+  end;
+  {$hints on}
+
+  TElTreeViewAncestor = class(TCustomControl) //, IElTreeView)
+  protected
+    procedure EditOperationAccepted; virtual; abstract;
+    procedure EditOperationCancelled; virtual; abstract;
+  end;
+
+  TElTreeAncestor = class(TElXPThemedControl) //, IElTree)
+  protected
+    FOnEditKeyDown: TKeyEvent;
+    FHorizontalLines,
+    FVerticalLines: Boolean;
+    FExplorerEditMode: Boolean;
+    FEditorManager: TElTreeInplaceManager;
+    //    function GetEditorManager: TElTreeInplaceManager; virtual; abstract;
+    function GetTreeViewAncestor: TElTreeViewAncestor; virtual; abstract;
+    function GetAlignmentOnSection(SectionIndex: integer): string; virtual; abstract;
+  public
+    property View: TElTreeViewAncestor read GetTreeViewAncestor;
+    property EditorManager: TElTreeInplaceManager read FEditorManager;
+    property OnEditKeyDown: TKeyEvent read FOnEditKeyDown write FOnEditKeyDown;
+  end;
+
+  TElTreeInplaceManager = class(TElComponent)
+  protected
+    FEditorsList: TLMDObjectList;
+    procedure RegisterEditor(Editor: TElTreeInplaceEditor);
+    procedure UnregisterEditor(Editor: TElTreeInplaceEditor);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function GetSuitableEditor(SupposedFieldType: TElFieldType): TElTreeInplaceEditor;
+  published
+  end;
+
+  THackWinControl = class(TWinControl);
+
+  TElTreeInplaceEditor = class(TElComponent)
+  private
+    procedure SetCellRect(const Value: TRect);
+    procedure SetDataType(const Value: TElFieldType);
+    procedure SetItem(const Value: TPersistent);
+    procedure SetSectionIndex(const Value: Integer);
+    procedure SetValueAsText(const Value: TLMDString);
+  protected
+    FFont: TFont;
+    FEditor: TWinControl;
+    FExplorerEditMode: boolean;
+    FDefaultValueAsText: TLMDString;
+    FEditing: boolean;
+    FTree: TElTreeAncestor;
+//    FContainer: TWinControl;
+    FTypes: TElFieldTypes;
+    FItem: TPersistent;
+    FValueAsText: TLMDString;
+    FSectionIndex: Integer;
+    FDataType: TElFieldType;
+    FCellRect: TRect;
+    CanReFocus: boolean;
+    FOnBeforeOperation: TInplaceOperationEvent;
+    FOnAfterOperation: TInplaceAfterOperationEvent;
+    FOnValidateResult: TInplaceValidationEvent;
+    FInputChecked: Boolean;
+    procedure SetFont(Value: TFont);
+    procedure SetTree(Value: TElTreeAncestor);
+    function GetVisible: Boolean; virtual; abstract;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetEditorParent; virtual;
+
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); virtual;
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); virtual;
+    procedure TriggerKeyDown(Message: TWMKey); virtual;
+    procedure DoStartOperation; virtual;
+    procedure DoStopOperation(Accepted: boolean); virtual;
+    procedure FontChange(Sender: TObject);
+    procedure EndEditWithInputChecked;
+
+    procedure AdjustBounds; virtual;
+    procedure AdjustBoundsRect(var r: TRect); virtual;
+    function IsVistaUp: boolean;
+    function HorizontalLines: boolean;
+    function VerticalLines: boolean;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure StartOperation; virtual;
+    procedure CompleteOperation(Accepted: boolean); virtual;
+
+    procedure TriggerValidateResult(var InputValid: boolean); virtual;
+    property Font: TFont read FFont write SetFont stored True;
+    property Item: TPersistent read FItem write SetItem;
+    property ValueAsText: TLMDString read FValueAsText write SetValueAsText;
+    property SectionIndex: Integer read FSectionIndex write SetSectionIndex;
+    property DataType: TElFieldType read FDataType write SetDataType;
+    property CellRect: TRect read FCellRect write SetCellRect;
+    property Visible: Boolean read GetVisible;
+    property Editing: Boolean read FEditing;
+    property InputChecked: Boolean read FinputChecked write FInputChecked;
+  published
+    property Tree: TElTreeAncestor read FTree write SetTree;
+    property Types: TElFieldTypes read FTypes write FTypes default [];
+    property DefaultValueAsText: TLMDString read FDefaultValueAsText write
+      FDefaultValueAsText;
+    property OnBeforeOperation: TInplaceOperationEvent read FOnBeforeOperation
+      write FOnBeforeOperation;
+    property OnAfterOperation: TInplaceAfterOperationEvent read FOnAfterOperation
+      write FOnAfterOperation;
+    property OnValidateResult: TInplaceValidationEvent read FOnValidateResult
+      write FOnValidateResult;
+  end;
+
+implementation
+
+end.

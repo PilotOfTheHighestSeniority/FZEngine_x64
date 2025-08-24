@@ -1,0 +1,90 @@
+unit LMDBitmap;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDBitmap unit (RM)
+-------------------
+This unit implements a simple TBitmap class derived from TLMDBitmap which
+mainly utilizes the built-in OLELoadPicture function. Allows us to load
+GIF, JPEG, Icon or Bitmap Files without special VCL libs. In VCL.NET simply it
+represents a simple TBitmap descendant, where same features are available
+through ImageFormat property.
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Windows, Classes, Graphics, Consts
+  ,AxCtrls, ActiveX, ComObj;
+
+type
+  TLMDBitmap = class(TBitmap)  // --> TOleGraphic
+  private
+    FPicture:IPicture;
+    function GetMMHeight: Integer;
+    function GetMMWidth: Integer;
+  protected
+    procedure Changed(Sender: TObject); override;
+    function GetEmpty: Boolean; override;
+    function GetHeight: integer; override;
+    function GetWidth: integer; override;
+    function GetPalette: HPALETTE; override;
+    function GetTransparent: Boolean; override;
+    procedure SetPalette(Value: HPALETTE); override;
+    procedure SetHeight(Value: integer); override;
+    procedure SetWidth(Value: integer); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    procedure Draw(ACanvas: TCanvas; const Rect: TRect); overload; override;
+    procedure Draw(ACanvas: TCanvas; aX, aY:Integer);reintroduce;overload;
+    procedure LoadFromFile(const FileName: string); override;
+    procedure LoadFromStream(Stream: TStream); override;
+    procedure SaveToStream(Stream: TStream); override;
+    procedure LoadFromClipboardFormat(AFormat: Word; AData: THandle; APalette: HPALETTE); override;
+    procedure SaveToClipboardFormat(var AFormat: Word; var AData: THandle; var APalette: HPALETTE); override;
+    procedure LoadFromResourceName(Instance: THandle; const ResName: String);
+    procedure LoadFromResourceID(Instance: THandle; ResID: Integer);
+
+    property MMHeight: Integer read GetMMHeight;
+    property MMWidth: Integer read GetMMWidth;
+    property Picture: IPicture read FPicture write FPicture;
+  published
+  end
+  ;
+
+implementation
+
+end.

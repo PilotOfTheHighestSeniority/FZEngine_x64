@@ -1,0 +1,101 @@
+unit LMDBmp;
+{$I lmdcmps.INC}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDBmp unit ()
+--------------
+Contains bitmap manipulating routines
+NOTE : all procedure are optimized for 24 Bit only!!
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Graphics
+  ;
+
+type
+  ELMDWrongPixelFormat = class (Exception);
+  ELMDWrongBmpSize = class (Exception);
+  TLMDBrightness = -255..255;
+
+  TLMDStepRGB = packed record
+    r, g, b : Byte;
+  end;
+  PLMDStepRGB = ^TLMDStepRGB;
+  PLMDStepArray = ^TLMDStepArray;
+  TLMDStepArray = array[1..11000] of TLMDStepRGB;
+  TLMDRGB = Record
+    case Integer of
+     0: (R, G, B, further : Byte);
+     1 : ( all : LongInt);
+  end;
+
+  TLMDProgressEvent = procedure(RowNum: integer) of object;
+
+  //grayscales a bitmap
+  procedure LMDBmpGrayScale (bmp : TBitmap; const bmpRect : TRect;
+    target : TBitmap; const targetPt : TPoint);
+  //flips a bitmap horizontally
+  procedure LMDBmpFlipHorizontal(bmp : TBitmap; const bmpRect : TRect; target : TBitmap; const targetPt : TPoint);overload;
+  procedure LMDBmpFlipHorizontal(ASource: TBitmap; ATarget: TBitmap); overload;
+  //flips a bitmap vertically
+  procedure LMDBmpFlipVertical(bmp : TBitmap; bmpRect : TRect; target : TBitmap; const targetPt : TPoint);overload;
+  procedure LMDBmpFlipVertical(ASource: TBitmap; ATarget: TBitmap); overload;
+  // Rotate bitmap routines
+  procedure LMDBmpRotate(const ASource: TBitmap; var ADest: TBitmap; AAngle: Real); overload;
+  procedure LMDBmpRotate(const ASource: TBitmap; var ADest: TBitmap; AAngle: Real;
+                         const AOldCenter: TPoint; var ANewCenter: TPoint); overload;
+  //adds an alphablending bitmap to another bitmap
+  procedure LMDBmpAlphaBlend (bmp1, bmp2 : TBitmap; const bmpRect : TRect;
+                              const bmp2Pt : TPoint; target : TBitmap; Strength : Single;
+                              const targetPt : TPoint);
+  //inverts a bitmap
+  procedure LMDBmpInvert (bmp : TBitmap; const bmpRect : TRect; target : TBitmap; const targetPt : TPoint);
+  //adds brightness to a bitmap
+  procedure LMDBMPBrightness (bmp : TBitmap; const bmpRect : TRect;
+                              target : TBitmap; const targetPt : TPoint; brightness : TLMDBrightness);
+  //adds brightness to a bitmap - for every pixel <> ec !!!
+  procedure LMDBmpBrightnessEC (bmp : TBitmap; const bmpRect : TRect;
+                                target : TBitmap; const targetPt : TPoint; brightness : TLMDBrightness;
+                                ec: TColor);
+  // creates Region from a SourceBitmap, aTransparentColor specifies transparent areas
+  function LMDBmpCreateRgn(aSourceBitmap: TBitmap; aTransparentColor: TColor): HRGN;
+
+implementation
+
+end.

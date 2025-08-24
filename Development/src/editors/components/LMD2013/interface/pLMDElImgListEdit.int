@@ -1,0 +1,233 @@
+unit pLMDElImgListEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElImgListEdit unit
+----------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+{$UNDEF DEBUG_THIS}
+
+{
+ todo:
+   - Loading a list (*.eli) of pictures of another size... stretch, crop ...
+   - Fill Color: cursor for choosing a colour (crHandPoint)
+   - Fill Color: (if the size of a bitmap is less than current size (crop))
+   - ??? Scrolling with drag drop with a timer, not with dragging a mouse like now
+}
+
+{.$DEFINE DEBUG_THIS} // - for debug для отладки
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Dialogs,
+  ImgList,
+  ComCtrls,
+  Menus,
+  ExtDlgs,
+  Clipbrd,
+
+  {$ifndef DEBUG_THIS}
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  TypInfo,
+  {$endif ifndef DEBUG_THIS}
+  LMDElConst,
+  ElXPThemedControl,
+  ElBtnCtl,
+  ElPopBtn,
+  ExtCtrls,
+  ElPanel,
+  ElScrollBox,
+  ElFlatCtl,
+  ElImgLst, ElStatBar, ElSplit, ElCheckCtl, ElEdits, ElBtnEdit, ElCombos,
+  ElClrCmb, StdCtrls, ElComponent 
+  ;
+
+const
+  WM_CHANGETRANSPARENT = WM_USER+$100;
+
+type
+
+  TForEachSelectedHandler = procedure (Item: TListItem; ItemIndex: Integer; UserData:Pointer) of object;
+
+  TListView = class(comctrls.TListView)
+  private
+  protected
+  end;
+
+  TElImageListEditForm = class(TForm)
+    Panel1: TElPanel;
+    OkButton: TElPopupButton;
+    CancelButton: TElPopupButton;
+    ElPanel1: TElPanel;
+    //ElFlatController1: TElFlatController;
+    WorkImageList: TElImageList;
+    popupLoad: TPopupMenu;
+    itemImageList: TMenuItem;
+    itemBitmaps: TMenuItem;
+    itemBmpToIL: TMenuItem;
+    popupSave: TPopupMenu;
+    itemSaveToIL: TMenuItem;
+    itemILToBitmap: TMenuItem;
+    itemILSelToBitmap: TMenuItem;
+    ApplyButton: TElPopupButton;
+    SD: TSaveDialog;
+    OD: TOpenDialog;
+    popupSel: TPopupMenu;
+    popupSel_Delete: TMenuItem;
+    popupSel_L1: TMenuItem;
+    popupSel_Copy: TMenuItem;
+    popupSel_Paste: TMenuItem;
+    ElPanel2: TElPanel;
+    btnLoad: TElPopupButton;
+    btnSave: TElPopupButton;
+    btnClear: TElPopupButton;
+    btnMono: TElPopupButton;
+    btnCopy: TElPopupButton;
+    btnPaste: TElPopupButton;
+    ElStatusBar1: TElStatusBar;
+    ElPanel3: TElPanel;
+    WorkListView: TListView;
+    ElSplitter1: TElSplitter;
+    btnDelete: TElPopupButton;
+    btnMove: TElPopupButton;
+    popupSel_Move: TMenuItem;
+    popupSel_Mono: TMenuItem;
+    pTop: TPanel;
+    pColor: TPanel;
+    ccTrans: TElColorCombo;
+    lbTrans: TLabel;
+    popupSel_TransCol: TMenuItem;
+    btnTrans: TElPopupButton;
+    btnSelectAll: TElPopupButton;
+    ElPanel4: TElPanel;
+    ScrollBox: TElScrollBox;
+    Image: TImage;
+    IconScrollBox: TElScrollBox;
+    IconImage: TImage;
+    procedure FormCreate(Sender: TObject);
+    procedure itemImageListClick(Sender: TObject);
+    procedure itemBmpToILClick(Sender: TObject);
+    procedure itemBitmapsClick(Sender: TObject);
+    procedure itemSaveToILClick(Sender: TObject);
+    procedure itemILToBitmapClick(Sender: TObject);
+    procedure itemILSelToBitmapClick(Sender: TObject);
+    procedure WorkListViewKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure WorkListViewSelectItem(Sender: TObject; Item: TListItem;
+      Selected: Boolean);
+    procedure WorkListViewStartDrag(Sender: TObject;
+      var DragObject: TDragObject);
+    procedure WorkListViewDragDrop(Sender, Source: TObject; X, Y: Integer);
+    procedure WorkListViewDragOver(Sender, Source: TObject; X, Y: Integer;
+      State: TDragState; var Accept: Boolean);
+    procedure btnClearClick(Sender: TObject);
+    procedure btnMonoClick(Sender: TObject);
+    procedure popupSelPopup(Sender: TObject);
+    procedure ApplyButtonClick(Sender: TObject);
+    procedure OkButtonClick(Sender: TObject);
+    procedure btnCopyClick(Sender: TObject);
+    procedure btnPasteClick(Sender: TObject);
+    procedure WorkImageListChange(Sender: TObject);
+    procedure popupSavePopup(Sender: TObject);
+    procedure ElSplitter1PositionChanged(Sender: TObject);
+    procedure btnDeleteClick(Sender: TObject);
+    procedure btnMoveClick(Sender: TObject);
+    procedure FormResize(Sender: TObject);
+    procedure WorkListViewDeletion(Sender: TObject; Item: TListItem);
+    procedure ImageMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure popupSel_TransColClick(Sender: TObject);
+    procedure ImageDblClick(Sender: TObject);
+    procedure btnTransClick(Sender: TObject);
+    procedure btnSelectAllClick(Sender: TObject);
+    procedure WorkListViewMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ScrollBoxMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+  private
+    { Private declarations }
+    // Open Dialog Component:
+    fOD:
+      TOpenPictureDialog;
+      fEditImageList : TElImageList;
+    fModified :Boolean;
+    fMoveIndex :Integer;
+  protected
+    procedure SetImageSize(Width, Height:Integer);
+    procedure SetImageList(IL:TElImageList);
+    procedure WMActivate(var Msg: TWMActivate); message WM_ACTIVATE;
+    procedure CheckEnabledPaste;
+    procedure UpdateSelected;
+    procedure WMChangeTrans(var Msg:TMessage); message WM_CHANGETRANSPARENT;
+    procedure ForEachSelected(Handler: TForEachSelectedHandler; UserData:Pointer);
+    procedure DeleteHandler(Item: TListItem; ItemIndex: Integer; UserData:Pointer);
+    procedure SaveImageHandler(Item: TListItem; ItemIndex: Integer; UserData:Pointer);
+    procedure MoveImagesToPos(Sender: TObject; NewPos, OldPos: Integer);
+    procedure MonoImageHandler(Item: TListItem; ItemIndex: Integer; UserData:Pointer);
+    procedure TransHandler(Item: TListItem; ItemIndex: Integer; UserData:Pointer);
+  public
+    { Public declarations }
+    procedure SetEditImageList(IL:TElImageList);
+    property Modified :Boolean read fModified;
+  end;
+
+{$ifndef DEBUG_THIS}
+type
+  TElImageListEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+var
+  ElImageListEditForm: TElImageListEditForm;
+{$endif}
+
+implementation
+
+end.

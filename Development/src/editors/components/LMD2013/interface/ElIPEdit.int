@@ -1,0 +1,319 @@
+unit ElIPEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElIPEdit unit
+-------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Types, Windows, Math, Messages, SysUtils, Classes, Graphics, Controls, StdCtrls,
+  Forms,  WinSock,  Menus, UxTheme,
+
+  ElXPThemedControl, ElEdits,  ElVCLUtils,
+
+  LMDTypes, LMDUtils, Themes, LMDThemes, LMDProcs, LMDGraph, LMDGraphUtils,
+  LMDClass, LMDElConst;
+
+const
+  IPPARTMIN = 1;
+  IPPARTMAX = 4;
+
+type
+  TElIPPartEdit = class(TElEdit)
+  private
+    OnPoint : TNotifyEvent;
+    OnLeftPoint: TNotifyEvent;
+    procedure WMChar(var Message: TWMChar); message WM_CHAR;
+    procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  IntEditClass  = TElIPPartEdit;
+
+  TElIPEdit = class (TElXPThemedControl)
+  private
+    FBorderStyle: TBorderStyle;
+    FFlat : boolean;
+    FActiveBorderType: TElFlatBorderType;
+    FInactiveBorderType: TElFlatBorderType;
+    FMouseOver : boolean;
+    FModified  : boolean;
+    FHideSelection : Boolean;
+    FFocusedSelectColor: TColor;
+    FFocusedSelectTextColor: TColor;
+    FHideSelectColor: TColor;
+    FHideSelectTextColor: TColor;
+
+    FOnChange: TNotifyEvent;
+    FOnMouseEnter: TNotifyEvent;
+    FOnMouseLeave: TNotifyEvent;
+
+    FPartCanEdit: array [IPPARTMIN..IPPARTMAX] of boolean;
+    FPartEditors: array[IPPARTMIN..IPPARTMAX] of IntEditClass;
+    FParts: array[IPPARTMIN..IPPARTMAX] of byte;
+    FBorderSides: TLMDBorderSides;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    function GetThemedElementDetails: TThemedElementDetails;
+    function FindPart(Editor : IntEditClass) : integer;
+    function GetPart(Index: Integer): Byte;
+    function GetPartCanEdit(Index: Integer): Boolean;
+    procedure SetPart(Index: Integer; Value: Byte);
+    procedure SetPartCanEdit(Index: Integer; Value: Boolean);
+    function GetIPAddress : DWORD;
+    procedure SetIPAddress(Value: DWORD);
+    procedure SetFlat(const Value: boolean);
+    procedure SetActiveBorderType(const Value: TElFlatBorderType);
+    procedure SetInactiveBorderType(const Value: TElFlatBorderType);
+    procedure SetBorderStyle(Value : TBorderStyle);
+    procedure UpdateFrame;
+    procedure SetModified(Value : boolean);
+
+    procedure SetIPString(value : string);
+    function  GetIPString : string;
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+
+    procedure ClickHandler(Sender: TObject);
+    procedure ContextPopupHandler(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    procedure DblClickHandler(Sender: TObject);
+    procedure DragDropHandler(Sender: TObject; Source: TObject; X: Integer; Y: Integer);
+    procedure DragOverHandler(Sender: TObject; Source: TObject; X: Integer; Y: Integer; State: TDragState; var Accept: Boolean);
+    procedure EndDragHandler(Sender: TObject; Target: TObject; X: Integer; Y: Integer);
+    procedure KeyDownHandler(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure KeyPressHandler(Sender: TObject; var Key: Char);
+    procedure KeyUpHandler(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure MouseDownHandler(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer);
+    procedure MouseEnterHandler(Sender: TObject);
+    procedure MouseLeaveHandler(Sender: TObject);
+    procedure MouseMoveHandler(Sender: TObject; Shift: TShiftState; X: Integer; Y: Integer);
+    procedure MouseUpHandler(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer);
+    procedure StartDragHandler(Sender: TObject; var DragObject: TDragObject);
+  protected
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FHighlightAlphaLevel: Integer;
+    FLinkedControlPosition: TElLinkCtlPos;
+    FLinkedControl: TControl;
+    FLinkedControlSpacing: Integer;
+    FDisabledColor: TColor;
+    FDisabledFontColor: TColor;
+    FUseDisabledColors: Boolean;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+
+    procedure DrawFlatBorder(DC: HDC);
+    //function IsThemeApplied: boolean;
+
+    procedure AdjustEditorPositions; virtual;
+    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMSysColorChange(var Message: TMessage); message CM_SYSCOLORCHANGE;
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMEraseBkgnd(var Msg : TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMNCPaint(var Msg: TWMNCPaint); message WM_NCPAINT;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+
+    procedure DoMouseEnter; dynamic;
+    procedure DoMouseLeave; dynamic;
+
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure OnEditorChange(Sender : TObject);
+    procedure OnEditorEnter(Sender :TObject);
+    procedure OnEditorExit(Sender :TObject);
+    procedure OnEditorPoint(Sender : TObject);
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure OnEditorLeftPoint(Sender : TObject);
+    procedure TriggerChangeEvent; virtual;
+//    function GetThemedClassName: TLMDThemedItem; override;
+    function GetThemedElement: TThemedElement; override;
+    procedure Loaded; override;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+    function GetHideSelection: Boolean;
+    procedure SetHideSelection(Value: Boolean);
+    procedure SetFocusedSelectColor(Value: TColor);
+    procedure SetFocusedSelectTextColor(Value: TColor);
+    procedure SetHideSelectColor(Value: TColor);
+    procedure SetHideSelectTextColor(Value: TColor);
+    procedure SetHighlightAlphaLevel(Value: Integer);
+    procedure SetLinkedControlPosition(Value: TElLinkCtlPos);
+    procedure SetLinkedControl(Value: TControl);
+    procedure SetLinkedControlSpacing(Value: Integer);
+    procedure UpdateLinkedControl;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetDisabledColor(Value: TColor);
+    procedure SetDisabledFontColor(Value: TColor);
+    procedure SetUseDisabledColors(Value: Boolean);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+    public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Paint; override;
+    property IPAddress : DWORD read GetIPAddress write SetIPAddress;
+    property MouseOver : boolean read FMouseOver;
+    property Modified  : boolean read FModified write SetModified;
+  published
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property BorderStyle : TBorderStyle read FBorderStyle write SetBorderStyle default bsSingle;
+    property Flat : boolean read FFlat write SetFlat default false;
+    property ActiveBorderType: TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;
+    property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;
+
+    property Part1: Byte index 1 read GetPart write SetPart default 0;
+    property Part2: Byte index 2 read GetPart write SetPart default 0;
+    property Part3: Byte index 3 read GetPart write SetPart default 0;
+    property Part4: Byte index 4 read GetPart write SetPart default 0;
+
+    property Part1CanEdit: Boolean index 1 read GetPartCanEdit write SetPartCanEdit default true;
+    property Part2CanEdit: Boolean index 2 read GetPartCanEdit write SetPartCanEdit default true;
+    property Part3CanEdit: Boolean index 3 read GetPartCanEdit write SetPartCanEdit default true;
+    property Part4CanEdit: Boolean index 4 read GetPartCanEdit write SetPartCanEdit default true;
+
+    property IPString  : string read GetIPString write SetIPString;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor;
+    property HideSelection: Boolean read GetHideSelection write SetHideSelection
+        default true;
+    property FocusedSelectColor: TColor read FFocusedSelectColor write
+        SetFocusedSelectColor default clHighlight;
+    property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write
+        SetFocusedSelectTextColor default clHighlightText;
+    property HideSelectColor: TColor read FHideSelectColor write SetHideSelectColor
+        default clBtnFace;
+    property HideSelectTextColor: TColor read FHideSelectTextColor write
+        SetHideSelectTextColor default LMDElHideSelectTextColor;
+    property HighlightAlphaLevel: Integer read FHighlightAlphaLevel write
+        SetHighlightAlphaLevel default 255;
+    property LinkedControlPosition: TElLinkCtlPos read FLinkedControlPosition write
+        SetLinkedControlPosition default lcpTopLeft;
+    property LinkedControl: TControl read FLinkedControl write SetLinkedControl;
+    property LinkedControlSpacing: Integer read FLinkedControlSpacing write
+        SetLinkedControlSpacing default 0;
+    property DisabledColor: TColor read FDisabledColor write SetDisabledColor
+        default clBtnFace;
+    property DisabledFontColor: TColor read FDisabledFontColor write
+        SetDisabledFontColor default clGrayText;
+    property UseDisabledColors: Boolean read FUseDisabledColors write
+        SetUseDisabledColors default false;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+
+    property Anchors;
+    property Color;
+    property Constraints;
+    property Ctl3D default true;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor default False;
+    property ParentCtl3D default False;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop default true;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDock;
+    property OnStartDrag;
+    end;
+
+implementation
+
+end.

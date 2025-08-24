@@ -1,0 +1,160 @@
+unit ElTreeMLGen;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreeMLGen unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+interface
+
+uses
+  Classes, SysUtils, Graphics, Windows, Controls, Math, ImgList,
+  ElTree, ElHeader, ElTreeInplaceEditors, LMDMLGen, LMDTypes, LMDStrings;
+
+type
+
+  TMLTreeGenOwnerDrawEvent = procedure (Sender : TObject; Item : TElTreeItem;
+          SectionIndex : integer; MaxRect : TRect; var ReplacementString :
+          string) of object;
+  TMLTreeGenImageEvent = procedure (Sender : TObject; ImageList : TCustomImageList;
+          ImageIndex : integer; var ReplacementString : string) of object;
+  TMlTreeGenItemGenerateEvent = procedure (Sender : TObject; Item : TElTreeItem;
+          var Generate : boolean) of object;
+  TMlTreeGenItemGeneratedEvent = procedure (Sender : TObject; Item : 
+          TElTreeItem) of object;
+
+  TElTreeMLGenerator = class(TLMDCustomMLGen)
+  private
+    FOnImage: TMLTreeGenImageEvent;
+  protected
+    FBusy: Boolean;
+    FCurItem: TElTreeItem;
+    FCurItemIdx: Integer;
+    FCurSection: TElHeaderSection;
+    FCurSectionIdx: Integer;
+    FGenerateColumns: Boolean;
+    FGenerateHeader: Boolean;
+    FGenerateHiddenItems: Boolean;
+    FGenerateImages: Boolean;
+    FGenerateInvisibleItems: Boolean;
+    FHeaderOnEveryPage: Boolean;
+    FItemsPerPage: Integer;
+    FLastItemIdx: Integer;
+    FLastSectionIdx: Integer;
+    FOnItemGenerate: TMlTreeGenItemGenerateEvent;
+    FOnItemGenerated: TMlTreeGenItemGeneratedEvent;
+    FOnOwnerDraw: TMLTreeGenOwnerDrawEvent;
+    FRelItemIdx: Integer;
+    FRelSectionIdx: Integer;
+    FTree: TCustomElTree;
+    VirtStyle: TElCellStyle;
+    procedure AfterExecute; override;
+    procedure BeforeExecute; override;
+    function BuildTree(Item : TElTreeItem): string;
+    function DrawCell(Item : TElTreeItem; SectionIndex : integer): string;
+    function DrawHeaderSection(SectionIndex : integer): string;
+    procedure IfFound(IfName : string; TagParameters : TLMDStringParameters; var
+            ResultValue : boolean); override;
+    procedure IsTag(TagName : string; var IsTag : boolean); override;
+    procedure LoopIteration(LoopNumb: integer; LoopName: string; TagParameters
+            : TLMDStringParameters; var LoopDone : boolean); override;
+    procedure MacroFound(MacroName : string; TagParameters : TLMDStringParameters;
+            var MacroResult : string; var UseTranslationTable : boolean);
+            override;
+    procedure SetGenerateColumns(Value: Boolean);
+    procedure SetGenerateHeader(Value: Boolean);
+    procedure SetGenerateHiddenItems(Value: Boolean);
+    procedure SetGenerateInvisibleItems(Value: Boolean);
+    procedure SetHeaderOnEveryPage(Value: Boolean);
+    procedure SetItemsPerPage(Value: Integer);
+    procedure SetTree(Value: TCustomElTree);
+    procedure TagFound(Tag : string; const TagClosed : boolean; TagParameters : 
+            TLMDStringParameters); override;
+    procedure TriggerImageEvent(ImageList : TCustomImageList; ImageIndex : integer;
+            var ReplacementString : string); virtual;
+    procedure TriggerItemGeneratedEvent(Item : TElTreeItem); virtual;
+    procedure TriggerItemGenerateEvent(Item : TElTreeItem; var Generate : 
+            boolean); virtual;
+    procedure TriggerOwnerDrawEvent(Item : TElTreeItem; SectionIndex : integer; 
+            MaxRect : TRect; var ReplacementString : string); virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property CurrentItem: TElTreeItem read FCurItem;
+    property CurrentSection: TElHeaderSection read FCurSection;
+    procedure Execute; override;
+    function getLMDPackage:TLMDPackageID;override;
+  published
+    property About;
+    property GenerateColumns: Boolean read FGenerateColumns write
+            SetGenerateColumns;
+    property GenerateHeader: Boolean read FGenerateHeader write 
+            SetGenerateHeader default true;
+    property GenerateHiddenItems: Boolean read FGenerateHiddenItems write
+            SetGenerateHiddenItems;
+    property GenerateInvisibleItems: Boolean read FGenerateInvisibleItems write 
+            SetGenerateInvisibleItems;
+    property HeaderOnEveryPage: Boolean read FHeaderOnEveryPage write
+            SetHeaderOnEveryPage;
+    property ItemsPerPage: Integer read FItemsPerPage write SetItemsPerPage 
+            default 0;
+    property OnAfterExecute;
+    property OnBeforeExecute;
+    property OnIfFound;
+    property OnImage: TMLTreeGenImageEvent read FOnImage write FOnImage;
+    property OnItemGenerate: TMlTreeGenItemGenerateEvent read FOnItemGenerate 
+            write FOnItemGenerate;
+    property OnItemGenerated: TMlTreeGenItemGeneratedEvent read 
+            FOnItemGenerated write FOnItemGenerated;
+    property OnLoopIteration;
+    property OnMacroFound;
+    property OnOwnerDraw: TMLTreeGenOwnerDrawEvent read FOnOwnerDraw write 
+            FOnOwnerDraw;
+    property OnPageBegin;
+    property OnPageEnd;
+    property OnTagFound;
+    property OnWriteString;
+    property TagPrefix;
+    property Template;
+    property Tree: TCustomElTree read FTree write SetTree;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,355 @@
+unit ElCheckItemGrp;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCheckItemGrp unit
+-------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes,
+  Types,
+  Stdctrls,
+  Messages,
+  Controls,
+  Windows,
+  Graphics,
+  Themes,
+  ExtCtrls,
+  Forms,
+  ImgList,
+
+  LMDClass,
+  LMDThemes,
+  LMDUnicodeStrings,
+  LMDObjectList,
+  LMDHTMLUnit,
+  LMDProcs,
+  LMDTypes,
+
+  ElImgFrm,
+  ElCheckCtl,
+  ElGroupBox,
+  ElSndMap;
+
+type
+
+  TElCheckItemClass = class of TElCheckItem;
+
+  TElCheckItemGroup = class(TCustomElGroupBox)
+  protected
+    FCheckAlignment: TLeftRight;
+    FButtons: TLMDObjectList;
+    FColumns: Integer;
+    FHints: TLMDStrings;
+    FItems: TLMDStrings;
+    FReading: Boolean;
+    FUpdating: boolean;
+    FHorzOffset: Integer;
+    FItemHeight: Integer;
+    FItemSpacing: Integer;
+    FVertOffset: Integer;
+    FEndEllipsis: Boolean;
+    procedure NotifyChildsThatRepaint(AllChilds: Boolean = false);override;
+    procedure ArrangeButtons;
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure HintsChange(Sender: TObject);
+    procedure ItemsChange(Sender: TObject); virtual;
+    procedure SetCheckAlignment(newValue: TLeftRight);
+    procedure SetButtonCount(Value: Integer);
+    procedure SetColumns(Value: Integer);
+    procedure SetFlat(newValue : boolean); override;
+    procedure SetHints(Value: TLMDStrings);
+    procedure SetItems(Value: TLMDStrings);
+    procedure UpdateButtons; virtual;
+    procedure WMSetFocus(var Msg : TWMSetFocus); message WM_SETFOCUS;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    procedure ReadState(Reader: TReader); override;
+    procedure SetImageForm(Value : TElImageForm); override;
+    procedure SetIsHTML(Value: Boolean); override;
+    procedure SetTransparent(newValue : boolean); override;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetThemeGlobalMode(const Value: Boolean); override;
+    procedure SetThemeMode(const Value: TLMDThemeMode); override;
+    procedure IntCreateItem; virtual; abstract;
+    procedure ButtonClick(Sender: TObject); virtual;
+    procedure SetCheckSound(Value: TElSoundName); override;
+    procedure SetGlyph(Value: TBitmap); override;
+    procedure SetImages(Value: TCustomImageList); override;
+    procedure SetAlphaImages(Value: TCustomImageList); override;
+    procedure SetSoundMap(Value: TElSoundMap); override;
+    procedure SetUseCustomGlyphs(Value: Boolean); override;
+    procedure SetUseImageList(Value: Boolean); override;
+    procedure SetCheckBoxChecked(Value: Boolean); override;
+    procedure SetFlatAlways(Value: Boolean);
+    procedure SetMoneyFlatInactiveColor(Value: TColor); override;
+    procedure SetMoneyFlatActiveColor(Value: TColor); override;
+    procedure SetMoneyFlatDownColor(Value: TColor); override;
+    procedure SetMoneyFlat(Value: Boolean); override;
+    function GetItemEnabled(Index: Integer): Boolean;
+
+    procedure SetItemEnabled(Index: Integer; Value: Boolean);
+    procedure SetHorzOffset(Value: Integer);
+    procedure SetItemHeight(Value: Integer);
+    procedure SetItemSpacing(Value: Integer);
+    procedure SetVertOffset(Value: Integer);
+    procedure Loaded; override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadAlignment(Reader: TReader);
+    procedure SetEndEllipsis(Value: Boolean);
+
+    property CheckAlignment: TLeftRight read FCheckAlignment write
+        SetCheckAlignment default taRightJustify;
+    property Columns: Integer read FColumns write SetColumns default 1;
+    property Hints: TLMDStrings read FHints write SetHints;
+    property Items: TLMDStrings read FItems write SetItems;
+    property ItemEnabled[Index: Integer]: Boolean read GetItemEnabled write
+        SetItemEnabled;
+    property HorzOffset: Integer read FHorzOffset write SetHorzOffset default 0;
+    property ItemHeight: Integer read FItemHeight write SetItemHeight default -1;
+    property ItemSpacing: Integer read FItemSpacing write SetItemSpacing default -1;
+    property VertOffset: Integer read FVertOffset write SetVertOffset default 0;
+    property EndEllipsis: Boolean read FEndEllipsis write SetEndEllipsis default false;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure FlipChildren(AllLevels: Boolean); override;
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+  end;
+
+type
+  TCustomElRadioGroup = class (TElCheckItemGroup)
+  private
+    FItemIndex: Integer;
+
+    procedure SetItemIndex(Value: Integer);
+  protected
+    procedure IntCreateItem; override;
+    procedure UpdateButtons; override;
+    procedure ButtonClick(Sender: TObject); override;
+    procedure ItemsChange(Sender: TObject); override;
+
+    property ItemIndex: Integer read FItemIndex write SetItemIndex default -1;
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TElRadioGroup = class(TCustomElRadioGroup)
+  public
+    property ItemEnabled;
+  published
+    property Align;
+    property Alignment;
+
+    property Anchors;
+    property BiDiMode;
+    property Constraints;
+    property DragKind;
+    property ParentBiDiMode;
+    property OnEndDock;
+    property OnStartDock;
+    property BorderSides;
+    property Caption;
+    property CaptionColor;
+    property CheckBoxChecked;
+    property Color;
+    property Columns;
+    property Ctl3D;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property EndEllipsis;
+    property Flat;
+    property FlatAlways;
+    property Font;
+    property Hints;
+    property HorzOffset;
+    property ImageForm;
+    property IsHTML;
+    property ItemIndex;
+    property Items;
+    property ItemHeight;
+    property ItemSpacing;
+    property MoneyFlat;
+    property MoneyFlatInactiveColor;
+    property MoneyFlatActiveColor;
+    property MoneyFlatDownColor;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowCheckBox;
+    property ShowFocus;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Transparent;
+    property Visible;
+    property VertOffset;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property TransparentXPThemes;
+    property CheckSound;
+    property SoundMap;
+    property Glyph;
+    property Images;
+    property AlphaForImages;
+    property UseCustomGlyphs;
+    property UseImageList;
+
+    property OnKeyDown;
+    property OnKeyUp;
+    property OnKeyPress;
+    property OnResize;
+    property OnClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnStartDrag;
+
+    property OnContextPopup;
+
+  end;
+
+type
+
+  TCustomElCheckGroup = class(TElCheckItemGroup)
+  private
+    function GetChecked(Index: Integer): Boolean;
+    procedure SetChecked(Index: Integer; Value: Boolean);
+    function GetState(Index: Integer): TCheckBoxState;
+    procedure SetState(Index: Integer; Value: TCheckBoxState);
+  protected
+    FAllowGrayed: Boolean;
+    procedure SetAllowGrayed(Value: Boolean);
+    procedure IntCreateItem; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property Checked[Index: Integer]: Boolean read GetChecked write SetChecked;
+    property State[Index: Integer]: TCheckBoxState read GetState write SetState;
+  published
+    property AllowGrayed: Boolean read FAllowGrayed write SetAllowGrayed default true;
+  end;
+
+  TElCheckGroup = class(TCustomElCheckGroup)
+  public
+    property ItemEnabled;
+  published
+    property Align;
+    property Alignment;
+
+    property Anchors;
+    property BiDiMode;
+    property Constraints;
+    property DragKind;
+    property ParentBiDiMode;
+    property OnEndDock;
+    property OnStartDock;
+    property BorderSides;
+    property Caption;
+    property CaptionColor;
+    property CheckBoxChecked;
+    property Color;
+    property Columns;
+    property Ctl3D;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property EndEllipsis;
+    property Flat;
+    property FlatAlways;
+    property Font;
+    property Hints;
+    property HorzOffset;
+    property ImageForm;
+    property IsHTML;
+    property Items;
+    property ItemHeight;
+    property ItemSpacing;
+    property MoneyFlat;
+    property MoneyFlatInactiveColor;
+    property MoneyFlatActiveColor;
+    property MoneyFlatDownColor;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowCheckBox;
+    property ShowFocus;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Transparent;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property TransparentXPThemes;
+    property VertOffset;
+    property CheckSound;
+    property SoundMap;
+    property Glyph;
+    property Images;
+    property AlphaForImages;
+    property UseCustomGlyphs;
+    property UseImageList;
+
+    property OnKeyDown;
+    property OnKeyUp;
+    property OnKeyPress;
+    property OnResize;
+    property OnClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnStartDrag;
+
+    property OnContextPopup;
+
+  end;
+
+implementation
+
+end.

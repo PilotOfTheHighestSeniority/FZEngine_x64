@@ -1,0 +1,85 @@
+unit LMDLogFileTransport;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDLogFileTransport unit (AH)
+-----------------------------
+Transport that helps store log information into files.
+
+Changes
+-------
+Release 1.0 (1st quarter 2008)
+ - Standalone release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDLogLayoutTransport, SysUtils, Classes, LMDThreads, LMDFiles, LMDTypes,
+  LMDLogMessage, LMDZLib, LMDStrings, LMDProcs, LMDObjectList;
+
+type
+  TLMDLogFileTransport = class(TLMDLogLayoutTransport, ILMDLogTransport)
+  private
+    FFileName: TLMDString;
+    FKeepOpen: Boolean;
+    FAppended: Boolean;
+    FBackup: Boolean;
+    procedure SetFileName(const Value: TLMDString);
+  protected
+    function CreateSendThread: TThread; override;
+    function GetParameters: WideString; override;
+    procedure SetParameters(const AValue: WideString); override;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+    class function GetName: WideString; override;
+    property FileName: TLMDString read FFileName write SetFileName;
+    property KeepOpen: Boolean read FKeepOpen write FKeepOpen;
+    property Appended: Boolean read FAppended write FAppended;
+    property Parameters: WideString read GetParameters write SetParameters;
+  end;
+
+  TLMDLogFileSendThread = class(TLMDLogCustomSendThread)
+  protected
+    FOwner: TLMDLogFileTransport;
+    FHeaderSize: Integer;
+    FFileStream: TLMDFileStream;
+    function DoMessage(AMessage: TLMDLogMessage): Boolean; override;
+  public
+    constructor Create(ACreateSuspended: Boolean; AOwner: TLMDLogCustomTransport);
+    destructor Destroy; override;
+  end;
+
+implementation
+
+end.

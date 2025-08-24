@@ -1,0 +1,160 @@
+unit ElPrinter;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElPrinter unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Math,
+  Windows,
+  Printers,
+  Graphics,
+  Types,
+  Classes,
+  SysUtils,
+  LMDProcs,
+  ElComponent,
+
+  LMDObjectList,
+  LMDTypes;
+
+type
+  EPrinterError = class(Exception);
+
+  TPNLayout = (plTop, plBottom);
+
+  TDrawPageNumberEvent = procedure(Sender : TObject; var Text: TElFString; PageNumber : integer) of object;
+  TDrawPageCaptionEvent = procedure(Sender : TObject; var Text: TElFString; PageNumber : integer; var Rec: TRect) of object;
+
+  TPageEvent = procedure(Sender : TObject; PageNumber : integer) of object;
+
+  TElPrinter = class(TElComponent)
+  private
+    FActive : boolean;
+    FCanvas   : TLMDObjectList;
+    FDC     : HDC;
+    FOnAfterPage: TPageEvent;
+    FOnBeforePage: TPageEvent;
+    FPageIndex: Integer;
+    FPages    : TLMDObjectList;
+    FPageWidth,
+    FPageHeight: integer;
+    FPrintOffsetX: Integer;
+    FPrintOffsetY: Integer;
+    FRightMargin: Integer;
+    FBottomMargin: Integer;
+    FLeftMargin: Integer;
+    FTopMargin: Integer;
+    FTitle: string;
+    function GetCanvas(Index: Integer): TCanvas;
+    function GetPage(Index: Integer): TMetafile;
+    function GetPageCount: Integer;
+    function GetPageHeight: Integer;
+    function GetPageWidth: Integer;
+    function GetPrintOffsetX: Integer;
+    function GetPrintOffsetY: Integer;
+    procedure SetBottomMargin(Value: Integer);
+    procedure SetCanvas(Index: Integer; Value: TCanvas);
+    procedure SetLeftMargin(Value: Integer);
+    procedure SetPage(Index: Integer; Value: TMetafile);
+    procedure SetPageIndex(Value: Integer);
+    procedure SetRightMargin(Value: Integer);
+    procedure SetTopMargin(Value: Integer);
+  protected
+    procedure TriggerAfterPage(PageNumber : integer); virtual;
+    procedure TriggerBeforePage(PageNumber : integer); virtual;
+    public
+
+    constructor Create(AOwner :TComponent); override;
+    destructor Destroy; override;
+    procedure Abort;
+    function  AddPage: Integer;
+    procedure BeginDoc;
+    procedure Clear;
+    procedure DeletePage(Index : Integer);
+    procedure EndDoc;
+    procedure InsertPage(Index : integer);
+    procedure Loaded; override;
+    procedure NewPage;
+    function Preview: Integer;
+    procedure PrintPages(StartIndex, EndIndex : integer);
+    procedure SavePage(FileName : String; Index : integer);
+    function  HorzMMToPixel(MM100s : Integer) : integer;
+    function  VertMMToPixel(MM100s : Integer) : integer;
+
+    property Active : boolean read FActive;
+    property Canvas[Index: Integer]: TCanvas read GetCanvas write SetCanvas;
+    property Page[Index: Integer]: TMetafile read GetPage write SetPage;
+    property PageCount: Integer read GetPageCount;
+    property PageHeight: Integer read FPageHeight;
+    property PageIndex: Integer read FPageIndex write SetPageIndex default -1;
+    property PageWidth: Integer read FPageWidth;
+    property PrintOffsetX: Integer read FPrintOffsetX;
+    property PrintOffsetY: Integer read FPrintOffsetY;
+    property PrinterDC : HDC read FDC;
+  published
+    property BottomMargin: Integer read FBottomMargin write SetBottomMargin default 2000;
+    property LeftMargin: Integer read FLeftMargin write SetLeftMargin default 2000;
+    property RightMargin: Integer read FRightMargin write SetRightMargin default 2000;
+    property TopMargin: Integer read FTopMargin write SetTopMargin default 2000;
+
+    property Title: string read FTitle write FTitle;
+
+    property OnAfterPage: TPageEvent read FOnAfterPage write FOnAfterPage;
+    property OnBeforePage: TPageEvent read FOnBeforePage write FOnBeforePage;
+  end;
+
+  TElControlPrinter = class(TElComponent)
+  private
+    FPrinter: TElPrinter;
+    procedure SetElPrinter(Value: TElPrinter);
+  protected
+    procedure Notification(AComponent : TComponent; Operation : TOperation);
+        override;
+  public
+  published
+    property Printer: TElPrinter read FPrinter write SetElPrinter;
+  end;
+
+implementation
+
+end.

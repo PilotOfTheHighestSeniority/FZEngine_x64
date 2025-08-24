@@ -1,0 +1,39 @@
+﻿Сборка начата 09.12.2015 19:39:39.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\src\utils\LWO\LWO.vcxproj" в узле 5 (целевые объекты Build).
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /Ob1 /D WIN32 /D NDEBUG /D _WINDOWS /D _USRDLL /D LWO_EXPORTS /D _CRT_SECURE_NO_WARNINGS /D _VC80_UPGRADE=0x0710 /D _WINDLL /D _MBCS /GF /Gm- /EHsc /MD /GS /Gy /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\vc140.pdb" /Gz /TC /errorReport:prompt clip.c envelope.c list.c lwio.c lwo2.c lwob.c pntspols.c surface.c vecmath.c vmap.c
+         clip.c
+         envelope.c
+         list.c
+         lwio.c
+         lwo2.c
+         lwob.c
+         pntspols.c
+         surface.c
+     1>lwio.c(427): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>pntspols.c(360): warning C4311: приведение типов: усечение указателя из "lwSurface *" в "int"
+     1>pntspols.c(475): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>pntspols.c(534): warning C4312: приведение типов: преобразование из "int" в "lwSurface *" большего размера
+     1>lwob.c(530): warning C4312: приведение типов: преобразование из "int" в "lwSurface *" большего размера
+         vecmath.c
+         vmap.c
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /Ob1 /D WIN32 /D NDEBUG /D _WINDOWS /D _USRDLL /D LWO_EXPORTS /D _CRT_SECURE_NO_WARNINGS /D _VC80_UPGRADE=0x0710 /D _WINDLL /D _MBCS /GF /Gm- /EHsc /MD /GS /Gy /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\vc140.pdb" /Gz /TP /errorReport:prompt LWO.cpp
+         LWO.cpp
+       Link:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\link.exe /ERRORREPORT:PROMPT /OUT:"H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\LWO.dll" /INCREMENTAL:NO /NOLOGO /LIBPATH:"E:\Soft\Visual Leak Detector\lib\Win64" odbc32.lib odbccp32.lib kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\LWO.pdb" /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"..\..\..\..\libraries\LWO.lib" /MACHINE:X64 /MACHINE:I386 /DLL x64\Release\clip.obj
+         x64\Release\envelope.obj
+         x64\Release\list.obj
+         x64\Release\lwio.obj
+         x64\Release\LWO.obj
+         x64\Release\lwo2.obj
+         x64\Release\lwob.obj
+         x64\Release\pntspols.obj
+         x64\Release\surface.obj
+         x64\Release\vecmath.obj
+         x64\Release\vmap.obj
+     1>x64\Release\clip.obj : fatal error LNK1112: тип компьютера модуля "x64" противоречит типу целевого компьютера "X86"
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\src\utils\LWO\LWO.vcxproj" завершена (целевые объекты Build) с ошибкой.
+
+Ошибка сборки.
+
+Затраченное время: 00:00:05.84

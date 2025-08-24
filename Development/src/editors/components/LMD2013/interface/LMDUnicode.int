@@ -1,0 +1,222 @@
+unit LMDUnicode;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUnicode  unit ()
+-------------------
+
+Changes
+-------
+Release 10
+[+] Added UTF7 BOM
+
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, LMDRTLConst;
+
+{************************* OS Unicode support testing *************************}
+
+function LMDIsUnicodePlatform: Boolean;
+
+{******************************* UTF8 Support *********************************}
+
+type
+  UTF32  = Longword;
+  UTF16  = Word;
+  UTF8   = Byte;
+
+  pUTF32 = ^UTF32;
+  pUTF16 = ^UTF16;
+  pUTF8  = ^UTF8;
+
+type
+  TLMDUnicodeCategory = (ukLu,    // Letter, Uppercase
+                         ukLl,    // Letter, Lowercase
+                         ukLt,    // Letter, Titlecase
+                         ukLm,    // Letter, Modifier
+                         ukLo,    // Letter, Other
+                         ukMn,    // Mark, Non-Spacing
+                         ukMc,    // Mark, Spacing Combining
+                         ukMe,    // Mark, Enclosing
+                         ukNd,    // Number, Decimal
+                         ukNl,    // Number, Letter
+                         ukNo,    // Number, Other
+                         ukPc,    // Punctuation, Connector
+                         ukPd,    // Punctuation, Dash
+                         ukPs,    // Punctuation, Open
+                         ukPe,    // Punctuation, Close
+                         ukPi,    // Punctuation, Initial quote
+                         ukPf,    // Punctuation, Final quote
+                         ukPo,    // Punctuation, Other
+                         ukSm,    // Symbol, Math
+                         ukSc,    // Symbol, Currency
+                         ukSk,    // Symbol, Modifier
+                         ukSo,    // Symbol, Other
+                         ukZs,    // Separator, Space
+                         ukZl,    // Separator, Line
+                         ukZp,    // Separator, Paragraph
+                         ukCc,    // Other, Control
+                         ukCf,    // Other, Format
+                         ukCs,    // Other, Surrogate
+                         ukCo,    // Other, Private Use
+                         ukCn);   // Other, Not Assigned
+
+  TLMDUnicodeCategories = set of TLMDUnicodeCategory;
+
+  ConversionFlags = (strictConversion,  // = 0
+                     lenientConversion);
+
+  ConversionResult = (conversionOK,     // Conversion successful.
+                      sourceExhausted,  // Partial character in source, but hit end.
+                      targetExhausted,  // Insuff room in target for conversion.
+                      sourceIllegal);   // Source sequence is illegal/malformed.
+
+function LMDConvertUTF16toUTF8(const source: WideString;
+                               var target: AnsiString;
+                               flags: ConversionFlags;
+                               BOM: Boolean): ConversionResult;
+function LMDConvertUTF8toUTF16(const source: AnsiString;
+                               var target: WideString;
+                               flags: ConversionFlags;
+                               BOM: Boolean): ConversionResult;
+
+function LMDConvertUTF8String(const Source: AnsiString): WideString;
+function LMDGetTrailingBytesUTF8(AByte: byte): integer;
+function LMDIsLegalUTF8Sequence(const source: AnsiString;
+                                 sourcelen: Cardinal): Boolean;
+
+{******************************* UTF7 Support *********************************}
+function LMDConvertUTF16ToUTF7(ASrc: WideString;
+                               const AEncodeOptionalChars: Boolean = False;
+                               const ABOM: Boolean = False): AnsiString;
+function LMDConvertUTF7ToUTF16(const ASrc: AnsiString; ARemoveBom: Boolean = True): WideString;
+function LMDTryConvertUTF7ToUTF16(const ASrc: AnsiString; var ADest: WideString; ARemoveBom: Boolean = True): Boolean;
+
+{************************* Upper/Lower conversions ****************************}
+
+function LMDUnicodeUpper(const S: WideString): WideString;
+function LMDUnicodeLower(const S: WideString): WideString;
+
+function LMDUnicodeUpperChar(C: WideChar): WideChar;
+function LMDUnicodeLowerChar(C: WideChar): WideChar;
+
+{***************************** Common utilities *******************************}
+
+type
+  TWideReplaceFlags = set of (wrfReplaceAll, wrfIgnoreCase);
+
+function LMDWideGetCharCategory(AChar: WideChar): TLMDUnicodeCategory;
+function LMDWideCompareText(const S1, S2: WideString): Integer;
+function LMDWideSameText(const S1, S2: WideString): Boolean;
+function LMDWideCompareStr(const S1, S2: WideString): Integer;
+function LMDWideSameStr(const S1, S2: WideString): Boolean;
+function LMDWideMakeString(FLen: Integer; const Seq: WideString): WideString;
+function LMDWideStringDup(const S: WideString): PWideChar;
+function LMDWideStringReplace(const S, OldPattern, NewPattern: WideString;
+                               Flags: TWideReplaceFlags): WideString;
+function LMDWideGetCharRangeString(FirstChar, LastChar: WideChar): WideString;
+function LMDWideGetStringOf(Char: WideChar; Len: Cardinal): WideString;
+
+{***************************** String scanning ********************************}
+
+function  LMDWideStrScan(const Str: PWideChar; AChr: WideChar): PWideChar; assembler;
+function  LMDWideStrRScan(const Str: PWideChar; AChr: WideChar): PWideChar; assembler;
+
+{***************************** Quotes handling ********************************}
+
+function  LMDWideQuotedStr(const S: WideString; Quote: WideChar): WideString;
+function  LMDWideExtractQuotedStr(var Src: PWideChar; Quote: WideChar): WideString;
+
+{*********************** String Sizing/Moving/Copying *************************}
+
+procedure LMDWideSetString(var S: WideString; Buffer: PWideChar; Len: Integer);
+function  LMDWideStrCopy(Target: PWideChar; Source: PWideChar): PWideChar;
+function  LMDWideStrPCopy(Target: PWideChar; const Source: WideString): PWideChar;
+function  LMDWideStrComp(const S1, S2: PWideChar): Integer; assembler;
+function  LMDWideStrLComp(const Str1, Str2: PWideChar; MaxLen: Cardinal): Integer;
+function  LMDWideStrLen(const Str: PWideChar): Cardinal;
+function  LMDWideStrPas(const Source: PWideChar): WideString;
+procedure LMDWideMove(const Source; var Dest; Count: Integer);
+function  LMDWideStrMove(Dest: PWideChar; const Source: PWideChar;
+                         Count: Cardinal): PWideChar;
+function  LMDWideStrECopy(Dest: PWideChar; const Source: PWideChar): PWideChar;
+function  LMDWideStrLCopy(Dest: PWideChar; const Source: PWideChar;
+                          MaxLen: Cardinal): PWideChar;
+function  LMDWideStrLCat(Dest: PWideChar; const Source: PWideChar;
+                         MaxLen: Cardinal): PWideChar;
+function  LMDWideStrCat(Dest: PWideChar; const Source: PWideChar): PWideChar;
+
+{*************************** Dynamic string utilities *************************}
+// from ElStrUtils
+function LMDWidePos(const Substr, S : WideString) : integer;
+procedure LMDWideDelete(var S : WideString; SPos, SLen : integer);
+procedure LMDWideInsert(Text : WideString; var S : WideString; SPos : integer);
+
+procedure LMDFillWord(var X; Count: Integer; Value: Word);
+procedure LMDFillWideChar(var X; Count: Integer; Value: WideChar);
+
+function  LMDWideStrAlloc(Size: Cardinal): PWideChar;
+function  LMDWideStrBufSize(const Str: PWideChar): Cardinal;
+function  LMDWideStrNew(const Str: PWideChar): PWideChar;
+procedure LMDWideStrDispose(Str: PWideChar);
+function  LMDWideLastChar(const S: WideString): PWideChar;
+function  LMDWideStrPos(const Str1,
+                        Str2: PWideChar): PWideChar; assembler;
+function  LMDWideStrEnd(const Str: PWideChar): PWideChar; assembler;
+
+{***************************** File path delimiters ***************************}
+
+const
+  LMDPathDelimiters     = string('/\');
+  LMDWidePathDelimiters = WideString('/\');
+
+function  LMDIsWideDelimiter(const Delimiters, S: WideString;
+                             Index: Integer): Boolean;
+function  LMDIsWidePathDelimiter(const S: WideString; Index: Integer): Boolean;
+
+{****************************** Windows related *******************************}
+
+function  LMDWideGetShortHint(const Hint: WideString): WideString;
+function  LMDCreateUnicodeHintString(const Value: WideString): string;
+function  LMDWMCharToUnicode(AC: Char): WideChar;
+
+{******************************************************************************}
+function  LMDKeyToUnicode(const Key: String): WideString;
+
+implementation
+
+end.

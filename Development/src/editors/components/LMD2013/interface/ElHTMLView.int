@@ -1,0 +1,377 @@
+unit ElHTMLView;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHTMLView unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDTypes, Windows, SysUtils, Messages, Classes, Graphics, Controls, Forms, Menus,
+  StdCtrls, ExtCtrls,  Types, Themes,
+
+  LMDHTMLUnit, LMDProcs, LMDSysIn, LMDThemes, LMDGraph, LMDClass, LMDUtils,
+
+  ElSBCtrl, ElHTMLContainer,
+  ElImgFrm, ElXPThemedControl, ElFormDisplay, ElVCLUtils;
+
+type
+  { event handlers support }
+  //{$NODEFINE TLMDString}
+
+  TElHTMLView = class(TElXPThemedControl)
+  private
+    //ElFormDisplay support ElPack 5
+    FFormDisplayChangeLink:TElFormDisplayChangeLink;
+    FFormDisplay: TElFormDisplay;
+    FCheckFormDisplay: boolean;
+    // Container support ElPack 5
+    FContainer:TElHTMLContainer;
+    FIndex:Integer;
+    FChangeLink:TElHTMLChangeLink;
+    FCheck:Boolean;
+    // ----------------
+    procedure SetContainer(aValue: TElHTMLContainer);
+    procedure SetIndex(aValue: Integer);
+    function GetCaptionText: TLMDString;
+    function LinkEmpty: Boolean;
+    procedure DoCaptionChange(Sender: TObject);
+  private
+    {< ELSCROLLBAR}
+    fSBCtrl :TElSBController;
+  protected
+    procedure CreateWnd; override;
+    procedure DestroyWnd; override;
+    property SBCtrl :TElSBController read fSBCtrl;
+    {> ELSCROLLBAR}
+  protected
+    FLineSpacing: Integer;
+    FFlatFocusedScrollBars : Boolean;
+    FUseCustomScrollBars : Boolean;
+    FLinkPopupMenu : TPopupMenu;
+    FCursor : TCursor;
+    FHighlightColor : TColor;
+    FHighlightBkColor : TColor;
+    FOnLinkClick : TElHTMLLinkClickEvent;
+    FOnImageNeeded : TElHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+    FLinkColor : TColor;
+    FLinkStyle : TFontStyles;
+
+    FImgForm : TElImageForm;
+
+    FActiveBorderType : TElFlatBorderType;
+    FInactiveBorderType : TElFlatBorderType;
+    FFlat : Boolean;
+    FWordWrap : Boolean;
+    FMouseOver: Boolean;
+    FBorderStyle: TBorderStyle;
+    FRender : TLMDHTMLRender;
+    TmpDC   : HDC;
+    FGradientSteps : Integer;
+    FGradientStartColor : TColor;
+    FGradientEndColor : TColor;
+    FTmpBmp : TBitmap;
+    FTransparent : Boolean;
+    FBackground : TBitmap;
+    FBackgroundType : TLMDBackgroundType;
+
+    FImgFormChLink  : TImgFormChangeLink;
+
+    FDummyString : string;
+    FViewPos  : TPoint;
+    FTextRect : TRect;
+    FScrollStep : integer;
+    FVScrollVisible,
+    FHScrollVisible : boolean;
+    FBorderSides: TLMDBorderSides;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FCaption: TLMDString;
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FViewRect: TRect;
+    FMargin: Integer;
+    FRightAlignedView: Boolean;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+
+    procedure SetRightAlignedView(Value: Boolean);
+    procedure WMSysColorChange(var Msg: TMessage); message WM_SYSCOLORCHANGE;
+    procedure CMFontChanged(var Msg : TMessage); message CM_FONTCHANGED;
+    procedure CMSysColorChange(var Msg : TMessage); message CM_SYSCOLORCHANGE;
+    procedure SBChanged(Sender: TObject);
+    procedure CMMouseEnter(var Msg : TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure SetBorderStyle(Value: TBorderStyle);
+
+    procedure SetImageForm(newValue : TElImageForm);
+
+    procedure SetTransparent(newValue : boolean);
+    procedure SetBackground(newValue : TBitmap);
+    procedure SetBackgroundType(newValue : TLMDBackgroundType);
+    procedure ImageChange(Sender : TObject);
+
+    procedure ImageFormChange(Sender : TObject);
+
+    procedure SetGradientStartColor(newValue : TColor);
+    procedure SetGradientEndColor(newValue : TColor);
+    procedure SetGradientSteps(newValue : Integer);
+    procedure RedoTmpBmp;
+    procedure DrawFlatBorder(HorzTracking, VertTracking : boolean);
+    procedure DrawFlatBorderEx(DC : HDC; HorzTracking, VertTracking : boolean);
+
+    procedure OnHScroll(Sender: TObject; ScrollCode: TElScrollCode;
+                        var ScrollPos: Integer; var DoChange : boolean);
+    procedure OnVScroll(Sender: TObject; ScrollCode: TElScrollCode;
+                        var ScrollPos: Integer; var DoChange : boolean);
+    procedure WMSetFocus(var Msg : TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg : TWMKillFocus); message WM_KILLFOCUS;
+    procedure CMTextChanged(var Msg : TMessage); message CM_TEXTCHANGED;
+    procedure WMGetDlgCode(var Msg : TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMPaint(var Msg : TWMPaint); message WM_PAINT;
+    procedure WMEraseBkgnd(var Msg : TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure SetLinkPopupMenu(newValue : TPopupMenu);
+    procedure WMNCPaint(var Msg : TWMNCPaint); message WM_NCPAINT;
+    procedure WMNCCalcSize(var Message : TWMNcCalcSize); message WM_NCCALCSIZE;
+    procedure WMNCHitTest(var Msg : TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMVScroll(var Msg : TWMVScroll); message WM_VSCROLL;
+    procedure WMHScroll(var Msg : TWMHScroll); message WM_HSCROLL;
+
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    procedure CMMouseWheel(var Msg : TCMMouseWheel); message CM_MOUSEWHEEL;
+    procedure WMSize(var Msg : TWMSize); message WM_SIZE;
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure WMRButtonUp(var Message: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+
+    {< ELSCROLLBAR}
+    function GetHorzScrollBar:TElCtrlScrollBarStyles; virtual;
+    function GetVertScrollBar:TElCtrlScrollBarStyles; virtual;
+    procedure SetHorzScrollBar(const Value:TElCtrlScrollBarStyles); virtual;
+    procedure SetVertScrollBar(const Value:TElCtrlScrollBarStyles); virtual;
+    {> ELSCROLLBAR}
+    procedure PrepareText; virtual;
+    procedure SetViewPos(newValue : TPoint); virtual;
+    procedure SetWordWrap(newValue : Boolean); virtual;
+    procedure AdjustScrollBars;
+    procedure Paint; override;
+    procedure UpdateFrame;
+    procedure SetActiveBorderType(newValue : TElFlatBorderType); virtual;
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType); virtual;
+    procedure SetFlat(newValue : Boolean); virtual;
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    procedure CreateParams(var Params : TCreateParams); override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+    procedure SetHighlightColor(newValue : TColor); virtual;
+    procedure SetHighlightBkColor(newValue : TColor); virtual;
+    procedure TriggerLinkClickEvent(HRef : string); virtual;
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image: TBitmap); virtual;
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString); virtual;
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean);
+    procedure TriggerRenderChange(Sender : TObject);
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure SetCursor(newValue : TCursor); virtual;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure SetUseCustomScrollBars(newValue : Boolean); virtual;
+    procedure SetFlatFocusedScrollBars(newValue : Boolean); virtual;
+    procedure Loaded; override;
+    procedure SetCaption(newValue: TLMDString); virtual;
+
+    procedure IFMRepaintChildren(var Message: TMessage); message IFM_REPAINTCHILDREN;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetThemeGlobalMode(const Value: Boolean);override;
+    procedure SetThemeMode(const Value: TLMDThemeMode);override;
+//    function GetThemedClassName: TLMDThemedItem; override;
+    function GetThemedElement: TThemedElement; override;
+    procedure DoLinkPopup(MousePos : TPoint);
+    procedure SetLineSpacing(AValue: Integer);
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure SetViewRect(Value: TRect);
+    procedure SetMargin(Value: Integer);
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+    // VB
+    procedure SetFormDisplay(const Value: TElFormDisplay);
+    // --
+    property ViewRect: TRect read FViewRect write SetViewRect;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Click; override;
+    property VertScrollBarVisible : boolean read FVScrollVisible;
+    property HorzScrollBarVisible : boolean read FHScrollVisible;
+    property Position : TPoint read FViewPos write SetViewPos;
+    property UseXPThemes;
+    procedure LoadFromFile(const AFileName: TLMDString); virtual;
+  published
+    // ElFormDisplay support ElPack 5
+    property FormDisplay: TElFormDisplay read FFormDisplay write SetFormDisplay;
+    property CheckFormDisplay: boolean read FCheckFormDisplay write FCheckFormDisplay;
+    // --
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property Caption: TLMDString read FCaption write SetCaption;
+    {< ELSCROLLBAR}
+    property HorzScrollBarStyles: TElCtrlScrollBarStyles read GetHorzScrollBar
+      write SetHorzScrollBar;
+    property VertScrollBarStyles: TElCtrlScrollBarStyles read GetVertScrollBar
+      write SetVertScrollBar;
+    {> ELSCROLLBAR}
+    property RightAlignedView: Boolean read FRightAlignedView write SetRightAlignedView
+      default false;
+    property WordWrap   : Boolean read FWordWrap write SetWordWrap;
+    property Transparent : Boolean read FTransparent write SetTransparent; { Protected }
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides default [ebsLeft, ebsRight, ebsTop, ebsBottom];
+    property BorderStyle: TBorderStyle read FBorderStyle write SetBorderStyle default bsSingle;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+
+    property ActiveBorderType : TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;
+    property InactiveBorderType : TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;
+    property Flat : Boolean read FFlat write SetFlat;
+
+    property ImageForm : TElImageForm read FImgForm write SetImageForm;
+
+    property GradientStartColor : TColor read FGradientStartColor write SetGradientStartColor;  { Protected }
+    property GradientEndColor : TColor read FGradientEndColor write SetGradientEndColor;  { Protected }
+    property GradientSteps : Integer read FGradientSteps write SetGradientSteps default 16;  { Protected }
+    property Background : TBitmap read FBackground write SetBackground;
+    property BackgroundType : TLMDBackgroundType read FBackgroundType write SetBackgroundType default bgtColorFill;
+    property Cursor : TCursor read FCursor write SetCursor;  { Published }
+    property LinkColor : TColor read FLinkColor write SetLinkColor default def_LMDLinkColor;  { Published }
+    property LinkStyle : TFontStyles read FLinkStyle write SetLinkStyle default def_LMDLinkStyle;  { Published }
+    property LinkPopupMenu : TPopupMenu read FLinkPopupMenu write SetLinkPopupMenu;
+    property HighlightColor : TColor read FHighlightColor write SetHighlightColor default clHighlightText;  { Published }
+    property HighlightBkColor : TColor read FHighlightBkColor write SetHighlightBkColor default clHighlight;  { Published }
+    property OnLinkClick : TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnImageNeeded : TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+    property OnTagFound : TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+
+    property UseCustomScrollBars : Boolean read FUseCustomScrollBars write SetUseCustomScrollBars default true;  { Published }
+    property FlatFocusedScrollBars : Boolean read FFlatFocusedScrollBars write SetFlatFocusedScrollBars default False;  { Published }
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor default clBlack;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor default clBlack;
+    property Text : string read FDummyString;
+    property Margin: Integer read FMargin write SetMargin default 4;
+    property BorderColorWindow: TColor read FBorderColorWindow write SetBorderColorWindow default clWindow;
+
+    // RM
+    property Container: TElHTMLContainer read FContainer write SetContainer;
+    property ContainerIndex: Integer read FIndex write SetIndex default 0;
+    property CheckContainerLinks: Boolean read FCheck write FCheck default true;
+    // ----
+
+    property LineSpacing: Integer read FLineSpacing write SetLineSpacing default 0;
+
+    property Anchors;
+
+    property Color;
+
+    property Constraints;
+
+    property Ctl3D;
+    property DragCursor;
+
+    property DragKind;
+
+    property Align;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+    property OnEndDock;
+    property OnContextPopup;
+  end;  { TElHTMLView }
+
+implementation
+
+end.

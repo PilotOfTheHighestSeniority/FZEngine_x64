@@ -1,0 +1,125 @@
+unit LMDGlyph;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDGlyph unit ()
+----------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Graphics, Controls,
+  LMDGraph, LMDButtonBase, LMD3DCaption, LMDGlyphTextLayout, LMDImageList;
+
+type
+  TLMDNumGlyphs = 0..5;
+
+  TLMDXGlyphList = class(TLMDImageListItem)
+  private
+    FCount:Integer;
+    FUsedBA:TBits;
+    function AllocateIndex: Integer;
+  public
+    constructor CreateSize(aWidth, aHeight: Integer);
+    destructor Destroy; override;
+    function Add(Image, Mask: TBitmap): Integer;
+    function AddMasked(Image: TBitmap; MaskColor: TColor): Integer;
+    procedure Delete(Index: Integer);
+    property Count: Integer read FCount;
+  end;
+
+  TLMDXGlyphCache = class
+  private
+    FList:TList;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    function GetList(aWidth, aHeight: Integer): TLMDXGlyphList;
+    procedure FreeList(aList:TLMDXGlyphList);
+    function Empty:Boolean;
+  end;
+
+  TLMDGlyphStyle=(gsStandard, gsExplorer);
+
+  {-------------------- internal object for 16 color glyphs -------------------}
+  TLMDGlyph=class
+  private
+    FBitmap: TBitmap;
+    FIndexs: array[TLMDButtonState] of Integer;
+    FGlyphList: TLMDXGlyphList;
+    FNumGlyphs: TLMDNumGlyphs;
+    FOnChange: TNotifyEvent;
+    FStyle: TLMDGlyphStyle;
+    FDrawnRect: TRect;
+    FGlyphRect: TRect;
+    FTextRect: TRect;
+    FTransparentColor: TColor;
+    procedure SetGlyph(aValue:TBitmap);
+    procedure SetNumGlyphs(aValue:TLMDNumGlyphs);
+    procedure SetStyle(aValue:TLMDGlyphStyle);
+    procedure GetGlyphChange(Sender: TObject);
+    procedure Init;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    procedure DrawButtonGlyphAndText(
+              aCanvas: TCanvas; const aString:String;
+              Effects:TLMD3DCaption; aDest: TRect; State:TLMDButtonState;
+              aLayout: TLMDGlyphTextLayout; ExtFlags:TLMDDrawTextStyles;
+              MultiLine:Boolean; flags:LongInt);
+    function GetButtonGlyph(State:TLMDButtonState):Integer;
+    procedure GetStateBitmap(State : TLMDButtonState; bmp : TBitmap);
+
+    property Glyph: TBitmap read FBitmap write SetGlyph;
+    property NumGlyphs: TLMDNumGlyphs read FNumGlyphs write SetNumGlyphs;
+    property Style:TLMDGlyphStyle read FStyle write SetStyle;
+    property DrawnRect: TRect read FDrawnRect;
+    property GlyphRect: TRect read FGlyphRect;
+    property TextRect: TRect read FTextRect;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+{global cachelist}
+var
+  LMDGlyphCache:TLMDXGlyphCache;
+
+implementation
+
+end.

@@ -1,0 +1,125 @@
+unit ElMTree;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElMTree unit
+------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses Classes, SysUtils, LMDObjectList;
+
+type
+  TElMTree = class;
+
+//  TElMTreeItem = ^RElMTreeItem;
+//  RElMTreeItem = record
+//    Parent : TElMTreeItem;
+//    Data : pointer;
+//    List : TLMDObjectList;
+//  end;
+
+  TElMTreeItem = class
+  private
+    FParent: TElMTreeItem;
+    FData: pointer;
+    FList: TLMDObjectList;
+    FTag: Integer;
+  public
+    procedure MoveTo(NewParent: TElMTreeItem);virtual;
+    procedure MoveToIns(NewParent: TElMTreeItem; AnIndex: Integer);virtual;
+    property Parent : TElMTreeItem read Fparent Write FParent;
+    property Tag: Integer read FTag write FTag;
+    property Data : pointer read Fdata write FData;
+    property List : TLMDObjectList read Flist write FList;
+  end;
+
+  TIterProc = procedure(Item : TElMTreeItem; Index : integer; var ContinueIterate : boolean;
+    IterateData : pointer);
+
+  TItemSaveEvent = procedure(Sender : TObject; Item : TElMTreeItem; Stream : TStream) of object;
+
+  TElMTreeItemDelete = procedure(Sender : TObject; Item : TElMTreeItem; Data : pointer) of object;
+
+  TElMTree = class
+  private
+    FRoot : TElMTreeItem;
+    FCount : integer;
+    FOnItemSave : TItemSaveEvent;
+    FOnItemLoad : TItemSaveEvent;
+    FOnItemDelete : TElMTreeItemDelete;
+    function GetItem(index : integer) : TElMTreeItem;
+  protected
+    procedure TriggerItemSaveEvent(Item : TElMTreeItem; Stream : TStream); virtual;
+    procedure TriggerItemLoadEvent(Item : TElMTreeItem; Stream : TStream); virtual;
+    procedure TriggerItemDeleteEvent(Item : TElMTreeItem; Data : pointer); virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function AddItem(Parent : TElMTreeItem; Value : pointer) : TElMTreeItem; virtual;
+    function InsertItem(Parent : TElMTreeItem; Index : integer; Value : pointer) : TElMTreeItem; virtual;
+    procedure DeleteItem(Item : TElMTreeItem);
+    procedure MoveTo(Item, NewParent : TElMTreeItem);
+    procedure Clear;virtual;
+    function GetIndex(Item : TElMTreeItem) : Integer;
+    function GetAbsIndex(Item : TElMTreeItem) : Integer;
+    function GetNextSibling(Item: TElMTreeItem): TElMTreeItem;
+
+    procedure Iterate(IterateProc : TIterProc; IterateData : pointer);
+    procedure SaveToStream(Stream : TStream); virtual;
+    procedure LoadFromStream(Stream : TStream); virtual;
+    procedure SaveSubTreeToStream(Item : TElMTreeItem; Stream : TStream ; ReadRoot : boolean = true); virtual;
+         // Item will be saved too
+    procedure LoadSubTreeFromStream(Item : TElMTreeItem; Stream : TStream ; ReadRoot : boolean = true); virtual;
+    procedure MoveToIns(Item, NewParent : TElMTreeItem; Index : integer);
+    function FindData(Data : pointer): TElMTreeItem;
+    function GetLevel(Item : TElMTreeItem): Integer;
+         // Item here is the "parent" item for all items loaded
+
+    property Count : Integer read FCount; { Public }
+    property Item[index : integer] : TElMTreeItem read GetItem; { Public }
+    property OnItemSave : TItemSaveEvent read FOnItemSave write FOnItemSave;
+    property OnItemLoad : TItemSaveEvent read FOnItemLoad write FOnItemLoad;
+    property OnItemDelete : TElMTreeItemDelete read FOnItemDelete write FOnItemDelete;
+    property Root : TElMTreeItem read FRoot;
+  end;
+
+implementation
+
+end.

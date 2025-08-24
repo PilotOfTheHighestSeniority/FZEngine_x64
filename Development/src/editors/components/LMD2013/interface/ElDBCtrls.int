@@ -1,0 +1,921 @@
+unit ElDBCtrls;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBCtrls unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+   Classes, Forms, Windows, Controls, StdCtrls, Graphics, Messages, Dialogs,
+   Menus, DB, DBCtrls, ImgList, Types, SysUtils,
+   LMDThemes, UxTheme, Themes,
+   LMDDebugUnit, LMDTypes, LMDUnicode, LMDUnicodeStrings, LMDUtils,
+   LMDGlyphs, LMDProcs, LMDGraph, LMDElDBConst,
+   ElPanel, ElToolbar, ElPopBtn, ElACtrls, ElMaskEdit, ElVCLUtils,
+   ElCheckCtl, ElCheckItemGrp, ElPromptDlg, ElEdits;
+
+type
+  TElDBEdit = class(TCustomElMaskEdit)
+  private
+    FDataLink: TFieldDataLink;
+    FFocused: Boolean;
+    FNullValueKey: TShortCut;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure ResetMaxLength;
+    procedure DataChange(Sender: TObject);
+    procedure ActiveChange(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    procedure UpdateData(Sender: TObject);
+    procedure CMEnter(var Message: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+ procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure SetFocused(Value: Boolean);
+    function GetReadOnly: Boolean;
+    procedure SetReadOnly(Value: Boolean);
+    procedure WMCut(var Message: TMessage); message WM_CUT;
+    procedure WMPaste(var Message: TMessage); message WM_PASTE;
+    procedure WMUndo(var Message: TMessage); message WM_UNDO;
+  protected
+
+    procedure Change; override;
+    function EditCanModify: Boolean; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Reset; override;
+  public
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly default False;
+    property ValidationMsgString;
+    property Validator;
+    property OnValidationError;
+
+    property ActiveBorderType;
+    property Alignment;
+    property Background;
+    property Flat;
+    property InactiveBorderType;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property Transparent;
+    property UseBackground;
+    property BorderSides;
+    property HandleDialogKeys;
+    property ImageForm;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property Align;
+    property Anchors;
+    property AutoSelect;
+    property AutoSize;
+    property BiDiMode;
+    property BorderStyle;
+    property CharCase;
+    property Color;
+    property Constraints;
+    property Cursor;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property HideSelection;
+    property ImeMode;
+    property ImeName;
+    property MaxLength;
+    property OEMConvert;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PasswordChar;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+
+    property Visible;
+    property OnChange;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDock;
+    property OnStartDrag;
+  end;
+
+  TElDBMemo = class(TElAdvancedMemo)
+  private
+    FAutoDisplay: Boolean;
+    FDataLink: TFieldDataLink;
+    FFocused: Boolean;
+    FMemoLoaded: Boolean;
+    FNullValueKey: TShortCut;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetAutoDisplay(Value: Boolean);
+    procedure CMEnter(var Message: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure DataChange(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    function GetReadOnly: Boolean;
+    procedure SetFocused(Value: Boolean);
+    procedure SetReadOnly(Value: Boolean);
+    procedure UpdateData(Sender: TObject);
+    procedure WMCut(var Message: TMessage); message WM_CUT;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message
+        WM_LBUTTONDBLCLK;
+    procedure WMPaste(var Message: TMessage); message WM_PASTE;
+    procedure WMUndo(var Message: TMessage); message WM_UNDO;
+  protected
+
+    procedure Change; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    procedure LoadMemo; virtual;
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property AutoDisplay: Boolean read FAutoDisplay write SetAutoDisplay default
+        True;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly default False;
+  end;
+
+  TElDBCheckBox = class(TElCheckBox)
+  private
+    FDataLink: TFieldDataLink;
+    FValueCheck: TLMDString;
+    FValueUncheck: TLMDString;
+    FNullValueKey: TShortCut;
+    function IsValueCheckedStored: Boolean;
+    function IsValueUnCheckedStored: Boolean;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    function GetReadOnly: Boolean;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetReadOnly(Value: Boolean);
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure DataChange(Sender: TObject);
+    function GetFieldState: TCheckBoxState;
+    procedure SetValueCheck(const Value: TLMDString);
+    procedure SetValueUncheck(const Value: TLMDString);
+    procedure UpdateData(Sender: TObject);
+    function ValueMatch(const ValueList, Value: string): Boolean;
+  protected
+  {$ifdef LMD_UNICODE}
+    FUnicodeMode: TElDBUnicodeMode;
+  {$endif}
+
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Toggle; override;
+    public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    procedure Click; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly default False;
+    property ValueChecked: TLMDString read FValueCheck write SetValueCheck stored IsValueCheckedStored;
+    property ValueUnchecked: TLMDString read FValueUncheck write SetValueUncheck stored IsValueUnCheckedStored;
+  {$ifdef LMD_UNICODE}
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write FUnicodeMode
+        default umFieldType;
+  {$endif}
+  end;
+
+  TElDBRadioGroup = class(TCustomElRadioGroup)
+
+  private
+    FDataLink: TFieldDataLink;
+    FOnChange: TNotifyEvent;
+    FValue: TLMDString;
+    FValues: TLMDStrings;
+    FInSetValue: Boolean;
+    FNullValueKey: TShortCut;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+    procedure DataChange(Sender: TObject);
+    function GetButtonValue(Index: Integer): TLMDString;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    function GetReadOnly: Boolean;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetItems(Value: TLMDStrings);
+    procedure SetReadOnly(Value: Boolean);
+    procedure SetValue(Value: TLMDString);
+    procedure SetValues(Value: TLMDStrings);
+    procedure UpdateData(Sender: TObject);
+  protected
+  {$ifdef LMD_UNICODE}
+    FUnicodeMode: TElDBUnicodeMode;
+  {$endif}
+
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    function CanModify: Boolean; override;
+    procedure Change; dynamic;
+    procedure Click; override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    property DataLink: TFieldDataLink read FDataLink;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    property Field: TField read GetField;
+    property Value: TLMDString read FValue write SetValue;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property Values: TLMDStrings read FValues write SetValues;
+    property Items write SetItems;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly default False;
+  {$ifdef LMD_UNICODE}
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write FUnicodeMode
+        default umFieldType;
+  {$endif}
+    property Align;
+    property Alignment;
+
+    property Anchors;
+    property BiDiMode;
+    property Constraints;
+    property DragKind;
+    property ParentBiDiMode;
+    property OnEndDock;
+    property OnStartDock;
+    property BorderSides;
+    property Caption;
+    property CaptionColor;
+    property CheckBoxChecked;
+    property Color;
+    property Columns;
+    property Ctl3D;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property Flat;
+    property FlatAlways;
+    property Font;
+    property Hints;
+    property ImageForm;
+    property IsHTML;
+    property MoneyFlat;
+    property MoneyFlatInactiveColor;
+    property MoneyFlatActiveColor;
+    property MoneyFlatDownColor;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowCheckBox;
+    property ShowFocus;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Transparent;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property CheckSound;
+    property SoundMap;
+    property Glyph;
+    property Images;
+    property AlphaForImages;
+    property UseCustomGlyphs;
+    property UseImageList;
+
+    property OnClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnStartDrag;
+
+    property OnContextPopup;
+
+  end;
+
+  TElNavButtonRole = (nbrFirst, nbrPrior, nbrNext, nbrLast,
+                      nbrInsert, nbrDelete, nbrEdit, nbrPost,
+                      nbrCancel, nbrRefresh,
+                      // nbrSetBookmark, nbrGotoBookmark, nbrDeleteBookmark,
+                      nbrSearch, nbrSetFilter, nbrRemoveFilter,
+                      nbrClear, nbrOpen, nbrClose,
+                      nbrFindFirst, nbrFindPrior, nbrFindNext, nbrFindLast, nbrCustom);
+
+  TElDBNavButton = class(TCustomElToolButton)
+  protected
+    FRole: TElNavButtonRole;
+
+    FCustomAction: Boolean;
+
+    FUseCustomImages: Boolean;
+    procedure SetRole(Value: TElNavButtonRole);
+
+    function GetDetails: TThemedElementDetails; override;
+    procedure FillStateForDetails(var ADetails: TThemedElementDetails);
+    function GetArrowDetails: TThemedElementDetails; override;
+
+    procedure SetUseImageList(newValue : Boolean); override;
+    procedure Loaded; override;
+    procedure SetImageList(newValue : TCustomImageList); override;
+    procedure SetImageIndex(newValue : Integer); override;
+    procedure SetUseCustomImage(Value : Boolean);
+
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+  public
+    procedure AClick(Arrow : boolean); override;
+    constructor Create(AOwner : TComponent); override;
+  published
+    property Role: TElNavButtonRole read FRole write SetRole default nbrCustom;
+    property UseCustomImage:Boolean read FUseCustomImages write SetUseCustomImage default False;
+    property UseImageList;
+
+    property Wrap;
+    property LargeGlyph;
+    property NumLargeGlyphs;
+    property Glyph;
+    property NumGlyphs;
+    property OwnerSettings;
+
+    property PullDownMenu;
+    property PopupPlace;
+    property DisableAutoPopup;
+    property Flat;
+    property Layout;
+    property Margin;
+    property Spacing;
+    property UseArrow;
+    property ShadowFollowsColor;
+    property ShowGlyph;
+    property ShowText;
+    property OnArrowClick;
+    property Icon;
+    property TextDrawType;
+    property ThinFrame;
+
+    property DownSound;
+    property UpSound;
+    property ClickSound;
+    property ArrowClickSound;
+    property SoundMap;
+
+    property UseIcon;
+    property ImageIndex;
+    property OldStyled;
+    property Background;
+    property DownBackground;
+    property BackgroundDrawBorder;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    // VCL properties
+    property Caption;
+    property Enabled;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+
+    property OnClick;
+    property OnDblClick;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnStartDrag;
+
+    property Action;
+    property Constraints;
+
+    property OnContextPopup;
+    property CustomAction: Boolean read FCustomAction write FCustomAction default false;
+  end;
+
+  {$warnings off}
+  TElNavDataLink = class;
+
+  TElDBNavigator = class(TElToolbar)
+
+  private
+    FDeleteRecordQuestion : string;
+    FDataLink : TElNavDataLink;
+    function GetDataSource: TDataSource;
+    procedure SetDataSource(Value: TDataSource);
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    protected
+    FConfirmDelete: Boolean;
+    FOnSearch: TNotifyEvent;
+    FIsToolbar: Boolean;
+    FIntImageList: TCustomImageList;
+    procedure ActiveChanged;
+    procedure DataChanged;
+    procedure EditingChanged;
+    procedure DoSearch; virtual;
+    function GetButtonClass: TElToolButtonClass; override;
+    procedure SetIsToolbar(Value: Boolean);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Loaded; override;
+
+    procedure CMControlChange(var Msg : TCMControlChange); message CM_CONTROLCHANGE;
+
+  protected
+
+  public
+    constructor Create(AOwner : TComponent); override;
+    function FindButtonByRole(Role : TElNavButtonRole): TElDBNavButton;
+    function AddButton(Role : TElNavButtonRole): TElDBNavButton;
+    procedure AddButtons(const Roles : array of TElNavButtonRole);
+    destructor Destroy; override;
+    published
+    property DeleteRecordQuestion : string read FDeleteRecordQuestion write FDeleteRecordQuestion;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ConfirmDelete: Boolean read FConfirmDelete write FConfirmDelete
+        default true;
+    property OnSearch: TNotifyEvent read FOnSearch write FOnSearch;
+    property IsToolbar: Boolean read FIsToolbar write SetIsToolbar default False;
+    property BtnOffsHorz default 0;
+    property BtnOffsVert default 0;
+    property BevelOuter default bvNone;
+    property UseImageList default True;
+  end;
+  {$warnings on}
+
+  TElNavDataLink = class(TDataLink)
+  private
+    FNavigator: TElDBNavigator;
+  protected
+    procedure EditingChanged; override;
+    procedure DataSetChanged; override;
+    procedure ActiveChanged; override;
+  public
+    constructor Create(ANav: TElDBNavigator);
+    destructor Destroy; override;
+  end;
+
+  {$ifdef LMD_UNICODE}
+  TElWideDBEdit = class(TCustomElEdit)
+  private
+    FDataLink: TFieldDataLink;
+    FFocused: Boolean;
+    FNullValueKey: TShortCut;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure ResetMaxLength;
+    procedure ActiveChange(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    procedure UpdateData(Sender: TObject);
+    procedure CMEnter(var Message: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure SetFocused(Value: Boolean);
+    function GetCReadOnly: Boolean;
+    procedure SetCReadOnly(Value: Boolean);
+    procedure WMCut(var Message: TMessage); message WM_CUT;
+    procedure WMPaste(var Message: TMessage); message WM_PASTE;
+    procedure WMUndo(var Message: TMessage); message WM_UNDO;
+    procedure WMImeStartComposition(var Message : TMessage); message WM_IME_STARTCOMPOSITION;
+    function GetDBReadOnlyState: Boolean;
+  protected
+    FUnicodeMode: TElDBUnicodeMode;
+    procedure DataChange(Sender: TObject); virtual;
+    procedure DataChangeText;
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+    procedure Change; override;
+    function EditCanModify: Boolean;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Reset;
+    procedure WMCommand(var Msg: TWMCommand); message WM_COMMAND;
+  public
+    procedure CutToClipboard; override;
+    procedure PasteFromClipboard; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property ReadOnly: Boolean read GetCReadOnly write SetCReadOnly default False;
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write FUnicodeMode
+        default umFieldType;
+
+    property DisplayReadOnlyOptions;
+    property AlignBottom;
+    property Multiline;
+    property AutoSize;
+    property Alignment;
+    property Background;
+    property BorderSides;
+    property CharCase;
+    property UseBackground;
+    property RightAlignedView;
+    property PasswordChar;
+    property MaxLength;
+    property Transparent;
+    property FlatFocusedScrollBars;
+    property WantTabs;
+    property LeftMargin;
+    property RightMargin;
+    property TopMargin;
+    property BorderStyle;
+    property AutoSelect;
+    property HandleDialogKeys;
+    property HideSelection;
+    property TabSpaces;
+    property Lines stored false;
+
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property StressShortCut;
+    property Text stored false;
+
+    property ImageForm;
+    property ActiveBorderType;
+    property Flat;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property WordWrap;
+    property ScrollBars;
+
+    property VertScrollBarStyles;
+    property HorzScrollBarStyles;
+    property UseCustomScrollBars;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property Align;
+
+    property Anchors;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property BiDiMode;
+    property Cursor;
+    property ImeMode;
+    property ImeName;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDrag;
+
+  property OnStartDock;
+    property OnEndDock;
+  property OnContextPopup;
+  end;
+
+  TElWideDBMemo = class(TCustomElEdit)
+
+  private
+    FNullValueKey: TShortCut;
+    FAutoDisplay: Boolean;
+    FDataLink: TFieldDataLink;
+    FFocused: Boolean;
+    FMemoLoaded: Boolean;
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure SetAutoDisplay(Value: Boolean);
+    procedure CMEnter(var Message: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    procedure ActiveChange(Sender: TObject);
+    procedure DataChange(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    function GetCReadOnly: Boolean;
+    procedure SetFocused(Value: Boolean);
+    procedure SetCReadOnly(Value: Boolean);
+    procedure UpdateData(Sender: TObject);
+    procedure WMCut(var Message: TMessage); message WM_CUT;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message
+        WM_LBUTTONDBLCLK;
+    procedure WMPaste(var Message: TMessage); message WM_PASTE;
+    procedure WMUndo(var Message: TMessage); message WM_UNDO;
+    procedure WMImeStartComposition(var Message : TMessage); message WM_IME_STARTCOMPOSITION;
+    function GetDBReadOnlyState: Boolean;
+  protected
+    FUnicodeMode: TElDBUnicodeMode;
+
+    procedure Change; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure WMCommand(var Msg: TWMCommand); message WM_COMMAND;
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+  public
+    procedure CutToClipboard; override;
+    procedure PasteFromClipboard; override;
+    procedure LoadMemo; virtual;
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    property Field: TField read GetField;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+    property AutoDisplay: Boolean read FAutoDisplay write SetAutoDisplay default
+        True;
+    property ReadOnly: Boolean read GetCReadOnly write SetCReadOnly default False;
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write FUnicodeMode
+        default umFieldType;
+
+    property DisplayReadOnlyOptions;
+    property AutoSize;
+    property Alignment;
+    property Background;
+    property BorderSides;
+    property CharCase;
+    property UseBackground;
+    property RightAlignedView;
+    property PasswordChar;
+    property MaxLength;
+    property Transparent;
+    property FlatFocusedScrollBars;
+    property WantTabs;
+    property LeftMargin;
+    property RightMargin;
+    property TopMargin;
+    property BorderStyle;
+    property AutoSelect;
+    property HandleDialogKeys;
+    property HideSelection;
+    property TabSpaces;
+    property Lines stored false;
+
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property StressShortCut;
+    property Text stored false;
+
+    property ImageForm;
+    property ActiveBorderType;
+    property Flat;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property WordWrap;
+    property ScrollBars;
+
+    property VertScrollBarStyles;
+    property HorzScrollBarStyles;
+    property UseCustomScrollBars;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property Align;
+
+    property Anchors;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property BiDiMode;
+    property Cursor;
+    property ImeMode;
+    property ImeName;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDrag;
+
+  property OnStartDock;
+    property OnEndDock;
+  property OnContextPopup;
+  end;
+  {$endif}
+
+function DBCheckReadOnlyState(FDataLink: TFieldDataLink): Boolean;
+function ChangeBiDiModeAlignment(Alignment: TAlignment): TAlignment;
+
+var
+  ElDBNavButtonsHint :array[Low(TElNavButtonRole)..Pred(nbrCustom)] of PResStringRec =
+  (
+//  nbrFirst, nbrPrior, nbrNext, nbrLast,
+    @SLMDNbrFirst, @SLMDNbrPrior, @SLMDNbrNext, @SLMDNbrLast,
+//  nbrInsert, nbrDelete, nbrEdit, nbrPost,
+    @SLMDNbrInsert, @SLMDNbrDelete, @SLMDNbrEdit, @SLMDNbrPost,
+//  nbrCancel, nbrRefresh,
+    @SLMDNbrCancel, @SLMDNbrRefresh,
+//  nbrSearch, nbrSetFilter, nbrRemoveFilter
+    @SLMDNbrSearch, @SLMDNbrSetFilter, @SLMDNbrRemoveFilter,
+//  nbrClear, nbrOpen, nbrClose,
+    @SLMDNbrClear, @SLMDNbrOpen, @SLMDNbrClose,
+//  nbrFindFirst, nbrFindPrior, nbrFindNext, nbrFindLast,
+    @SLMDNbrFindFirst, @SLMDNbrFindPrior, @SLMDNbrFindNext, @SLMDNbrFindLast
+  );
+
+implementation
+
+end.

@@ -1,0 +1,85 @@
+unit LMDDckAlphaImages;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDckAlphaImages unit (YB)
+---------------------------
+Alpha channel enabled image list, which works in old Delphi versions.
+Primarily, TLMDAlphaImageList class has been developed for LMd demos.
+This is not a part of the library, and the correct work of this class
+is not guaranteed.
+
+Notes:
+  - The class patches image list to use common controls V6 library, which
+    supports alpha transparency in image list. This require a manifest to
+    be defined; the manifest is stored as a resource and used to create an
+    activation context. This manifest is NOT global, thus, it does not enable
+    visual styles.
+  - Stream, produced by the class remains valid in all Delphi versions, so,
+    demos can be safely developed in latest Delphi IDE.
+  - Adding images to list inside old Delphi IDEs are not recommended; actually,
+    I found that adding 32bit bitmaps in Delphi 6 - Delphi 2007 works Ok, but
+    addign icons - is NOT. However, icons added at desing-time in newer Delphi
+    IDEs will also work Ok in previous IDEs.
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, ImgList;
+
+type
+  { ************************** TLMDAlphaImageList **************************** }
+
+  TLMDAlphaImageList = class(TImageList)
+  {$IFNDEF LMDCOMP12}
+  protected
+    procedure ReadData(Stream: TStream);{$IFDEF LMDCOMP7}override;{$ENDIF}
+    procedure WriteData(Stream: TStream);{$IFDEF LMDCOMP7}override;{$ENDIF}
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  {$ENDIF}
+  protected
+    procedure DoDraw(Index: Integer; Canvas: TCanvas; X: Integer; Y: Integer;
+                     Style: Cardinal; Enabled: Boolean = True); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure   AddAsDisabled(ASource: TLMDAlphaImageList);
+  {$IFDEF LMDCOMP12}
+  published
+    property ColorDepth default cd32Bit;
+  {$ENDIF}
+  end;
+
+implementation
+
+end.

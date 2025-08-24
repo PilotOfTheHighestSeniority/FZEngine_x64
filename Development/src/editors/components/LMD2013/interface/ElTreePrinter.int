@@ -1,0 +1,237 @@
+unit ElTreePrinter;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreePrinter unit
+------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses ElTree,
+     ElTreeInplaceEditors,
+     ElPrinter,
+     ElHeader,
+     ElStack,
+
+     LMDHTMLUnit,
+     LMDTypes,
+     LMDGraphUtils,
+//     ElVCLUtils,
+     LMDProcs,
+
+     ImgList,
+     Math,
+     Windows,
+     Graphics,
+     StdCtrls,
+     Controls,
+
+Types,
+
+     SysUtils,
+     Classes;
+
+type
+
+    TPrintTreeItemEvent = procedure(Sender : TObject; Item : TElTreeItem; var Print : boolean) of object;
+    TPrintHeaderSectionEvent = procedure(Sender : TObject; Section : TElHEaderSection; var Print : boolean) of object;
+
+  EElTreePrinterError = class(Exception);
+
+  TElTreePrinter = class(TElControlPrinter)
+  private
+    FOnAfterPage: TPageEvent;
+    FOnBeforePage: TPageEvent;
+  protected
+    FShowPageNumbers: Boolean;
+    FPageNumbersLayout: TPNLayout;
+    FPageNumbersText: TLMDString;
+    FPageNumbersAlignment: TAlignment;
+    FCaption: TLMDString;
+    FOnDrawPageNumber: TDrawPageNumberEvent;
+    FOnDrawCaption: TDrawPageCaptionEvent;
+
+    FPrinting : boolean;
+
+    FRender : TLMDHTMLRender;
+
+    FBkColor: TColor;
+    FShowButtons: Boolean;
+    FShowCheckboxes: Boolean;
+    FShowColumns: Boolean;
+    FShowEmptyImages: Boolean;
+    FShowEmptyImages2: Boolean;
+    FShowHeader: Boolean;
+    FshowHeaderExpandMarks: Boolean;
+    FShowHeaderImages: Boolean;
+    FShowHeaderSortMarks: Boolean;
+    FShowHiddenItems: Boolean;
+    FShowHiddenSections: Boolean;
+    FShowImages: Boolean;
+    FShowInvisibleItems: Boolean;
+    FShowInvisibleSections: Boolean;
+    FShowLines: Boolean;
+    FShowRoot: Boolean;
+    FShowRootButtons: Boolean;
+    FFillBackground: Boolean;
+    FFont: TFont;
+    FHeaderOnEveryPage: Boolean;
+    FOnItemPrinting: TPrintTreeItemEvent;
+    FOnSectionPrinting : TPrintHeaderSectionEvent;
+    FScale: Integer;
+    FStripedEvenColor: TColor;
+    FStripedItems: Boolean;
+    FStripedOddColor: TColor;
+    FTextColor: TColor;
+    FTree: TCustomElTree;
+    VirtStyle : TElCellStyle;
+    FShowLeafButton: Boolean;
+    FVerticalLines: Boolean;
+    FHorizontalLines: Boolean;
+    FHorzDivLinesColor: TColor;
+    FVertDivLinesColor: TColor;
+
+    procedure DoDrawHeader(Canvas : TCanvas; ARect : TRect);
+    procedure DoDrawHeaderSection(Canvas : TCanvas; Section : TElHeaderSection;
+        ARect : TRect);
+    procedure DoDrawItem(Canvas : TCanvas; ItemIndex : integer; Item : TElTreeItem;
+        ARect : TRect);
+    procedure DoDrawItemCellContents(Canvas : TCanvas; Item : TElTreeItem; Section
+        : TElHeaderSection; ARect : TRect; TextColor, TextBkColor, ItemBkColor :
+        TColor; FontStyle : TFontStyles);
+    procedure DoDrawItemTree(Canvas : TCanvas; Item : TElTreeItem; Section :
+        TElHeaderSection; var ARect : TRect);
+    procedure SetBkColor(Value: TColor);
+    procedure SetShowButtons(Value: Boolean);
+    procedure SetShowCheckboxes(newValue: Boolean);
+    procedure SetShowColumns(Value: Boolean);
+    procedure SetShowEmptyImages(newValue : boolean);
+    procedure SetShowEmptyImages2(newValue : boolean);
+    procedure SetShowHeader(Value: Boolean);
+    procedure SetshowHeaderExpandMarks(Value: Boolean);
+    procedure SetShowHeaderImages(Value: Boolean);
+    procedure SetShowHeaderSortMarks(Value: Boolean);
+    procedure SetShowHiddenItems(Value: Boolean);
+    procedure SetShowHiddenSections(Value: Boolean);
+    procedure SetShowImages(Value: Boolean);
+    procedure SetShowInvisibleItems(Value: Boolean);
+    procedure SetShowInvisibleSections(Value: Boolean);
+    procedure SetShowLines(Value: Boolean);
+    procedure SetShowRoot(Value: Boolean);
+    procedure SetShowRootButtons(newValue: Boolean);
+    procedure SetFillBackground(Value: Boolean);
+    procedure SetHeaderOnEveryPage(Value: Boolean);
+    procedure SetScale(Value: Integer);
+    procedure SetTree(Value: TCustomElTree);
+    procedure TriggerItemPrintingEvent(Item : TElTreeItem; var Print : boolean);
+        virtual;
+    procedure TriggerSectionPrintingEvent(Section : TElHeaderSection; var Print : boolean);
+        virtual;
+    procedure DrawButtons(ACanvas : TCanvas; Item : TElTreeItem; IsNode : boolean;
+        var R : TRect);
+    procedure DrawCheckBoxes(ACanvas : TCanvas; Item : TElTreeItem; var R : TRect);
+    procedure DrawImages(ACanvas : TCanvas; Item : TElTreeItem; var R : TRect);
+    procedure DrawItemLines(ACanvas : TCanvas; Item : TElTreeItem; var R : TRect);
+    procedure SetVerticalLines(Value: Boolean);
+    procedure SetHorizontalLines(Value: Boolean);
+    procedure SetShowLeafButton(Value: Boolean);
+    procedure SetHorzDivLinesColor(Value: TColor);
+    procedure SetVertDivLinesColor(Value: TColor);
+    procedure TriggerAfterPage(PageNumber : integer); virtual;
+    procedure TriggerBeforePage(PageNumber : integer); virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadPageNumbersLayout(Reader: TReader);
+
+    procedure DoDrawPageNumber(PageNumber : integer); virtual;
+    procedure DoDrawCaption(PageNumber : integer; var Rec: TRect); virtual;
+    procedure SetFont(const Value: TFont);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Print;
+  published
+    property BkColor: TColor read FBkColor write SetBkColor;
+    property ShowButtons: Boolean read FShowButtons write SetShowButtons default false;
+    property ShowCheckboxes: Boolean read FShowCheckboxes write SetShowCheckboxes default false;
+    property ShowColumns: Boolean read FShowColumns write SetShowColumns;
+    property ShowEmptyImages: Boolean read FShowEmptyImages write SetShowEmptyImages default false;
+    property ShowEmptyImages2: Boolean read FShowEmptyImages2 write SetShowEmptyImages2 default false;
+    property ShowHeader: Boolean read FShowHeader write SetShowHeader default true;
+    property showHeaderExpandMarks: Boolean read FshowHeaderExpandMarks write SetshowHeaderExpandMarks default false;
+    property ShowHeaderImages: Boolean read FShowHeaderImages write SetShowHeaderImages default true;
+    property ShowHeaderSortMarks: Boolean read FShowHeaderSortMarks write SetShowHeaderSortMarks default false;
+    property ShowHiddenItems: Boolean read FShowHiddenItems write SetShowHiddenItems default true;
+    property ShowHiddenSections: Boolean read FShowHiddenSections write SetShowHiddenSections default true;
+    property ShowImages: Boolean read FShowImages write SetShowImages default true;
+    property ShowInvisibleItems: Boolean read FShowInvisibleItems write SetShowInvisibleItems default true;
+    property ShowInvisibleSections: Boolean read FShowInvisibleSections write SetShowInvisibleSections default false;
+    property ShowLines: Boolean read FShowLines write SetShowLines default true;
+    property ShowRoot: Boolean read FShowRoot write SetShowRoot default false;
+    property ShowRootButtons: Boolean read FShowRootButtons write SetShowRootButtons default false;
+    property FillBackground: Boolean read FFillBackground write SetFillBackground;
+    property Font: TFont read FFont write SetFont;
+    property HeaderOnEveryPage: Boolean read FHeaderOnEveryPage write SetHeaderOnEveryPage default false;
+    property OnItemPrinting: TPrintTreeItemEvent read FOnItemPrinting write FOnItemPrinting;
+    property OnSectionPrinting : TPrintHeaderSectionEvent read FOnSectionPrinting write FOnSectionPrinting;
+    property Scale: Integer read FScale write SetScale default 100;
+    property StripedEvenColor: TColor read FStripedEvenColor write FStripedEvenColor;
+    property StripedItems: Boolean read FStripedItems write FStripedItems default false;
+    property StripedOddColor: TColor read FStripedOddColor write FStripedOddColor;
+    property TextColor: TColor read FTextColor write FTextColor;
+    property Tree: TCustomElTree read FTree write SetTree;
+    property ShowLeafButton: Boolean read FShowLeafButton write SetShowLeafButton default false;
+    property VerticalLines: Boolean read FVerticalLines write SetVerticalLines default false;
+    property HorizontalLines: Boolean read FHorizontalLines write SetHorizontalLines default false;
+    property HorzDivLinesColor: TColor read FHorzDivLinesColor write SetHorzDivLinesColor;
+    property VertDivLinesColor: TColor read FVertDivLinesColor write SetVertDivLinesColor;
+    property OnAfterPage: TPageEvent read FOnAfterPage write FOnAfterPage;
+    property OnBeforePage: TPageEvent read FOnBeforePage write FOnBeforePage;
+    property ShowPageNumbers: Boolean read FShowPageNumbers write FShowPageNumbers default true;
+    property PageNumbersLayout: TPNLayout read FPageNumbersLayout write FPageNumbersLayout default plTop;
+    property PageNumbersText: TLMDString read FPageNumbersText write FPageNumbersText;
+    property PageNumbersAlignment: TAlignment read FPageNumbersAlignment write FPageNumbersAlignment default taCenter;
+    property Caption: TLMDString read FCaption write FCaption;
+    property OnDrawPageNumber: TDrawPageNumberEvent read FOnDrawPageNumber write FOnDrawPageNumber;
+    property OnDrawCaption: TDrawPageCaptionEvent read FOnDrawCaption write FOnDrawCaption;
+  end;
+
+implementation
+
+end.

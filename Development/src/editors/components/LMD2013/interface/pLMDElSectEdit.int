@@ -1,0 +1,121 @@
+unit pLMDElSectEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElSectEdit unit
+-------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms,
+  Dialogs, ElHeader, StdCtrls, ExtCtrls, Menus, ElCheckCtl,
+  ElXPThemedControl, ElBtnCtl, ElPopBtn, ElPanel, ElGroupBox,
+  ElCheckItemGrp, ElEdits, ElBtnEdit, ElCombos, ElCGControl;
+
+type
+  TSectEdit = class(TForm)
+    Label6 : TLabel;
+    GroupBox1: TGroupBox;
+    Label1: TLabel;
+    Label5: TLabel;
+    Label11: TLabel;
+    Label8: TLabel;
+    GroupBox2: TGroupBox;
+    Label2: TLabel;
+    Label3: TLabel;
+    Label7: TLabel;
+    Label9: TLabel;
+    Label10: TLabel;
+    GroupBox3: TGroupBox;
+    Panel1: TPanel;
+    Label4: TLabel;
+    Bevel1: TBevel;
+    StyleCombo: TComboBox;
+    ElPopupButton1: TElPopupButton;
+    ElPopupButton2: TElPopupButton;
+    VisCB: TElCheckBox;
+    ExpandableCB: TElCheckBox;
+    ExpandedCB: TElCheckBox;
+    FilterCB: TElCheckBox;
+    LookupCB: TElCheckBox;
+    ClickCB: TElCheckBox;
+    ClickSelCB: TElCheckBox;
+    ResizeCB: TElCheckBox;
+    PswCB: TElCheckBox;
+    EditCB: TElCheckBox;
+    AutosizeCB: TElCheckBox;
+    ShowSortMarkCB: TElCheckBox;
+    LayoutRG: TElRadioGroup;
+    AlignRG: TElRadioGroup;
+    ImAlignRG: TElRadioGroup;
+    SortRG: TElRadioGroup;
+    ImIndexEdit: TElEdit;
+    TextEB: TElEdit;
+    FieldEdit: TElEdit;
+    HintEdit: TElEdit;
+    WidthEB: TElEdit;
+    MinWidthEB: TElEdit;
+    MaxWidthEB: TElEdit;
+    ColTypeCB: TElComboBox;
+    PopupCombo: TElComboBox;
+    ParentCombo: TElComboBox;
+    FontBtn: TElGraphicButton;
+    FontDialog1: TFontDialog;
+    procedure ExpandableCBClick(Sender : TObject);
+    procedure FilterCBClick(Sender : TObject);
+    procedure LookupCBClick(Sender : TObject);
+    procedure FontBtnClick(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+    Item : TElHeaderSection;
+    Items : TElHeaderSections;
+    Form : TCustomForm;
+    procedure SetData;
+    procedure GetData;
+  end;
+
+var
+  SectEdit : TSectEdit;
+
+implementation
+
+end.

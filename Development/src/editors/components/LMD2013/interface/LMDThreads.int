@@ -1,0 +1,139 @@
+unit LMDThreads;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThreads unit (AH)
+-------------------
+
+ToDo
+----
+* VCL.NET port
+* Unicode support
+
+Changes
+-------
+
+###############################################################################}
+
+interface
+uses
+  Classes,
+  SysUtils,
+  Windows,
+  intfLMDBase,
+  LMDProcs,
+  LMDUnicode,
+  LMDTypes;
+
+type
+
+  {**************************** ILMDSyncroObject ******************************}
+  ILMDSyncroObject = interface(IInterface)
+    procedure GraspIt;
+    procedure ReleaseIt;
+  end;
+
+  {**************************** TLMDHandledObject *****************************}
+  TLMDHandledObject = class(TInterfacedObject)
+  private
+    FLastOSError: integer;
+    FHandle: THandle;
+  public
+    function WaitFor(AWaitTime: Cardinal): TLMDWaitStatus;
+    property LastOSError: integer read FLastOSError;
+  end;
+
+  {**************************** TLMDCriticalSection ***************************}
+  TLMDCriticalSection = class(TInterfacedObject, ILMDSyncroObject)
+  private
+    FCriticalSection: TRTLCriticalSection;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function TryEnter: boolean;
+    procedure GraspIt;
+    procedure ReleaseIt;
+    procedure Enter;
+    procedure Leave;
+  end;
+
+  {**************************** TLMDEvent *************************************}
+  TLMDEvent = class
+  end;
+
+  {**************************** TLMDMutex *************************************}
+  TLMDMutex = class(TLMDHandledObject, ILMDSyncroObject)
+  public
+    constructor Create(ASecAttr: PSecurityAttributes; AInitialOwner: Boolean; AName: PLMDChar); overload;
+
+    constructor Create(AInitialOwner: LongBool; AName: PLMDChar); overload;
+    constructor Create(AInitialOwner: LongBool); overload;
+    procedure GraspIt;
+    procedure ReleaseIt;
+  end;
+
+  {**************************** TLMDSemaphore *********************************}
+  TLMDSemaphore = class(TLMDHandledObject)
+  public
+    constructor Create(AInitCount, AMaxCount: integer);
+    destructor Destroy; override;
+    procedure ReleaseIt(AReleaseCount: integer);
+  end;
+
+  {**************************** TLMDThreadBuffer ******************************}
+  // todo - replace THandle by TLMDSemaphore and TLMDMutex
+  TLMDThreadBuffer = class
+  private
+    FBufInit: boolean;
+    FBufSize: integer;
+    FBuffer: PPointerList;
+    FReadPoint: integer;
+    FWritePoint: integer;
+    FEntriesFree, FEntriesUsed: THandle;
+    FCriticalMutex: THandle;
+    FEntryCountFree, FEntryCountUsed: integer;
+  protected
+    procedure SetSize(AValue: integer);
+    function ControlledWait(Semaphore: THandle): boolean;
+    { Returns whether wait returned OK, or an error occurred }
+  public
+    procedure ResetState;
+    destructor Destroy; override;
+    function PutItem(AItem: TObject): boolean;
+    function GetItem: TObject;
+    function GetFreeSlots(var AFree: integer): boolean;
+    function GetUsedSlots(var AUsed: integer): boolean;
+    property Size: integer read FBufSize write SetSize;
+  end;
+
+implementation
+
+end.

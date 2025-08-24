@@ -1,0 +1,354 @@
+unit LMDGraphUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDGraphUtils unit
+------------------
+
+
+Changes
+-------
+Release 8.0 (January 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  // this must be included before other units
+  Windows, Graphics, Classes, Types, Math, Forms, Controls,
+  LMDTypes, LMDRTLXConst, LMDThemes, LMDClass, LMDBmp, LMDUnicode, LMDGraph, LMDSysIn, LMDFXCaption,
+  LMD3DCaption, LMDButtonLayout, LMDGradient, LMDGlyphTextLayout, LMDButtonBase;
+
+const
+  //<---  from LMDUtils
+  DSF_CLIPRECT=$1;
+  {2}
+  DSF_USEOFFSCREENBITMAP=$4;
+
+  DSF_CENTER=$8;
+  DSF_STRETCH=$10;
+  DSF_TILE=$20;
+
+  DSF_TRANSPARENCY=$40;
+  DSF_BRUSHCOPY=$80;
+  DSF_TRANSPARENCY_MASK=$100;
+
+  DSF_KEEPWIDTH=$200;
+  DSF_KEEPHEIGHT=$400;
+  {800, 2000, 4000, 8000}
+
+  DSF_PALETTEREALIZE=$1000;
+
+  DSF_KEEPRATIO=DSF_KEEPWIDTH + DSF_KEEPHEIGHT;
+  DSF_STRETCHKEEPHEIGHT=DSF_STRETCH+DSF_KEEPHEIGHT;
+  DSF_STRETCHKEEPWIDTH=DSF_STRETCH+DSF_KEEPWIDTH;
+  DSF_STRETCHKEEPRATIO=DSF_STRETCH+DSF_KEEPRATIO;
+  //<--- from ElVclUtils ---
+  ROP_DSPDxax = $00E20746;
+  DT_LMDCUSTOMDRAW = $10000000;
+// <--- from LMD Elpack
+  {$IFNDEF LMDCOMP7}
+  {$EXTERNALSYM WM_NCMOUSELEAVE}
+  WM_NCMOUSELEAVE = $02A2;
+  {$ENDIF}
+
+  scWin = $9000;
+
+  MinDistForAntiAliasing = 0;
+  MaxDistForAntiAliasing = 255;
+
+  type
+  TAlphaBlend = function (DC: HDC; p2, p3, p4, p5: Integer; DC6: HDC; p7, p8, p9, p10: Integer; p11: TBlendFunction): BOOL; stdcall;
+  TTransparentBlt = function (DC: HDC; p2, p3, p4, p5: Integer; DC6: HDC; p7, p8, p9, p10: Integer; p11: UINT): BOOL; stdcall;
+  type
+  TLMDArrowDir = (eadLeft, eadUp, eadRight, eadDown);
+  type
+  TLMDARGBColor = longword;
+
+function LMDPoint(x, y: integer): TPoint;
+function  LMDAlphaBlend(DC: HDC; p2, p3, p4, p5: Integer; DC6: HDC; p7, p8, p9, p10: Integer; p11: TBlendFunction): BOOL; stdcall;
+function  LMDTransparentBlt(DC: HDC; p2, p3, p4, p5: Integer; DC6: HDC; p7, p8, p9, p10: Integer; p11: UINT): BOOL; stdcall;
+// --->
+
+
+// <-- from ELVCLUtils
+procedure LMDCheckHLSRange(var hls: integer);
+function LMDColorDarker(const OriginalColor: TColor; const Percent: Byte): TColor;
+function LMDColorLighter(const Color: TColor; const Percent: Byte): TColor;
+function LMDIncColor(const Color: TColor; RInc, GInc, BInc: integer): integer;
+function LMDHLStoRGB(hlsc: integer): integer;
+function LMDRGBtoHLS(rgbc: integer): integer;
+
+// HSB utilities
+function LMDRGBToHSB(rgbc: integer): integer;
+function LMDExtTextOut(const ACanvas: TCanvas; X, Y, Options: Integer; Rect: PRect; Str: TLMDString; Count: Integer): Boolean;
+
+//-->
+// <-- from ElExtBkgnd
+procedure LMDExtDrawBkgnd2(DC : HDC; R, DocRect : TRect; Origin : TPoint; FillColor : TColor;
+          SourceBitmap : Graphics.TBitmap; DrawMode : TLMDBackgroundType);
+
+procedure LMDExtDrawBkgnd(DC : HDC; RectDoc, RectWindow, RectDC, RectOnDC : TRect;
+  InvertedMode : boolean; FillColor, OverColor : TColor;
+  SourceBitmap : Graphics.TBitmap; DrawMode : TLMDBackgroundType);
+
+//-->
+
+function LMDGetTextMetrics(DC: HDC; var TM: TLMDTextMetric): Boolean;
+
+procedure LMDSetGrayscaleDisabled(const FOriginal: TBitmap);
+procedure LMDSetDisabled(FOriginal : TBitmap);
+//<--- from ElGraphics
+type
+  TColorRGB = packed record
+    R, G, B, A: Byte;
+  end;
+  PColorRGB = ^TColorRGB;
+
+  // for 32bit bitmaps
+  PColorBGRA = ^TColorBGRA;
+  TColorBGRA = packed record
+    Blue: Byte;
+    Green: Byte;
+    Red: Byte;
+    Alpha: Byte;
+  end;
+
+procedure LMDDrawSmoothLine(ABitmap: TBitmap; AX1: Integer; AY1: Integer; AX2: Integer; AY2: Integer; AColor: TColor);
+function LMDAlphaPixel(ASrcColor, ADstColor: TColor; AAlphaLevel: Double): TColor;
+//-->
+//<--- from ElVclUtils ---
+procedure LMDAlphaFillRect(Canvas: TCanvas; ARect: TRect; Color: TColor; AlphaLevel: byte); overload;
+procedure LMDAlphaFillRect(ADC: THandle; ARect: TRect; Color: TColor; AlphaLevel: byte); overload;
+
+procedure LMDAlphaCopyRect(DestDC: HDC; Dest: TRect; SourceDC: HDC; Source: TRect;
+  AlphaLevel: byte; UseAlphaLevel: boolean);
+procedure LMDAlphaCopyRect2(DestDC: HDC; Dest: TRect; SourceDC: HDC;
+  Source: TRect; Mask: TBitmap; AlphaLevel: byte {; UseAlphaLevel : boolean});
+function LMDIsAlphaEmpty(bmp: TBitmap): boolean;
+
+function LMDDrawTextW(hDC: HDC; lpString: PWideChar; nCount: Integer; var lpRect: TRect; uFormat: UINT): Integer;
+
+function LMDDrawText(hDC: HDC; const lpString: TLMDString; nCount: Integer; var lpRect: TRect; uFormat: UINT): Integer;
+
+procedure LMDDrawTypedTextW(Canvas: TCanvas; Bounds: TRect; const Text: WideString; Flags: integer; DrawType: TLMDTextDrawType);
+procedure LMDDrawTypedText(Canvas: TCanvas; Bounds: TRect; const Text: string; Flags: integer; DrawType: TLMDTextDrawType);
+
+procedure LMDDrawTransparentBitmapEx(DC: HDC; Bitmap: TBitmap; X, Y: integer; Src: TRect; Transparent: TColor);
+procedure LMDDrawArrow(Canvas: TCanvas; Dir: TLMDArrowDir; R: TRect; Color: TColor; Enabled: boolean);
+
+function LMDGetTextExtent(ACanvas: TCanvas; const AText: TLMDString): TSize;
+function LMDGetTextHeight(ACanvas: TCanvas; const AText: TLMDString): Integer;
+function LMDGetTextWidth (ACanvas: TCanvas; const AText: TLMDString): Integer;
+
+
+procedure LMDDrawParentBackground(Wnd: HWnd; DC: HDC; ARect: PRect);
+
+
+//<--- from LMDUtils ---
+type
+  // <-- from LMDUtils
+  TLMDWhereRect = record
+     CompleteRect,
+     TextRect,
+     GlyphRect,
+     ArrowRect  : TRect;
+  end;
+
+{Standard frame routines}
+// <-- from LMDUtils
+function LMDDrawFrame3D(aCanvas:TCanvas;var dRect:TRect; Style: TLMDBevelStyle;
+                        LightColor, ShadowColor:TColor; Depth: Integer):Boolean;
+function LMDDrawFrameShadow(aCanvas:TCanvas; var aRect:TRect; LightColor, ShadowColor,
+                            BorderColor:TColor; WidthOuter, WidthInner:TLMDBorderWidth;
+                            Transparent:Boolean; flags:Word):Boolean;
+function LMDDrawStdFrameExt(Style:TLMDBorderStyle):Integer;
+function LMDDrawStdFrame(aCanvas:TCanvas; var aRect:TRect;
+                         Style: TLMDBorderStyle; flags:Word):Boolean; overload;
+function LMDDrawStdFrame(AHdc: HDC; var aRect:TRect;
+                         Style: TLMDBorderStyle; flags:Word):Boolean; overload;
+procedure LMDDrawBorder(aCanvas: TCanvas; aBounds: TRect; ULColor, LRColor: TColor);
+
+function LMDGetCtrlBorderWidth(aCtl3D:Boolean; aBorderStyle:TBorderStyle; useXP:Boolean=false):Byte;
+
+{Bitmaps}
+// =============================================================================
+procedure LMDBmpCreateFromRect(aValue:TBitmap; const aRect:TRect; fColor:TColor=clNone);
+{3.0}
+procedure LMDBmpCreateGrayscale(Dest, Src:TBitmap);
+procedure LMDBmpCreateMasks(const srcBmp:TBitmap; Mask, NewImage:TBitmap;
+                            MaskColor:TColor);
+procedure LMDBmpCreateMasksExt(srcCanvas:TCanvas; srcRect:TRect; aMask,
+                               NewImage:TBitmap; MaskColor:TColor);
+
+procedure LMDBmpClipDraw(aCanvas:TCanvas; const aRect:TRect; aBitmap:TBitmap;
+                         flags:WORD; pos:LongInt; MaskColor:TColor);
+procedure LMDBmpClipDrawExt(aCanvas:TCanvas; const aRect:TRect; srcCanvas:TCanvas;
+                            srcRect:TRect; flags:WORD; pos:LongInt; MaskColor:TColor; Add:TObject);
+
+procedure LMDBmpDrawTransparent(ACanvas: TCanvas; X, Y: Integer; ABitmap: TBitmap; AClTransparent: TColor);
+
+function  LMDBmpDraw(aCanvas:TCanvas; const aRect:TRect; aBitmap:TBitmap; flags:WORD;
+                     TransColor:TColor):TRect;
+function  LMDBmpDrawExt(aCanvas:TCanvas; const aRect:TRect; srcCanvas:TCanvas;
+                        srcRect:TRect; flags:WORD; TransColor:TColor; pal:HPalette; Add:TObject):TRect;
+{3.0}
+procedure LMDBmpDrawDisabledState(DestBmp, SrcBmp:TBitmap; x,y: Integer);
+procedure LMDBmpStretchDraw(aCanvas:TCanvas; const aRect:TRect; aBitmap:TBitmap);
+procedure LMDCopyBmpSize(DestBmp,SrcBmp: TBitmap);
+{3.02}
+procedure LMDMaskBmpDraw(aCanvas: TCanvas; const aRect: TRect; aMask, Original: TBitmap;
+                         MaskCol, TransCol: TColor);
+
+{Fill routines}
+procedure LMDFillPattern(hdc:HDC; const R:TRect; Pattern:TBitmap);
+procedure LMDFillTexture(hdc:HDC; const R:TRect; bm:TBitmap; bmOffset:TPoint);
+procedure LMDIcon2Bitmap(aIcon:TIcon; aBitmap:TBitmap; aColor:TColor);
+procedure LMDBitmap2Icon (aBitmap : TBitmap; aIcon: TIcon; TransparentColor: TColor);
+
+// from ElVClUtils
+procedure LMDTiledPaint(Canvas: TCanvas; Bitmap: TBitmap; ARect: TRect); overload;
+procedure LMDTiledPaint(ADC: HDC; Bitmap: TBitmap; ARect: TRect); overload;
+procedure LMDFillSolidRect(DC: HDC; Rect: TRect; Color: TColor);overload;
+procedure LMDFillSolidRect(DC: HDC; x, y, cx, cy: integer; Color: TColor);overload;
+//-->
+
+{3.0}
+{LMDBmpFromDesktop:
+ saves area aRect (in screen coordinates) from the desktop in
+ bitmap aBitmap, size of the Bitmap will be adjusted automatically}
+procedure LMDBmpFromDesktop(aBitmap:TBitmap; aRect:TRect);
+
+{Gradient Drawing}
+{------------------------------------------------------------------------------}
+procedure LMDGradientCreateColorList(Color, EndColor:TColor;ColorCount:TLMDColorCount;
+                                     ColorList:TList; Clear : Boolean);
+function  LMDGradientCreatePalette(ColorList:TList):HPalette;
+procedure LMDGradientPaintExt(aCanvas:TCanvas; aRect:TRect; gStyle:TLMDGradientStyle;
+                           ColorList:TList; Palette:HPalette; flags:Word; pos:LongInt); overload;
+procedure LMDGradientPaintExt(DC: HDC; aRect:TRect; gStyle:TLMDGradientStyle;
+                           ColorList:TList; Palette:HPalette; flags:Word; pos:LongInt); overload;
+procedure LMDGradientPaint(aCanvas:TCanvas; aRect:TRect; Color, EndColor:TColor;
+                           ColorCount:TLMDColorCount; gStyle:TLMDGradientStyle;
+                           flags:Word; pos:LongInt); overload;
+procedure LMDSuperGradientPaint(aCanvas:TCanvas; aRect:TRect; Color : array of TColor;
+                           ColorCount:TLMDColorCount; gStyle:TLMDGradientStyle;
+                           flags:Word; pos:LongInt);
+function LMDGradientGetColor(Color, EndColor:TColor;CurrentStep, ColorCount:Integer):TColor;
+// for easy compatibility with elpack
+procedure LMDGradientPaint(DC : HDC; aRect:TRect; Color, EndColor:TColor;
+                           ColorCount:TLMDColorCount; gStyle:TLMDGradientStyle;
+                           flags:Word; pos:LongInt); overload;
+function  LMDBackgroundIsGradient(BGType :TLMDBackgroundType): Boolean;
+
+{Color and Fill Utils for Extended Gradient library}
+{------------------------------------------------------------------------------}
+function LMDGetRedValue(AColor: TColor):byte;
+function LMDGetGreenValue(AColor: TColor):byte;
+function LMDGetBlueValue(AColor: TColor):byte;
+function LMDGetAlphaValue(AColor: TLMDARGBColor):byte;
+function LMDGetColor(ARed, AGreen, ABlue: byte): TColor;
+function LMDGetARGBColor(AAlpha, ARed, AGreen, ABlue: byte): TLMDARGBColor;
+function LMDCalcProportion(bv, ev: byte; dist, pos: integer): Byte;
+function LMDCalcProportionColor(bv, ev: TColor; dist, pos: byte): TColor;
+function LMDFastIntDistance(x,y: integer): integer;
+
+
+{Misc Routines}
+function LMDAlignRect(Alignment:TLMDAlignment; srcRect, destRect:TRect):TRect;
+function LMDAlignTextRect(Alignment:TLMDAlignment; const aString:String;
+                          Effects:TLMD3DCaption; aRect:TRect;
+                          Font:TFont; MultiLine, Accel:Boolean; flags:LongInt):TRect;
+procedure LMDDrawTextExt(aCanvas:TCanvas; const aString:TLMDString;
+                         Effects:TLMD3DCaption; aRect:TRect; flags:Longint;
+                         Extflags:TLMDDrawTextStyles; NRect:PRect); overload;
+
+procedure LMDDrawTextExt(aCanvas:TCanvas; const aString:TLMDString; Effects:TLMD3DCaption;
+                         aRect:TRect; flags:Word); overload;
+
+{3.0}
+procedure LMDDrawTextAndGlyph(aCanvas: TCanvas; const aString:TLMDString; Effects:TLMD3DCaption;
+                              aDest: TRect; aGlyph: TBitmap; aGlyphMask: TBitmap;
+                              aLayout: TLMDGlyphTextLayout; MultiLine, Accel, Transparent:Boolean;
+                              ExtFlags:TLMDDrawTextStyles; flags:LongInt);
+
+function LMDDrawTextAndGlyphExt(
+          aCanvas: TCanvas;
+          const aString:TLMDString;
+          Effects:TLMD3DCaption;     {Font must be already set!}
+          aDest: TRect;
+          srcCanvas: TCanvas;
+          var srcRect:TRect;
+          aMaskCanvas: TCanvas;
+          TransColor:TColor;
+          aLayout: TLMDGlyphTextLayout;
+          MultiLine,
+          Accel,
+          Transparent:Boolean;
+          ExtFlags:TLMDDrawTextStyles;
+          flags:LongInt) : TLMDWhereRect;
+
+procedure LMDDrawTextCalc(const aString:TLMDString; Effects:TLMD3DCaption; var aRect:TRect;
+                          Font:TFont; MultiLine, Accel:Boolean; BExt:Integer; flags:LongInt);
+procedure LMDDrawTextCalcExt(Canvas:TCanvas; const aString:TLMDString;
+                          Effects:TLMD3DCaption; var aRect:TRect;
+                          Font:TFont; MultiLine, Accel:Boolean; BExt:Integer;flags:LongInt);
+{Buttons}
+function LMDDrawBtnFaceExt(aControl: TWinControl; aCanvas:TCanvas; MouseIsOver: Boolean; var dRect:TRect;Style:TLMDUserButtonStyle;
+                          State:TLMDButtonState; flags:Word; aColor: TColor; aTheme: TLMDThemeMode = ttmNative):Boolean;
+function LMDDrawBtnFace (aCanvas:TCanvas; MouseIsOver: Boolean; var dRect:TRect;
+                        Style:TLMDUserButtonStyle; State:TLMDButtonState;
+                        flags:Word; aColor: TColor):Boolean;
+//6.0
+function LMDDrawBtnIsFlat(Style:TLMDUserButtonStyle):Boolean;
+// <--- from ElVCLUtils
+procedure LMDDrawButtonFrame(DC: HDC; rc: TRect; Focused: boolean; Pushed: boolean;
+                             ButtonColor: TColor; Thin: boolean;
+                             BorderSides: TLMDBorderSides); overload;
+
+procedure LMDDrawButtonFrame(DC: HDC; rc: TRect; Focused: boolean; Pushed: boolean;
+                             ButtonColor: TColor; Thin: boolean;
+                             clrHighlight, clrDkShadow, clrFace, clrShadow: TColor;
+                             BorderSides : TLMDBorderSides); overload;
+// ---
+
+{3.X}
+function LMDGet3DTextWidth(const aString:String; Effects:TLMD3DCaption; aFont:TFont):Integer;
+function LMDGet3DTextHeight(Effects:TLMD3DCaption; aFont:TFont):Integer;
+
+// From Elpack Dialog - Average size of english latters
+function LMDGetAveCharSize(Canvas: TCanvas): TPoint;
+
+implementation
+
+end.

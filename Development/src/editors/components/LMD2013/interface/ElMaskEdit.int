@@ -1,0 +1,324 @@
+unit ElMaskEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElMaskEdit unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+12 February, 2008 (EK)
+ - Validation support added;
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, StdCtrls, Messages, Controls, ExtCtrls, Forms, Graphics, Clipbrd,
+  Types, Mask, SysUtils, Classes,
+  Themes,
+
+  LMDThemes, LMDVldBase, LMDClass, LMDGraph, LMDUtils, LMDTypes, intfLMDBase,
+
+  ElStyleMan, ElXPThemedControl, ElImgFrm, ElVCLUtils;
+
+type
+  TCustomElMaskEdit = class(TCustomMaskEdit, ILMDComponent, ILMDValidatedControl)
+  private
+    FWantTabs : Boolean;
+    FAbout: TLMDAboutVar;
+    FActiveBorderType: TElFlatBorderType;
+    FAlignment: TAlignment;
+    FBackground: TBitmap;
+    FBorderSides: TLMDBorderSides;
+    FFlat: Boolean;
+    FHandleDialogKeys: Boolean;
+    FImgForm: TElImageForm;
+    FImgFormChLink: TImgFormChangeLink;
+    FInactiveBorderType: TElFlatBorderType;
+    FMouseOver: Boolean;
+    FOnMouseEnter: TNotifyEvent;
+    FOnMouseLeave: TNotifyEvent;
+    FPainting: Boolean;
+    FPaintingTo: Boolean;
+    FReturnPressed: Boolean;
+    FTransparent: Boolean;
+    FUseBackground: Boolean;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+
+    FThemeGlobalMode: Boolean;
+
+    function GetUseXPThemes: Boolean;
+    procedure ReadUseXPThemes(Reader: TReader);
+
+    procedure BackgroundChanged(Sender: TObject);
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+    procedure CMParentColorChanged(var Msg: TMessage); message
+        CM_PARENTCOLORCHANGED;
+    procedure CNCtlColorEdit(var Msg: TWMCtlColorEdit); message CN_CTLCOLOREDIT;
+    procedure CNCtlColorStatic(var Msg: TWMCtlColorStatic); message
+        CN_CTLCOLORSTATIC;
+    procedure DrawBackground(DC: HDC; R: TRect);
+    procedure DrawFlatBorder(DC: HDC);
+    procedure DrawParentControl(DC: HDC);
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMGetDlgCode(var Msg : TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMMove(var Msg: TWMMove); message WM_MOVE;
+    procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMSize(var Msg : TWMSize); message WM_SIZE;
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetActiveBorderType(const Value: TElFlatBorderType);
+    procedure SetAlignment(const Value: TAlignment);
+    procedure SetBackground(const Value: TBitmap);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure SetInactiveBorderType(const Value: TElFlatBorderType);
+    procedure SetTransparent(const Value: boolean);
+    procedure SetUseBackground(const Value: boolean);
+  protected
+    FNoHandleEnter: Boolean;
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+    FValidator: TLMDValidationEntity;
+    FValidationMsgString: TLMDString;
+    FErrorIndication: Boolean;
+    FOnValidationError: TLMDValidationErrorEvent;
+
+    FThemeMode : TLMDThemeMode;
+    FPreventStyleChange :Boolean;
+
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure SetUseXPThemes(const Value: Boolean);virtual;
+    procedure DefineProperties(Filer:TFiler);override;
+
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    procedure UpdateStyle;
+    //new V9
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+
+    procedure SetValidationMsgString(val : TLMDString);
+    function GetValidationMsgString : TLMDString;
+    function GetControl : TControl;
+    function GetControlBackBrush : TBrush;
+    function GetControlFont : TFont;
+    function GetValueToValidate: TLMDString;
+
+    procedure Change; override;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure DoMouseEnter; dynamic;
+    procedure DoMouseLeave; dynamic;
+    procedure DoPaint; dynamic;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetFlat(const Value: boolean); virtual;
+    procedure SetImageForm(newValue : TElImageForm); virtual;
+    procedure IFMRepaintChildren(var Message: TMessage); message
+        IFM_REPAINTCHILDREN;
+//    function IsThemeApplied: Boolean;
+    procedure WMNCPaint(var Msg : TWMNCPaint); message WM_NCPAINT;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure WMPaste(var Message: TMessage); message WM_PASTE;
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure StyleMgrChange(Sender : TObject);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+
+    procedure Loaded; override;
+
+    property ActiveBorderType: TElFlatBorderType read FActiveBorderType write
+        SetActiveBorderType default fbtSunken;
+    property Alignment: TAlignment read FAlignment write SetAlignment default
+        taLeftJustify;
+    property Background: TBitmap read FBackground write SetBackground;
+    property Flat: Boolean read FFlat write SetFlat default False;
+    property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write
+        SetInactiveBorderType default fbtSunkenOuter;
+    property OnMouseEnter: TNotifyEvent read FOnMouseEnter write FOnMouseEnter;
+    property OnMouseLeave: TNotifyEvent read FOnMouseLeave write FOnMouseLeave;
+    property Transparent: Boolean read FTransparent write SetTransparent default
+        False;
+    property UseBackground: Boolean read FUseBackground write SetUseBackground
+        default False;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides;
+    property HandleDialogKeys: Boolean read FHandleDialogKeys write
+        FHandleDialogKeys default true;
+    property ImageForm: TElImageForm read FImgForm write SetImageForm;
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor;
+    property WantTabs: Boolean read FWantTabs write FWantTabs default false;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function IsThemed: Boolean; // any other than ttmNone  -> Use LMDThemeServices
+    property MouseOver: Boolean read FMouseOver default false;
+    function getLMDPackage:TLMDPackageID;
+    function SupportsDefaultIndication: boolean;
+    property ControlFont : TFont read GetControlFont;
+    property ControlBackBrush : TBrush read GetControlBackBrush;
+    procedure RespondToError(ErrorLevel: TLMDErrorLevel);
+    procedure SetValidator(Validator:TLMDValidationEntity);
+    function GetValidator: TLMDValidationEntity;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property DoubleBuffered;
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+    property ValidationMsgString : TLMDString read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read FOnValidationError write FOnValidationError;
+  end;
+
+  TElMaskEdit = class(TCustomElMaskEdit)
+  published
+    property WantTabs;
+    property ActiveBorderType;
+    property Alignment;
+    property Background;
+    property Flat;
+    property InactiveBorderType;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property Transparent;
+    property UseBackground;
+    property BorderSides;
+    property HandleDialogKeys;
+    property ImageForm;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property Align;
+    property Anchors;
+    property AutoSelect;
+    property AutoSize;
+    property BiDiMode;
+    property BorderStyle;
+    property CharCase;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property Cursor;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property EditMask;
+    property Font;
+    property HideSelection;
+    property ImeMode;
+    property ImeName;
+    property MaxLength;
+    property OEMConvert;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PasswordChar;
+    property PopupMenu;
+    property ReadOnly;
+    property ShowHint;
+    property TabOrder;
+    property Text;
+
+    property Visible;
+    property OnChange;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDock;
+    property OnStartDrag;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,98 @@
+unit pLMDOIEnh;
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDOIEnh unit (TS + RM)
+------------------------
+Introduces Object Inspector Design Enhancements
+This unit contains Object Inspector Enhancements which are not directly connected
+to LMD-Tools objects - LMD-Tools Property may contain OI display enhancements
+as well, check for PropDrawValue property.
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+{$I lmdcmps.inc}
+
+uses
+  DesignIntf, DesignEditors, VCLEditors,
+  Windows, Classes, Types, Dialogs, Forms, Graphics, SysUtils, TypInfo;
+
+type
+
+  // Global Enhancement
+  {*********************** TLMDSetProperty ************************************}
+  TLMDSetProperty = class(TSetProperty)
+  public
+    FEnumInfo: PTypeInfo;
+    procedure Initialize; override;
+  procedure GetProperties(Proc: TGetPropProc); override;
+    procedure GetValues(AProc: TGetStrProc); override;
+  end;
+
+  {********************* TLMDSetElementProperty *******************************}
+  TLMDSetElementProperty = class(TSetElementProperty, ICustomPropertyDrawing)
+  public
+    procedure PropDrawName(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+    procedure PropDrawValue(ACanvas: TCanvas;const ARect: TRect; ASelected: Boolean);
+  end;
+
+  {*********************** TLMDBoolProperty ***********************************}
+  TLMDBoolProperty = class({$IFNDEF LMDCOMP7}TBoolProperty{$ELSE}TEnumProperty{$ENDIF}, ICustomPropertyDrawing) 
+  public
+    procedure PropDrawName(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+    procedure PropDrawValue(ACanvas: TCanvas;const ARect: TRect; ASelected: Boolean);
+  end;
+
+  {*********************** TLMDBooleanProperty ********************************}
+  TLMDBooleanProperty = class(TEnumProperty, ICustomPropertyDrawing)
+  public
+    procedure PropDrawName(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+    procedure PropDrawValue(ACanvas: TCanvas;const ARect: TRect; ASelected: Boolean);
+  end;
+
+  {*********************** TLMDFontProperty ***********************************}
+  TLMDFontProperty = class(TFontProperty, ICustomPropertyDrawing)
+    function GetValue: string; override;
+    procedure PropDrawName(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+    procedure PropDrawValue(ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean);
+  end;
+
+type
+  TLMDSet=0..31;
+
+implementation
+
+end.

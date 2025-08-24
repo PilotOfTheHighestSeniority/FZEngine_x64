@@ -1,0 +1,135 @@
+unit ElGauge;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElGauge unit
+------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, Messages, Windows, Graphics, Controls, Forms,
+  Types, LMDProcs,
+  ElImgFrm, ElCGControl;
+
+type
+  TElGaugeKind = (egkNeedle, egkPie);
+
+type
+  TElGauge = class(TElCustomGraphicControl)
+  private
+    FTransparent : Boolean;
+    FGaugeKind : TElGaugeKind;
+    FText : string;
+    FValue : Integer;
+    FMinValue : Integer;
+    FMaxValue : Integer;
+    FShowPoints : Boolean;
+    FPoints : Integer;
+    FBackColor : TColor;
+    FForeColor : TColor;
+    FCriticalValue : Integer;
+    FCriticalColor : TColor;
+    Bitmap : TBitmap;
+    FImgForm : TElImageForm;
+    FImgFormChLink  : TImgFormChangeLink;
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure SetValue(newValue : Integer);
+    procedure SetMinValue(newValue : Integer);
+    procedure SetMaxValue(newValue : Integer);
+    procedure SetShowPoints(newValue : Boolean);
+    procedure SetPoints(newValue : Integer);
+    procedure SetBackColor(newValue : TColor);
+    procedure SetForeColor(newValue : TColor);
+    procedure SetCriticalValue(newValue : Integer);
+    procedure SetCriticalColor(newValue : TColor);
+    procedure SetGaugeKind(newValue : TElGaugeKind);
+    procedure SetTransparent(newValue : Boolean);
+  protected
+    procedure SetText(Value: string); 
+    procedure Paint; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure IFMRepaintChildren(var Message: TMessage); message IFM_REPAINTCHILDREN;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+  published
+    property Value : Integer read FValue write SetValue default 0;
+    property MinValue : Integer read FMinValue write SetMinValue default 0;
+    property MaxValue : Integer read FMaxValue write SetMaxValue default 100;
+    property ShowPoints : Boolean read FShowPoints write SetShowPoints default true;
+    property Points : Integer read FPoints write SetPoints default 11;
+    property BackColor : TColor read FBackColor write SetBackColor default clBtnHighlight;
+    property ForeColor : TColor read FForeColor write SetForeColor default clBtnText;
+    property CriticalValue : Integer read FCriticalValue write SetCriticalValue default 0;
+    property CriticalColor : TColor read FCriticalColor write SetCriticalColor default clBtnText;
+    property Transparent : Boolean read FTransparent write SetTransparent default False;  { Published }
+    property ImageForm   : TElImageForm read FImgForm write SetImageForm;
+    property Align;
+    property Color;
+    property Enabled;
+    property Font;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property Visible;
+    property Text : string read FText write SetText;
+    property GaugeKind : TElGaugeKind read FGaugeKind write SetGaugeKind default egkNeedle;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property DragKind;
+    end;
+
+implementation
+
+end.

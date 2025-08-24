@@ -1,0 +1,95 @@
+unit pLMDDsgnCPGetX;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDDsgnCPGetX Unit (RM)
+-----------------------
+This unit contains "CPGetter" routines which require Borland Designtime code
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  DesignIntf, DesignEditors, VCLEditors,
+  Consts, StdCtrls, ExtCtrls, Buttons, Controls, ImgList, Windows, Classes, Sysutils,
+  Dialogs, Graphics, TypInfo, Forms,
+  LMDPNGImageList,
+  LMDCustomImageList, LMDCustomContainer, LMDBitmapList, LMDGenericList,
+  LMDStringList, LMDImageList, LMDWave, LMDWaveList,
+  {$IFDEF LMDCOMP12}LMDPNGImage, PNGImage,{$ENDIF}
+  LMDGraphicList;
+
+  // List paths
+  // store/restore initialdir settings
+  procedure LMDSaveListPath(typ:TLMDListItemClassType;const aValue:string);
+  function LMDRestoreListPath(typ:TLMDListItemClassType):String;
+
+type
+  TLMDPathItemType=(piBitmap, piWave, piText, piGeneric, piAVI);
+
+  // paths for items
+  // store/restore initialdir settings
+  procedure LMDSaveItemPath(typ:TLMDPathItemType;const aValue:String);
+  function LMDRestoreItemPath(const typ:TLMDPathItemType):String;
+
+  function LMDCPGetFilter(aValue:TLMDListItemClassType):String;
+   //do not call this function in own projects (they require IDE design interface)
+  function LMDCPGetIMLExt(FDesigner: IDesigner;
+                         var aValue:TCustomImageList; var ListIndex, ItemIndex:Word):Boolean;
+  function LMDCPGetIML(aValue:TCustomImageList; var ListIndex, ItemIndex:Word):Boolean;
+  function LMDCPIMLAddItemsDlg(src, target:TLMDCustomImageList; MainIndex:Integer):Boolean;
+  function LMDCPIMLAddItemsFromFile(const srcName:String; Target:TLMDCustomImageList; MainIndex:Integer):Boolean;overload;
+  function LMDCPIMLAddItemsFromFile(const srcName:String; Target:TLMDImageListItem):Boolean;overload;
+
+  // LMDContainer classes
+  function LMDCPGetGenericList(aValue:TLMDGenericList):Boolean;
+  function LMDCPGetBitmapList(aValue:TLMDBitmapList):Boolean;
+  function LMDCPGetImageList(aValue:TLMDImageList):Boolean;
+  function LMDCPGetWaveList(aValue:TLMDWaveList):Boolean;
+  function LMDCPGetStringList(aValue:TLMDStringList):Boolean;
+
+  function LMDCPEditGraphicList(aEditor: TComponentEditor; aValue:TLMDGraphicList = nil):Boolean;
+  function LMDCPEditPNGImageList(aEditor: TComponentEditor; aValue:TLMDPNGImageList = nil):Boolean;
+  function LMDCPGetWave(aWave:TLMDWave):Boolean;
+  {$ifdef lmdcomp12}
+  function LMDCPGetPNG(aBitmap:TLMDPNGObject):Boolean;
+  {$endif}
+
+
+implementation
+
+end.

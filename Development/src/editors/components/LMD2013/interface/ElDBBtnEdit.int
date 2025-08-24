@@ -1,0 +1,232 @@
+unit ElDBBtnEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBBtnEdit unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Forms, Windows, Controls, StdCtrls,  Messages, Menus, DB, DBCtrls,
+  Classes, SysUtils, Types, LMDTypes,
+  LMDUnicode, ElDBCtrls, ElBtnEdit, LMDElDBConst;
+
+type
+
+  TElDBButtonEdit = class(TCustomElButtonEdit)
+
+  private
+    FDataLink: TFieldDataLink;
+    FNullValueKey: TShortCut;
+    procedure ActiveChange(Sender: TObject);
+    procedure DataChange(Sender: TObject);
+    procedure EditingChange(Sender: TObject);
+    function GetDataField: string;
+    function GetDataSource: TDataSource;
+    function GetField: TField;
+    procedure ResetMaxLength;
+    procedure SetDataField(const Value: string);
+    procedure SetDataSource(Value: TDataSource);
+    procedure UpdateData(Sender: TObject);
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+
+    procedure CMGetDataLink(var Message: TMessage); message CM_GETDATALINK;
+
+    function GetDBReadOnlyState: Boolean;
+  protected
+    FUnicodeMode: TElDBUnicodeMode;
+
+    procedure Change; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Loaded; override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    function ExecuteAction(Action: TBasicAction): Boolean; override;
+    function UpdateAction(Action: TBasicAction): Boolean; override;
+    function UseRightToLeftAlignment: Boolean; override;
+    property Field: TField read GetField;
+    property Text;
+    property Lines;
+  published
+    property NullValueKey:TShortCut read FNullValueKey write FNullValueKey default 0;
+    property DataField: string read GetDataField write SetDataField;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+
+    property DisplayReadOnlyOptions;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property AutoSize;
+    property RightAlignedText;
+    property RightAlignedView;
+    property BorderSides;
+    property PasswordChar;
+    property MaxLength;
+    property Transparent;
+    property FlatFocusedScrollBars;
+    property WantTabs;
+    property HandleDialogKeys;
+    property HideSelection;
+    property TabSpaces;
+    property ImageForm;
+    property WordWrap;
+    property ScrollBars;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property Multiline;
+
+    // inherited
+    property StressShortCut;
+    property Flat;
+    property ActiveBorderType;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property UseBackground;
+    property Alignment;
+    property AutoSelect;
+
+    property Background;
+
+    property ButtonCaption;
+    property ButtonClickSound;
+    property ButtonDownSound;
+    property ButtonUpSound;
+    property ButtonSoundMap;
+
+    property ButtonColor;
+    property ButtonDown;
+    property ButtonEnabled;
+    property ButtonFlat;
+    property ButtonGlyph;
+    property ButtonHint;
+    property ButtonIcon;
+    property ButtonNumGlyphs;
+    property ButtonPopupPlace;
+    property ButtonPullDownMenu;
+    property ButtonShortcut;
+    property ButtonUseIcon;
+    property ButtonVisible;
+    property ButtonWidth;
+    property OnButtonClick;
+
+    property AltButtonCaption;
+
+    property AltButtonClickSound;
+    property AltButtonDownSound;
+    property AltButtonUpSound;
+    property AltButtonSoundMap;
+
+    property AltButtonColor;
+    property AltButtonDown;
+    property AltButtonEnabled;
+    property AltButtonFlat;
+    property AltButtonGlyph;
+    property AltButtonHint;
+    property AltButtonIcon;
+    property AltButtonNumGlyphs;
+    property AltButtonPopupPlace;
+    property AltButtonPosition;
+    property AltButtonPullDownMenu;
+    property AltButtonShortcut;
+    property AltButtonUseIcon;
+    property AltButtonVisible;
+    property AltButtonWidth;
+    property OnAltButtonClick;
+
+    // VCL properties
+    property BorderStyle;
+    property Ctl3D;
+    property ParentCtl3D;
+    property Enabled;
+    property TabStop default True;
+    property TabOrder;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property ReadOnly default True;
+
+    property OnEnter;
+    property OnExit;
+    property OnClick;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property DoubleBuffered;
+    property DragKind;
+    property UnicodeMode: TElDBUnicodeMode read FUnicodeMode write FUnicodeMode
+        default umFieldType;
+
+  end;
+
+implementation
+
+end.

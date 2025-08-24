@@ -1,0 +1,140 @@
+unit pLMDElGridColProp;
+{$I lmdcmps.inc}
+{$J+}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElGridColProp unit
+----------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  buttons,
+  ElSpin,
+  Forms,
+  Dialogs,
+  ComCtrls,
+  StdCtrls,
+  ExtCtrls,
+  Math,
+  DB,
+  ElDBTree,
+  ElDBTreeGrids,
+  LMDElDBConst,
+  ElTree,
+  ElHeader,
+  ElVCLUtils,
+  LMDGraphUtils,
+  ElTreeComboBox,
+  ElXPThemedControl,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  ElTreeGrids,
+  ElACtrls,
+  ElEdits,
+  ElBtnCtl,
+  ElPopBtn,
+  ElCLabel,
+  ElLabel,
+  ElPanel,
+  HTMLLbx,
+  ElComponent,
+  ElTreeInplaceEditors;
+
+type
+
+  TElColumnsDefsProperty = class(TClassProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+  end;
+
+  TColumnDefs = class(TForm)
+    Panel1: TElPanel;
+    Panel2: TElPanel;
+    NLabel1: TElLabel;
+    NLabel2: TElLabel;
+    Edit1: TElSpinEdit;
+    Panel4: TElPanel;
+    Button1: TElPopupButton;
+    Button2: TElPopupButton;
+    Button3: TElPopupButton;
+    Button4: TElPopupButton;
+    Tree: TElTreeStringGrid;
+    InplaceCombo: TElTreeInplaceComboBox;
+    DataSetCB: TElAdvancedComboBox;
+    procedure FormShow(Sender: TObject);
+    procedure DataSetCBChange(Sender: TObject);
+    procedure Edit1Change(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+    procedure Button3Click(Sender: TObject);
+    procedure Button4Click(Sender: TObject);
+    procedure TreeItemDeletion(Sender: TObject;
+      Item: TElTreeItem);
+    procedure TreeItemDraw(Sender: TObject; Item: TElTreeItem;
+      Surface: TCanvas; R: TRect; SectionIndex: Integer);
+    procedure TreeClick(Sender: TObject);
+    procedure InplaceComboBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure InplaceComboAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+  private
+    oldvalue : integer;
+  public
+    AComp : TComponent;
+    DStylesDefs : TElStylesDefs;
+    DStylesDefsItem : TElStylesDefsItem;
+    procedure SetValue;
+    procedure GetValue;
+  end;
+
+var
+
+  ColumnDefs: TColumnDefs = nil;
+
+implementation
+
+end.

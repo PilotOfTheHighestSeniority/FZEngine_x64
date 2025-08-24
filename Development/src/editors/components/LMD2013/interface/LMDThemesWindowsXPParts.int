@@ -1,0 +1,328 @@
+unit LMDThemesWindowsXPParts;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThemesWindowsXPParts unit (VB)
+---------------------------------
+Classes for theme parts
+
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (XX 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, LMDTypes, LMDThemesGeneral, LMDThemesWindowsXP;
+
+type
+  TWindowsXPThemeButton = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeCheckBoxState = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeCheckBox = class(TWindowsXPThemePart)
+  private
+    FUncheckedDisabled: TWindowsXPThemeCheckBoxState;
+    FCheckedDisabled: TWindowsXPThemeCheckBoxState;
+    FMixedDisabled: TWindowsXPThemeCheckBoxState;
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  public
+    constructor Create(Theme: TWindowsXPTheme;
+      Parent: TWindowsXPThemePart; Section: string); override;
+    destructor Destroy; override;
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const Rect: TRect); override;
+  end;
+
+  TWindowsXPThemeComboBoxDropDown = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeComboBox = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeGroupBox = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeEditText = class(TWindowsXPThemePart)
+  private
+    FDisabled: TWindowsXPThemePart;
+    FReadOnly: TWindowsXPThemePart;
+  public
+    constructor Create(Theme: TWindowsXPTheme;
+      Parent: TWindowsXPThemePart; Section: string); override;
+    destructor Destroy; override;
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const Rect: TRect); override;
+  end;
+
+  TWindowsXPThemeEdit = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeExplorerBarButton = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeExplorerBar = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeHeaderItem = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeHeader = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeListView = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemePushButtonDisabled = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemePushButton = class(TWindowsXPThemePart)
+  private
+    FDisabled: TWindowsXPThemePushButtonDisabled;
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  public
+    constructor Create(Theme: TWindowsXPTheme;
+      Parent: TWindowsXPThemePart; Section: string); override;
+    destructor Destroy; override;
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const Rect: TRect); override;
+  end;
+
+  TWindowsXPThemeProgress = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeScrollBarPart = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeScrollBarButton = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeScrollBarSizeBox = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeScrollBar = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeSpinButton = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeSpin = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeRadioButtonDisabled = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeRadioButton = class(TWindowsXPThemePart)
+  private
+    FUncheckedDisabled: TWindowsXPThemeRadioButtonDisabled;
+    FCheckedDisabled: TWindowsXPThemeRadioButtonDisabled;
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  public
+    constructor Create(Theme: TWindowsXPTheme;
+      Parent: TWindowsXPThemePart; Section: string); override;
+    destructor Destroy; override;
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const Rect: TRect); override;
+  end;
+
+  TWindowsXPThemeStatusPane = class(TWindowsXPThemePart)
+  public
+    procedure GetThemeBackgroundContentRect(DC: HDC; StateID: integer;
+      const BoundingRect: TRect; out ContentRect: TRect); override;
+    procedure GetThemeBackgroundExtent(DC: HDC; StateID: integer;
+      const ContentRect: TRect; out ExtentRect: TRect); override;
+  end;
+
+  TWindowsXPThemeStatusGripper = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeStatus = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeTabPart = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  public
+    procedure GetThemeBackgroundContentRect(DC: HDC; StateID: integer;
+      const BoundingRect: TRect; out ContentRect: TRect); override;
+  end;
+
+  TWindowsXPThemeTab = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeToolbarPart = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeToolbar = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeTrackBarThumb = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeTrackBarTics = class(TWindowsXPThemePart)
+  public
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+  end;
+
+  TWindowsXPThemeTrackBar = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeTreeViewGlyph = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeTreeView = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+  TWindowsXPThemeWindowFrame = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeWindowCaptionState = class;
+
+  TWindowsXPThemeWindowCaption = class(TWindowsXPThemeWindowFrame)
+  private
+    FActive: TWindowsXPThemeWindowCaptionState;
+    FInActive: TWindowsXPThemeWindowCaptionState;
+  public
+    constructor Create(Theme: TWindowsXPTheme;
+      Parent: TWindowsXPThemePart; Section: string); override;
+    destructor Destroy; override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const Rect: TRect); override;
+  end;
+
+  TWindowsXPThemeWindowCaptionState = class(TWindowsXPThemeWindowFrame)
+  public
+    constructor Create(Theme: TWindowsXPTheme;
+      Parent: TWindowsXPThemePart; Section: string); override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const ARect: TRect); override;
+  end;
+
+  TWindowsXPThemeWindowButton = class(TWindowsXPThemePart)
+  protected
+    function GetStateRectIndex(StateID: integer): integer; override;
+  end;
+
+  TWindowsXPThemeWindow = class(TWindowsXPTheme)
+  public
+    constructor Create(Manager: TThemeManager); override;
+  end;
+
+implementation
+
+end.

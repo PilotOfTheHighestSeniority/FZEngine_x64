@@ -1,0 +1,206 @@
+unit LMDDocElementRenderer;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDocElementRenderer unit (RS)
+-----------------------------------
+Renderers break out doc elements into areas (if an element doesn't fit into
+the current page and is to flow over to next pages) and draws these doc element areas on page canvas.
+Are used by the TLMDPageLayout manager.
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses Classes,  Windows, Messages, Graphics, Forms,
+     Controls, ExtCtrls, Contnrs,  ComCtrls, SysUtils, Dialogs,
+     LMDTypes, LMDStrings, LMDPrinter,
+     LMDDocModel, LMDPrintablePage, LMDPrintConst;
+
+procedure LoadRTFLines(ADest: TRichEdit; ASrc: TLMDStrings);
+procedure SaveRTFLines(ADest: TLMDStrings; ASrc: TRichEdit);
+
+type
+
+  TLMDPageAreasMatrix = array of array of TLMDPageArea;
+
+  TLMDCustomDocElementRenderer = class(TPersistent)
+  private
+    FPageAreas: TLMDPageAreasMatrix;
+    FPageCanvas: TCanvas;
+    FStartPageIndex: integer;
+    FPageWidth, FPageHeight: Integer;
+
+    FMargins: TLMDMargins;
+    procedure SetMargins(const Value: TLMDMargins);
+  protected
+    FDocElement: TLMDDocElement;
+
+    procedure AssignFontToPrinterFont(ASourceFont, ATargetFont: TFont);
+  public
+    procedure FreePageAreas; virtual;
+    constructor Create;
+    destructor Destroy; override;
+    procedure LayOut; virtual; abstract;
+    procedure DrawArea(APoint: TPoint;
+                       AVertIndex, AHorizIndex: integer);
+                       virtual; abstract;
+
+    property PageAreas: TLMDPageAreasMatrix read FPageAreas;
+  published
+    property StartPageIndex: integer read FStartPageIndex write FStartPageIndex;
+
+    property PageWidth: Integer read FPageWidth write FPageWidth;
+    property PageHeight: Integer read FPageHeight write FPageHeight;
+
+    property PageCanvas: TCanvas read FPageCanvas write FPageCanvas;
+    property DocElement: TLMDDocElement read FDocElement write FDocElement;
+    property ContentMargins: TLMDMargins read FMargins write SetMargins;
+  end;
+
+  TLMDRtfChunk = record
+    Start: Integer;
+    Count: Integer;
+    Height: Integer;
+  end;
+  TLMDRtfChunksArray = array of TLMDRtfChunk;
+
+  TLMDCharTraits = class
+    Ch: TLMDChar;
+    PixelWidth: Integer;
+    Next: TLMDCharTraits;
+  end;
+
+  TLMDCharWidthHash = class
+  private
+    FTraits: array[0..127] of TLMDCharTraits;
+
+    function GetCharWidth(AChar: TLMDChar): integer;
+    procedure SetCharWidth(AChar: TLMDChar; const Value: integer);
+  public
+    property CharWidth[AChar: TLMDChar]: integer read GetCharWidth write SetCharWidth;
+
+    constructor Create;
+    destructor Destroy; override;
+  end;
+
+  TLMDBaseTextRenderer = class (TLMDCustomDocElementRenderer)
+  private
+    FTabSize: Integer;
+  protected
+    function GetBlock: TLMDTextBlock;
+    function GetAlign: TLMDTextAlignment;
+    //convertion functions useful for RTF processing
+    function PixelsToTwipsX(APixels: integer): integer;
+    function PixelsToTwipsY(APixels: integer): integer;
+    function TwipsToPixelsX(ATwips: integer): integer;
+    function TwipsToPixelsY(ATwips: integer): integer;
+
+    //plain text processing functions - implemented from scratch; sizes are in PIXELS
+    function FormatStringsToArea(const AStr: TLMDString; ACanvas: TCanvas;
+                                 AWidth, AHeight: integer;
+                                 ASpacing: double;
+                                 AEnforceExistingLineBreaks,
+                                 ABreakAtAnyChar: boolean;
+                                 out ALastPos: integer): TLMDStrings;
+
+    function GetListOfFormattedStringBlocks(ACanvas: TCanvas;
+                                            AWidth, AHeight, AFirstHeight: integer;
+                                            ASpacing: double;
+                                            AEnforceExistingLineBreaks,
+                                            ABreakAtAnyChar: boolean):
+                                            Contnrs.TObjectList;
+
+    procedure DrawFormattedStrings(ACanvas: TCanvas; ARect: TRect);
+
+    //RTF processing functions - implemented using Windows RTF support;
+    //sizes are in PIXELS
+    function GetListOfFormattedRTFChunksPositions(ACanvas: TCanvas;
+                                                  AWidth, AHeight,
+                                                  AFirstHeight: integer): TLMDRtfChunksArray;
+
+    procedure DrawRTF(ACanvas: TCanvas; ARect: TRect);
+  public
+    constructor Create;
+
+    //higher-level functions
+    procedure DrawTextBlock(APoint: TPoint; ACanvas: TCanvas);
+    //size is in PIXELS
+    function GetTextBlockHeight(ACanvas: TCanvas; ATextBlock: TLMDTextBlock): integer;
+
+    property TabSize: Integer read FTabSize write FTabSize;
+  end;
+
+  TLMDTextBlockRenderer = class(TLMDBaseTextRenderer)
+  public
+    procedure LayOut; override;
+
+    procedure DrawArea(APoint: TPoint; AVertIndex, AHorizIndex: integer); override;
+  end;
+
+  TLMDTableRenderer = class(TLMDBaseTextRenderer)
+  protected
+    FTextBlocks: array of array of array of TLMDTextBlock;
+    FTextRenderer: TLMDTextBlockRenderer;
+
+    FCurRow: integer;
+    FCurSubRow: integer;
+    procedure DrawTableCell(AZeroPoint: TPoint;
+                            ACanvas: TCanvas;
+                            ACell: TLMDTableCell;
+                            ATextBlock: TLMDTextBlock);
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    procedure LayOut; override;
+
+    procedure DrawArea(APoint: TPoint;
+                       AVertIndex, AHorizIndex: integer); override;
+  end;
+
+  TLMDDocImageRenderer = class(TLMDCustomDocElementRenderer)
+  protected
+    FBitmap: TBitmap;
+    FBitmapCopied: boolean;
+  public
+    procedure FreePageAreas; override;
+    procedure LayOut; override;
+    procedure DrawArea(APoint: TPoint; AVertIndex, AHorizIndex: integer); override;
+  end;
+
+implementation
+
+end.

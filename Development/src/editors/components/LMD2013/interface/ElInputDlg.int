@@ -1,0 +1,149 @@
+unit ElInputDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElInputDlg unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Math,
+  Forms,
+  Consts,
+  LMDTypes,
+  ElBtnCtl,
+  ElCheckCtl,
+  ElHTMLLbl,
+  ElPanel,
+  ElEdits,
+  LMDHTMLUnit,
+  ElVCLUtils,
+  ExtCtrls,
+  ElCaption,
+  ElComponent,
+
+  Types,
+
+  ElStyleMan,
+  LMDGraph,
+  LMDUtils,
+  ElPopBtn;
+
+type
+
+  TElValidateInputEvent = procedure(Sender : TObject; var Value: TElFString; var CanAccept : boolean) of object;
+
+  TElInputDialog = class(TElBaseDlgComponent)
+  private
+    FPrompt: TLMDString;
+    FCaption: TLMDString;
+    FIsHTML: Boolean;
+    FValue: TLMDString;
+    FFont: TFont;
+    FParentFont: Boolean;
+    FPosition : TPosition;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+
+    FUseXPThemes: Boolean;
+    FPasswordChar: TLMDString;
+    FShowGlyphs: Boolean;
+    FOnValidateInput: TElValidateInputEvent;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+
+    FForm: TForm;
+    FOkBtn : TElPopupButton;
+    FEdit  : TElEdit;
+    FKeyPressEvent: TKeyPressEvent;
+
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure SetFont(Value: TFont);
+    procedure SetParentFont(Value: Boolean);
+    procedure FontChange(Sender : TObject);
+    procedure ValidateInputChange(Sender : TObject); virtual;
+    procedure EditorKeyPress(Sender : TObject; var Key : Char); virtual;
+    //property ShowGlyphs: Boolean read FShowGlyphs write FShowGlyphs;
+  public
+    function Execute: Boolean; override;
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+  published
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property Prompt: TLMDString read FPrompt write FPrompt;
+    property Caption: TLMDString read FCaption write FCaption;
+    property IsHTML: Boolean read FIsHTML write FIsHTML;
+    property Position : TPosition read FPosition write FPosition;
+    property Value: TLMDString read FValue write FValue;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property Font: TFont read FFont write SetFont;
+    property ParentFont: Boolean read FParentFont write SetParentFont default true;
+    property UseXPThemes: Boolean read FUseXPThemes write FUseXPThemes default true;
+    property PasswordChar: TLMDString read FPasswordChar write FPasswordChar;
+    property OnValidateInput: TElValidateInputEvent read FOnValidateInput write
+        FOnValidateInput;
+    property OnEditorKeyPress: TKeyPressEvent read FKeyPressEvent write
+        FKeyPressEvent;
+  end;
+
+function InputQuery(const ACaption, APrompt: TLMDString; var AValue: TLMDString;
+    AIsHTML : boolean  = true; IsPassword : boolean  = false): Boolean;
+
+type TInputDlgClass = class of TForm;
+
+var
+
+  InputDlgClass : TInputDlgClass = TForm;
+
+var
+  MsgDlgOk: TLMDString;
+  MsgDlgCancel: TLMDString;
+
+implementation
+
+end.

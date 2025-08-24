@@ -1,0 +1,80 @@
+unit pLMDHTMLEditDlg;
+{$I LMDCmps.INC}
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  Menus, ImgList, StdActns, ActnList, ComCtrls, Buttons,
+  StdCtrls, ExtCtrls, Typinfo;
+
+type
+  TLMDGraphicControlClass = class of TGraphicControl;
+
+  TfrmLMDMiniHTMLEditor = class(TForm)
+    Panel1: TPanel;
+    colordlg: TColorDialog;
+    MainAct: TActionList;
+    EditCut1: TEditCut;
+    EditCopy1: TEditCopy;
+    EditPaste1: TEditPaste;
+    EditSelectAll1: TEditSelectAll;
+    EditDelete1: TEditDelete;
+    EditUndo1: TEditUndo;
+    BoldTag: TAction;
+    ItalicTag: TAction;
+    UnderlineTag: TAction;
+    ParaTag: TAction;
+    BRTag: TAction;
+    ImageList1: TImageList;
+    MainMenu1: TMainMenu;
+    File1: TMenuItem;
+    FileExitItem: TMenuItem;
+    Edit1: TMenuItem;
+    Undo1: TMenuItem;
+    N3: TMenuItem;
+    CutItem: TMenuItem;
+    CopyItem: TMenuItem;
+    PasteItem: TMenuItem;
+    Delete1: TMenuItem;
+    N2: TMenuItem;
+    SelectAll1: TMenuItem;
+    Insert1: TMenuItem;
+    BoldTag1: TMenuItem;
+    ItalicTag1: TMenuItem;
+    UnderlineTag1: TMenuItem;
+    ParaTag1: TMenuItem;
+    LineBreak1: TMenuItem;
+    LMDSimplePanel1: TPanel;
+    LMDButton1: TButton;
+    btnCancel: TButton;
+    LMDSimplePanel2: TPanel;
+    btnCut: TSpeedButton;
+    btnCopy: TSpeedButton;
+    btnPaste: TSpeedButton;
+    LMDSpeedButton1: TSpeedButton;
+    Strikr1: TMenuItem;
+    Font1: TMenuItem;
+    N4: TMenuItem;
+    FontColor1: TMenuItem;
+    htmledit: TMemo;
+    Panel2: TPanel;
+    Panel3: TPanel;
+    Splitter1: TSplitter;
+    SpeedButton1: TSpeedButton;
+    procedure MainAction(Sender: TObject);
+    procedure HTMLEditChange(Sender: TObject);
+    procedure SetPreviewText;
+    procedure FormShow(Sender: TObject);
+  private
+    FView:TGraphicControl;
+    FCaptionPropInfo: PPropInfo;
+  public
+    procedure SetViewControlClass(aControlClass:TLMDGraphicControlClass);
+  end;
+
+var
+  frmLMDMiniHTMLEditor: TfrmLMDMiniHTMLEditor;
+
+implementation
+
+end.

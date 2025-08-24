@@ -1,0 +1,153 @@
+unit pLMDElItemCol;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElItemCol unit
+------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Classes, Graphics, Forms, Controls, StdCtrls,
+  Math, Buttons, ExtCtrls, ElTree, TypInfo,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  ComCtrls, ElTreeInplaceEditors, ElXPThemedControl, ElEdits, ElBtnCtl,
+  ElCheckCtl, ElBtnEdit, ElCombos, ElPopBtn, ElClrCmb, ElCLabel, ElLabel,
+  ElPgCtl, ElPanel, ElGroupBox, ElCGControl, Dialogs;
+
+type
+  TItemColDlg = class(TForm)
+    OKBtn: TElPopupButton;
+    CancelBtn: TElPopupButton;
+    ElPageControl1: TElPageControl;
+    ElTabSheet1: TElTabSheet;
+    ElTabSheet2: TElTabSheet;
+    ElTabSheet3: TElTabSheet;
+    ColTextMemo: TElMemo;
+    HintEdit: TElMemo;
+    TextEdit: TElMemo;
+    OvIndex2Edit: TElEdit;
+    OvIndexEdit: TElEdit;
+    StIndex2Edit: TElEdit;
+    Index2Edit: TElEdit;
+    IndexEdit: TElEdit;
+    StIndexEdit: TElEdit;
+    ShowChecksCB: TElCheckBox;
+    ColorsCB: TElCheckBox;
+    StylesCB: TElCheckBox;
+    StrikeLineColorCB: TElColorCombo;
+    BorderStyleCombo: TElComboBox;
+    IndentEdit: TElEdit;
+    HeightEdit: TElEdit;
+    TagEdit: TElEdit;
+    WholeLineCB: TElCheckBox;
+    WordWrapCB: TElCheckBox;
+    CheckBox1: TElCheckBox;
+    SuppressLinesCB: TElCheckBox;
+    IndentAdjustCB: TElCheckBox;
+    OwnHeightCB: TElCheckBox;
+    MultilineCB: TElCheckBox;
+    SuppressButtonsCB: TElCheckBox;
+    AllowEditCB: TElCheckBox;
+    HorZlineCB: TElCheckBox;
+    StrikeOutCB: TElCheckBox;
+    HtmlCB: TElCheckBox;
+    HiddenCB: TElCheckBox;
+    EnabledCB: TElCheckBox;
+    ForcedBtnsCB: TElCheckBox;
+    Label2: TElLabel;
+    Label1: TElLabel;
+    Label13: TElLabel;
+    Label16: TElLabel;
+    Label11: TElLabel;
+    Label10: TElLabel;
+    Label7: TElLabel;
+    Label6: TElLabel;
+    Label3: TElLabel;
+    Label15: TElLabel;
+    Label14: TElLabel;
+    ColorsGB: TElGroupBox;
+    Label4: TElLabel;
+    Label5: TElLabel;
+    Label12: TElLabel;
+    UseBkColorCB: TElCheckBox;
+    ColorCombo: TElColorCombo;
+    BkColorCombo: TElColorCombo;
+    RowBkColorCombo: TElColorCombo;
+    CBGroup: TElGroupBox;
+    Label8: TElLabel;
+    Label9: TElLabel;
+    CBEnabledCB: TElCheckBox;
+    CBTypeCombo: TElComboBox;
+    CBStateCombo: TElComboBox;
+    StylesGB: TElGroupBox;
+    BoldCB: TElCheckBox;
+    ItCB: TElCheckBox;
+    ULCB: TElCheckBox;
+    StrikeCB: TElCheckBox;
+    FontDialog1: TFontDialog;
+    FontBtn: TElGraphicButton;
+    procedure ColorsCBClick(Sender : TObject);
+    procedure StylesCBClick(Sender : TObject);
+    procedure FormCloseQuery(Sender : TObject; var CanClose : Boolean);
+    procedure OKBtnClick(Sender : TObject);
+    procedure FormCreate(Sender : TObject);
+    procedure CancelBtnClick(Sender : TObject);
+    procedure ShowChecksCBClick(Sender : TObject);
+    procedure CBTypeComboChange(Sender : TObject);
+    procedure StrikeOutCBClick(Sender: TObject);
+    procedure OwnHeightCBClick(Sender: TObject);
+    procedure IndentAdjustCBClick(Sender: TObject);
+    procedure FontBtnClick(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+    Item : TElTreeItem;
+    ByCancel : boolean;
+    procedure SetData;
+    procedure GetData;
+  end;
+
+var
+  ItemColDlg : TItemColDlg;
+
+implementation
+
+end.

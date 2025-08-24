@@ -1,0 +1,131 @@
+unit ElHintWnd;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHintWnd unit
+--------------
+TElHintWindow component.
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+
+  Types,
+
+  Windows,
+  Messages,
+  Graphics,
+  Controls,
+  Forms,
+
+  SysUtils,
+  Classes,
+  {$ifdef LMD_ELUNISCRIBE}
+  LMDUsp10,
+  LMDUniscribeStrings,
+  {$ENDIF}
+
+  LMDHTMLUnit,
+  LMDTypes,
+  LMDSysIn,
+  LMDGraphUtils;
+
+type
+  TElHintWindow = class(THintWindow)
+  protected
+    {$ifdef LMD_UNICODE}
+    {$ifdef LMD_ELUNISCRIBE}
+    FUniscribeString: TLMDUniscribeStrings;
+    {$endif}
+    {$endif}
+    FFont : TFont;
+    FActivating : boolean;
+    FMaxWidth: Integer;
+    {$ifdef LMD_UNICODE}
+    FWideCaption : WideString;
+    {$endif}
+
+    FRender : TLMDHTMLRender;
+    FIsHTML : boolean;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FOnImageNeeded : TElHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+
+    procedure SetFont(newValue : TFont);
+    procedure CreateParams(var Params: TCreateParams); override;
+  protected
+    FWordWrap: Boolean;
+
+    procedure TriggerLinkClickEvent(HRef : TLMDString); virtual;
+    procedure TriggerImageNeededEvent(Sender: TObject; Src : TLMDString; var Image : TBitmap); virtual;
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString); virtual;
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean); virtual;
+
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure CMTextChanged(var Message: TMessage); message CM_TEXTCHANGED;
+    procedure SetWordWrap(Value: Boolean);
+    public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Paint; override;
+    function CalcHintRect(MaxWidth: Integer; const AHint: string; AData: Pointer): TRect; override;
+
+    {$ifdef LMD_UNICODE}
+    function CalcHintRectW(MaxWidth: Integer; const AHint: WideString; AData: Pointer): TRect;
+    procedure ActivateHintW(Rect: TRect; const AHint: WideString); virtual;
+    {$endif}
+    property MaxWidth: Integer read FMaxWidth write FMaxWidth;
+    property Canvas;
+  published
+    property Font : TFont read FFont write SetFont;  { Published }
+    property WordWrap: Boolean read FWordWrap write SetWordWrap default false;
+    {$ifdef LMD_UNICODE}
+    property WideCaption : WideString read FWideCaption write FWideCaption;
+    {$endif}
+
+    property IsHTML : boolean read FIsHTML write FIsHTML;
+    property OnImageNeeded : TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+    property OnTagFound: TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+  end;  { TElHintWindow }
+
+implementation
+
+end.

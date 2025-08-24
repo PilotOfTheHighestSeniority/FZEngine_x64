@@ -1,0 +1,70 @@
+unit LMDDropdownForm;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDropDownForm unit
+--------------------
+
+
+Changes
+-------
+
+###############################################################################}
+
+interface
+
+uses
+  Messages, Forms, LMDClass, Classes;
+
+type
+  TLMDDropDownForm = class(TForm)
+  protected
+    FOnChange: TNotifyEvent;
+    FOnDeactivate: TNotifyEvent;
+    procedure TriggerChangeEvent; virtual;
+    procedure OkBtnClick(Sender : TObject); virtual;
+    procedure FormClose(Sender : TObject; var Action : TCloseAction); virtual;
+    procedure CancelBtnClick(Sender : TObject); virtual;
+    procedure WMQueryEndSession(var Message : TMessage); message WM_QUERYENDSESSION;
+  public
+    IsModal : boolean;
+    constructor CreateNew(AOwner : TComponent; Dummy: Integer); override;
+    procedure SetFormThemed(Value: boolean); virtual;
+    procedure SetThemeMode(AMode: TLMDThemeMode); virtual;
+  published
+    property OnChange : TNotifyEvent read FOnChange write FOnChange;
+    property OnDeactivate : TNotifyEvent read FOnDeactivate write FOnDeactivate;
+  end;
+
+
+implementation
+
+end.

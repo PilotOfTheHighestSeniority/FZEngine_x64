@@ -1,0 +1,71 @@
+unit pLMDConfigExp;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDConfigExp unit (RM)
+-----------------------
+Common settings for all LMD VCL packages.
+
+Changes
+-------
+Release 9.0 (April 2008)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  ToolsAPI, Classes, Controls, Forms, Windows, Messages, Menus, Dialogs;
+
+type
+
+  {************************ class TLMDConfigExpert **************************}
+  TLMDConfigExpert = class(TNotifierObject, IOTAWizard)
+  private
+    FSeparatorItem: TMenuItem;
+    FConfigItem:    TMenuItem;
+    procedure CreateMenuItems;
+    procedure ConfigItemClick(Sender: TObject);
+    function GetNTAServices: INTAServices;
+  protected
+    function  GetIDString: string;
+    function  GetName: string;
+    function  GetState: TWizardState;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Execute;
+  end;
+
+implementation
+
+end.

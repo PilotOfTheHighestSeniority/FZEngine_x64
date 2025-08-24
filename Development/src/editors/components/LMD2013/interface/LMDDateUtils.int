@@ -1,0 +1,109 @@
+unit LMDDateUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDateUtils unit (EK)
+------------------
+Helpers unit for DateTime-Utils
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Windows, SysUtils;
+
+type
+  TLMDJulianDate = Double;
+
+function LMDGetTime(DateTime: TDateTime): TDateTime;
+function LMDIncDate(ADate: TDateTime; Days, Months, Years: Integer): TDateTime;
+function LMDIncTime(ATime: TDateTime; Hours, Minutes, Seconds, MSecs: Integer):
+  TDateTime;
+function LMDExtractTime(ATime: TDateTime): TDateTime;
+function LMDExtractDate(ATime: TDateTime): TDateTime;
+
+function LMDDaysPerMonth(AYear, AMonth: Integer): Integer;
+function LMDDayOfWeek(ADay, AMonth, AYear: Integer): Integer;
+function LMDDateToJulianDays(ADay, AMonth, AYear: Integer): integer;
+procedure LMDJulianDaysToDate(var ADay, AMonth, AYear: Integer; JulianDate:
+  integer);
+function LMDDateTimeToSeconds(ADay, AMonth, AYear, AHours, AMinute, ASecond:
+  integer): Cardinal;
+procedure LMDSecondsToDateTime(Seconds: Cardinal; var ADay, AMonth, AYear,
+  AHours, AMinute, ASecond: integer);
+
+function LMDGetSysStartDayOfWeek: integer;
+
+procedure LMDSystemTimeToTzSpecificLocalTime(
+          lpTimeZoneInformation: PTimeZoneInformation;
+          var lpUniversalTime: TSystemTime; var lpLocalTime: TSystemTime);
+procedure LMDUTCToZoneLocal(
+          lpTimeZoneInformation: PTimeZoneInformation;
+          lpUniversalTime: TSystemTime; var lpLocalTime: TSystemTime);
+procedure LMDZoneLocalToUTC(
+          lpTimeZoneInformation: PTimeZoneInformation;
+          var lpUniversalTime: TSystemTime; lpLocalTime: TSystemTime);
+
+function LMDNowToUTC: TDateTime;
+function LMDZoneIDtoBias(ZoneID: string): integer;
+
+function LMDGetFormattedTimeString(ADate: TDateTime; const Format: string): string;
+
+function LMDDayNumber(AYear, AMonth, ADay: integer): integer;
+function LMDWeekNumber(AYear, AMonth, ADay: integer): integer;
+{ --------------------------------------Date functions ----------------------}
+//procedure CalcCelebrationDays(var table : TLMDDateList;Year : Word);
+
+function LMDJulianToDate (jul : TLMDJulianDate) : TDateTime;
+function LMDDateToJulian (ADate : TDateTime) : TLMDJulianDate;
+function LMDYMDToJulian (y, m, d : Integer) : TLMDJulianDate;
+
+function LMDSubtractTimes(Time1, Time2: TDateTime): TDateTime;
+function LMDOffsetDateTime (DT : TDateTime;
+                           byYears,
+                           byMonths,
+                           byDays,
+                           byHours,
+                           byMinutes,
+                           bySeconds,
+                           byMSeconds : Integer) : TDateTime;
+
+implementation
+
+end.

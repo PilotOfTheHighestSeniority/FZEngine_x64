@@ -1,0 +1,170 @@
+unit LMDInprocHookAPI;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInprocHookAPI unit ()
+--------------------------
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (Mart 2007)
+ - Initial Release
+
+###############################################################################}
+
+{$B-}
+
+interface
+
+{$ifdef LMDX86}
+uses
+ TlHelp32, Windows, SysUtils, LMDTypes, LMDSysIn;
+
+type
+  {$EXTERNALSYM PPPointer}
+  PPPointer = ^PPointer;
+
+  PJumpInstruction = ^TJumpInstruction;
+  TJumpInstruction = packed record
+    case byte of
+      1:(
+        Code   :Byte;  // jump instruction ($FF)
+        Offset :DWORD; // jump offset
+      );
+      2:(
+        DW1: DWORD;
+        DW2: DWORD;
+      );
+  end;
+
+// Calculation of a native address when importing of functions from packages and dll.
+// (returns address found in table of import 0r current address if fucntion is not imported)
+function GetNativeAddr( Ptr: Pointer ):Pointer;
+// insert jump to the code of interceptor
+function JumpFromCode( MSrc, MDest: Pointer; SaveJump: PJumpInstruction ): Boolean;
+// restore intercepted code
+function RestoreSavedCode( MSrc: Pointer; var SaveJump: TJumpInstruction ): Boolean;
+
+function IsJumpFromCode( MSrc, MDest: Pointer ): Boolean;
+
+// winnt.h
+
+type
+  {$EXTERNALSYM PImageImportByName}
+  PImageImportByName    = ^TImageImportByName;
+  {$EXTERNALSYM _IMAGE_IMPORT_BY_NAME}
+  _IMAGE_IMPORT_BY_NAME = packed record
+    Hint  :WORD;
+    Name  :BYTE;
+  end;
+  {$EXTERNALSYM IMAGE_IMPORT_BY_NAME}
+  IMAGE_IMPORT_BY_NAME  = _IMAGE_IMPORT_BY_NAME;
+  {$EXTERNALSYM PIMAGE_IMPORT_BY_NAME}
+  PIMAGE_IMPORT_BY_NAME = ^IMAGE_IMPORT_BY_NAME;
+  {$EXTERNALSYM TImageImportByName}
+  TImageImportByName    = _IMAGE_IMPORT_BY_NAME;
+
+  PImageThunkData   = ^TImageThunkData;
+  {.$EXTERNALSYM IMAGE_THUNK_DATA}
+  _IMAGE_THUNK_DATA = packed record
+     case byte of
+       0: (ForwarderString  :PBYTE);
+       1: (FFunction        :PDWORD);
+       2: (Ordinal          :DWORD);
+       3: (AddressOfData    :PIMAGE_IMPORT_BY_NAME)
+  end;
+  {.$EXTERNALSYM IMAGE_THUNK_DATA}
+  IMAGE_THUNK_DATA  = _IMAGE_THUNK_DATA;
+  {.$EXTERNALSYM IMAGE_THUNK_DATA}
+  PIMAGE_THUNK_DATA = ^IMAGE_THUNK_DATA;
+  {.$EXTERNALSYM TImageThunkData}
+  TImageThunkData   = _IMAGE_THUNK_DATA;
+  {.$EXTERNALSYM PImageImportDescriptor}
+  {.$ENDIF}
+  PImageImportDescriptor   = ^TImageImportDescriptor;
+  {.$EXTERNALSYM _IMAGE_IMPORT_DESCRIPTOR}
+  _IMAGE_IMPORT_DESCRIPTOR = packed record
+    OriginalFirstThunk  :PIMAGE_THUNK_DATA; // = DWORD
+    TimeDateStamp       :DWORD;
+    ForwarderChain      :DWORD;
+    Name                :DWORD;
+    FirstThunk          :PIMAGE_THUNK_DATA;
+  end;
+  {$EXTERNALSYM IMAGE_IMPORT_DESCRIPTOR}
+  IMAGE_IMPORT_DESCRIPTOR  = _IMAGE_IMPORT_DESCRIPTOR;
+  {$EXTERNALSYM PIMAGE_IMPORT_DESCRIPTOR}
+  PIMAGE_IMPORT_DESCRIPTOR = ^IMAGE_IMPORT_DESCRIPTOR;
+  {.$EXTERNALSYM TImageImportDescriptor}
+  TImageImportDescriptor   = _IMAGE_IMPORT_DESCRIPTOR;
+
+function GetModuleFromAddress( AAddr: Pointer ): HMODULE;
+function GetModuleNtHeaders( Module: THandle ): PImageNTHeaders;
+function GetModuleExportDirectory( Module: THandle ): PImageExportDirectory;
+function GetModuleImportDirectory( Module: THandle ): PImageImportDescriptor;
+function SetProcAddressETA( Module: THandle; const ProcName: String; NewAddr: Pointer ): Boolean;
+function GetProcAddressETAOrd( Module: THandle; AOrd: DWORD ): Pointer;
+function GetProcAddressETA( Module: THandle; const ProcName: String ): Pointer;
+function UnprotectMemory( AAddr: Pointer; MemSize: DWORD; MemProtection: DWORD ): Boolean;
+// Patch of import table for chosen module.
+function HookImportTableApiFunction( hFromModule: hModule; const FunctionModule,
+                                     FunctionName: String; NewProc: Pointer): Pointer;
+
+const
+ // HookApi_GetCodeTemplateInfo
+  ci_code_ptr  = 1;
+  ci_code_size = 2;
+  ci_code_data_offset = 3;
+
+procedure HookApi_GetCodeTemplateInfo(
+  pTemplate: Pointer; DataAllocSize: DWORD;
+  var pCode: Pointer; var DataOffset, CodeSize: DWORD );
+function HookApi_GetBuffer( BuffSize: DWORD; const sBuffID: String;
+  var hSharedMem: THandle;var bFirstAllocate: Boolean ): Pointer;
+function HookApi_CreateCodeTemplate( pCodeTemplate: Pointer; DataAllocSize: DWORD;
+  const sCodeID: String; var hSharedMem: THandle; var bFirstAllocate: Boolean;
+  var CodeData: Pointer; var CodeSize: DWORD ): Pointer;
+function HookApi_LockCodeTemplate( var hSharedMem: THandle; bFirstAllocate: Boolean ): Boolean;
+
+function BeginLock( const LockName: String; var hLock: THandle ): Boolean;
+procedure EndLock( var hLock: THandle );
+
+function IsBadWritePtrSize( Ptr: Pointer; Size: DWORD): Boolean;
+function IsBadWritePtrPtr( Ptr: Pointer ): Boolean;
+function IsBadReadPtrSize( Ptr: Pointer; Size: DWORD): Boolean;
+function IsBadReadPtrPtr( Ptr: Pointer ): Boolean;
+{$endif}
+
+implementation
+
+end.

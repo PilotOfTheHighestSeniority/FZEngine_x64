@@ -1,0 +1,94 @@
+unit LMDPrintablePage;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrintablePage unit (RS)
+-----------------------------------
+LMDPrintablePage represents a logical page (of a printable document) which consistns
+of several rectangular areas, each such area contains a TLMDDocElement
+(or its part if it was split into several areas during layout process)
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses Classes, Windows, LMDPrinter, LMDDocModel;
+
+type
+
+  TLMDPrintablePage = class(TPersistent)
+  private
+    FPageAreas: TList;
+    FPageNumber: integer;
+  public
+    constructor Create;
+    destructor Destroy; override;
+  published
+    property PageAreas: TList read FPageAreas;
+    property PageNumber: integer read FPageNumber write FPageNumber;
+  end;
+
+  TLMDPageArea = class(TPersistent)
+  private
+    FDocElements: array of TLMDDocElement;
+
+    FArea: TRect;
+
+    FPage: TLMDPrintablePage;
+    FHorizPartIndex: integer;
+    FVertPartIndex: integer;
+    function GetDocElementsCount: integer;
+    function GetDocElement(AIndex: Integer): TLMDDocElement;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    //I will own this Element!
+    procedure AddDocElement(AElement: TLMDDocElement);
+    //Clear documents list and don't free, don't own elements
+    procedure DetachElements;
+
+    property DocElements[AIndex: Integer]: TLMDDocElement read GetDocElement;
+    property DocElementsCount: integer read GetDocElementsCount;
+    
+    property Page: TLMDPrintablePage read FPage write FPage;
+    property Area: TRect read FArea write FArea;
+    property HorizPartIndex: integer read FHorizPartIndex write FHorizPartIndex;
+    property VertPartIndex: integer read FVertPartIndex write FVertPartIndex;
+  end;
+
+implementation
+
+end.

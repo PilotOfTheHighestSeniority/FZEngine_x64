@@ -1,0 +1,258 @@
+unit pLMDExtImageListEditorDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDExtImageListEditorDlg (VB)
+------------------------------
+This unit contains editor for TLMDGraphicList.
+
+To-Do
+-----
+Gereralize other list editors using this template.
+Correct editor update when item is updated via OI in D5
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  DesignEditors, DesignWindows, DsnConst, DesignIntf, 
+  Windows, Messages, SysUtils, Types, Classes, Graphics, Controls, Forms, Dialogs,
+  ComCtrls, ToolWin, ActnList, Menus, ClipBrd, ImgList, ExtCtrls, ExtDlgs, Variants,
+  pLMDActionsData, LMDCustomImageList, LMDGraphicList, LMDPNGImage, LMDPNGImageList,
+  LMDCustomComponent, LMDCustomIniComponent, LMDWndProcComponent, LMDFormPersistent,
+  LMDBaseMRUList, LMDHookComponent, LMDFMDrop, LMDIniCtrl;
+
+const
+  Status : array[boolean] of string = ('Status: Unmodified', 'Status: Modified');
+
+type
+  TLMDExtImageListClassType = (icGraphicList, icPNGImageList);
+
+type
+  TLMDExtImageListEditorDlg = class(TDesignWindow)
+    MainMenu: TMainMenu;
+    ActionList: TActionList;
+    actLoad: TAction;
+    actSave: TAction;
+    actOK: TAction;
+    actPaste: TAction;
+    File1: TMenuItem;
+    Edit1: TMenuItem;
+    ools1: TMenuItem;
+    ToolBar1: TToolBar;
+    ToolButton1: TToolButton;
+    ToolButton2: TToolButton;
+    ToolButton3: TToolButton;
+    ToolButton4: TToolButton;
+    ToolButton5: TToolButton;
+    ToolButton6: TToolButton;
+    ToolButton7: TToolButton;
+    ToolButton8: TToolButton;
+    ToolButton9: TToolButton;
+    ToolButton10: TToolButton;
+    ToolButton11: TToolButton;
+    ToolButton12: TToolButton;
+    ToolButton13: TToolButton;
+    ToolButton14: TToolButton;
+    ToolButton15: TToolButton;
+    ToolButton16: TToolButton;
+    ToolButton18: TToolButton;
+    DetailsPanel: TPanel;
+    Splitter1: TSplitter;
+    actCut: TAction;
+    actCopy: TAction;
+    actDelete: TAction;
+    actUp: TAction;
+    actDown: TAction;
+    actSelectAll: TAction;
+    actClearAll: TAction;
+    actSaveSelection: TAction;
+    StatusBar: TStatusBar;
+    ItemViewPanel: TPanel;
+    actMultiline: TAction;
+    actAddItem: TAction;
+    actAddMultipleItems: TAction;
+    Load1: TMenuItem;
+    Save1: TMenuItem;
+    OK1: TMenuItem;
+    Cut1: TMenuItem;
+    Copy1: TMenuItem;
+    Paste1: TMenuItem;
+    Delete1: TMenuItem;
+    N1: TMenuItem;
+    Up1: TMenuItem;
+    Down1: TMenuItem;
+    N2: TMenuItem;
+    Selectall1: TMenuItem;
+    Clearall1: TMenuItem;
+    N3: TMenuItem;
+    Saveas1: TMenuItem;
+    Addmultipleitems1: TMenuItem;
+    OpenDialog: TOpenDialog;
+    SaveDialog: TSaveDialog;
+    OpenPictureDialog: TOpenPictureDialog;
+    SavePictureDialog: TSavePictureDialog;
+    ScrollBox: TScrollBox;
+    ImageView: TImage;
+    ItemTreeView: TTreeView;
+    ToolButton17: TToolButton;
+    ToolButton19: TToolButton;
+    ToolButton20: TToolButton;
+    actZoomIN: TAction;
+    actZoomOut: TAction;
+    actActualSize: TAction;
+    ToolButton21: TToolButton;
+    View1: TMenuItem;
+    Zoomin1: TMenuItem;
+    Zoomout1: TMenuItem;
+    N4: TMenuItem;
+    Actualsize1: TMenuItem;
+    PopupMenu: TPopupMenu;
+    Additem1: TMenuItem;
+    Delete2: TMenuItem;
+    Clearall2: TMenuItem;
+    N5: TMenuItem;
+    Up2: TMenuItem;
+    Down2: TMenuItem;
+    N6: TMenuItem;
+    Ini: TLMDIniCtrl;
+    FMDrop: TLMDFMDrop;
+    MRUList: TLMDBaseMRUList;
+    FormPersistent: TLMDFormPersistent;
+    FMDrop1: TLMDFMDrop;
+    Additem2: TMenuItem;
+    N7: TMenuItem;
+    Images: TImageList;
+    Cut2: TMenuItem;
+    Copy2: TMenuItem;
+    Paste2: TMenuItem;
+    N8: TMenuItem;
+
+    procedure FormCreate(Sender: TObject);
+    procedure actAddItemExecute(Sender: TObject);
+    procedure ItemTreeViewClick(Sender: TObject);
+    procedure actMultilineExecute(Sender: TObject);
+    procedure ItemViewPanelResize(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure actUpExecute(Sender: TObject);
+    procedure actDownExecute(Sender: TObject);
+    procedure actAddMultipleItemsExecute(Sender: TObject);
+    procedure actSaveExecute(Sender: TObject);
+    procedure actLoadExecute(Sender: TObject);
+    procedure actClearAllExecute(Sender: TObject);
+    procedure actUpDownUpdate(Sender: TObject);
+    procedure actDeleteUpdate(Sender: TObject);
+    procedure actDeleteExecute(Sender: TObject);
+    procedure actPasteUpdate(Sender: TObject);
+    procedure actCutCopyExecute(Sender: TObject);
+    procedure actPasteExecute(Sender: TObject);
+    procedure actCutCopyUpdate(Sender: TObject);
+    procedure actSaveSelectionExecute(Sender: TObject);
+    procedure actSaveSelectionUpdate(Sender: TObject);
+    procedure actOKExecute(Sender: TObject);
+    procedure actZoomINExecute(Sender: TObject);
+    procedure actZoomOutExecute(Sender: TObject);
+    procedure actZoomInOutUpdate(Sender: TObject);
+    procedure actActualSizeExecute(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure ItemTreeViewKeyUp(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure ItemTreeViewKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure actMultilineUpdate(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure MRUListClick(Sender: TObject; const aValue: String;
+      var Remove: Boolean);
+    procedure FMDropFMDragDrop(Sender: TObject; fcount, x, y: Integer;
+      FileList: TStrings);
+    procedure ItemTreeViewCustomDrawItem(Sender: TCustomTreeView;
+      Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure actSelectAllExecute(Sender: TObject);
+  private
+    FZoom: integer;
+    FModified: boolean;
+    FBmp: TBitmap;
+
+    FImageList: TCustomImageList;
+
+    FRoot: TTreeNode;
+
+    FListType: TLMDExtImageListClassType;
+
+    procedure AddItemFromFile(FileName: string);
+    procedure AddItems(Files: TStrings);
+    procedure AddItem(AItem: TLMDGraphicListItem); overload;
+    procedure AddItem(AItem: TLMDPNGObject); overload;
+    procedure BuildItemTreeView;
+    procedure LoadFromFile(const FileName: String);
+
+    procedure UpdateView;
+    procedure UpdateStatusBar;
+    procedure UpdateImageView;
+    procedure UpdateOI;
+
+    procedure SaveListPath(AValue: string);
+    function RestoreListPath: string;
+
+    function SelectionCount: integer;
+    procedure SetModified(const Value: boolean);
+    procedure SetType(AValue: TLMDExtImageListClassType);
+
+    procedure Scale(ASrcW, ASrcH, ACntW, ACntH, DestL, DestT, dx, dy: integer; var DRect: TRect);
+    procedure SetImageList(aValue: TCustomImageList);
+    function GetGraphicList: TLMDGraphicList;
+    function GetPNGImageList: TLMDPNGImageList;
+  protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    { Public declarations }
+    Comp: TComponent;
+    Designer: IDesigner;
+    procedure ItemsModified(const ADesigner: IDesigner); override;
+    property GraphicList: TLMDGraphicList read GetGraphicList;
+    property PNGImageList: TLMDPNGImageList read GetPNGImageList;
+    property ImageList: TCustomImageList read FImageList write SetImageList;
+    property Modified: boolean read FModified write SetModified;
+  end;
+
+var
+  LMDGraphicListEditorDlg: TLMDExtImageListEditorDlg;
+  LMDPNGImageListEditorDlg: TLMDExtImageListEditorDlg;
+
+implementation
+
+end.

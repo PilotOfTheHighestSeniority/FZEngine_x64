@@ -1,0 +1,278 @@
+unit ElDBInspector;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBInspector unit
+------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  SysUtils,
+  Windows,
+  Messages,
+  Classes,
+  Graphics,
+  Forms,
+  Controls,
+  Dialogs,
+  TypInfo,
+  Variants,
+  DB,
+  DBConsts,
+  LMDTypes,
+  LMDUnicodeStrings,
+  ElInspector,
+  ElStack,
+  ElVCLUtils,
+  LMDObjectList,
+  ElTree,
+  ElEdits,
+  ElHeader,
+  ElTreeMemoEdit,
+  ElTreeDTPickEdit,
+  StdCtrls,
+  ElTreeCurrEdit,
+  ElDBTreeEditors,
+  ElInspectorEditors;
+
+type
+  TIDBDataSourceDataLink = class;
+
+  TElInspectorFieldType = class(TElInspectorRegister)
+  protected
+    FFieldType: TFieldType;
+  public
+    constructor Create(const AClass: TElClassInplaceEditor; const AInspData: TElClassInspectorData; const AFieldType: TFieldType);
+    property FieldType: TFieldType read FFieldType write FFieldType;
+  end;
+
+  TElDBData = class (TElInspectorData)
+  private
+    function GetFieldType: TFieldType;
+  protected
+    FDataSource: TDataSource;
+    FFieldName: TLMDString;
+    FFieldDisplName: TLMDString;
+    FFieldType: TFieldType;
+    FReadOnly: Boolean;
+    FFieldKind: TFieldKind;
+    function GetIsEnumerable: Boolean; override;
+    function GetAsString: TLMDString; override; abstract;
+    function GetName: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override; abstract;
+    function GetIsComplex: Boolean; override;
+    function GetIsReadOnly: Boolean; override;
+  public
+    function CheckNotReadOnly: Boolean;
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+    property FieldType: TFieldType read GetFieldType;
+    property Name: TLMDString read GetName;
+    property Value: TLMDString read GetAsString write SetAsString;
+  end;
+
+  TElDBUnknowData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElDBDateTimeData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+    function GetAsDateTime: TDateTime; override;
+    procedure SetAsDateTime(Value: TDateTime); override;
+  end;
+
+  TElDBCurrData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+    procedure SetAsCurrency(Value: Currency);
+    function GetAsCurrency: Currency;
+  end;
+
+  TElDBBooleanData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+    procedure SetAsBoolean(Value: Boolean); override;
+    function GetAsBoolean: Boolean; override;
+    function GetIsEnumerable: Boolean; override;
+    function GetMaxValue: Integer; override;
+    function GetMinValue: Integer; override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElDBLookupData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+    function GetIsEnumerable: Boolean; override;
+    function GetMaxValue: Integer; override;
+    function GetMinValue: Integer; override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElDBFloatData = class(TElDBData)
+  protected
+    function GetMaxValue: Integer; override;
+    function GetMinValue: Integer; override;
+    procedure SetAsFloat(Value: Double); override;
+    function GetAsFloat: Double; override;
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElDBStringData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElDBGraphicData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElDBMemoData = class(TElDBData)
+  protected
+    function GetText: TLMDString;
+    procedure SetText(Value: TLMDString);
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElDBIntegerData = class(TElDBData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+    function GetAsInteger: Integer; override;
+    procedure SetAsInteger(Value: Integer); override;
+    function GetMaxValue: Integer; override;
+    function GetMinValue: Integer; override;
+  end;
+
+  TElDBClassesList = class(TElInspectorClassesList)
+  protected
+    function FindItemByFieldType(const AFieldType: TFieldType): TElInspectorFieldType;
+  public
+    function GetNeededData(const AFieldType: TFieldType): TElInspectorRegister;
+    function GetNeededEditor(const AItem: TElInspectorItem): TElInspectorRegister; override;
+  end;
+
+  TElDBEnumerator = class(TElEnumerator)
+  protected
+    FCurrentField: Integer;
+  public
+    constructor Create(AOwner: TElInspectorDataSource);
+    function GetFirstItem: TElInspectorData; override;
+    function GetNextItem: TElInspectorData; override;
+  end;
+
+  TElInspectorDBDataSource = class(TElInspectorDataSource)
+  protected
+    FCategories: TElCategories;
+    FDataSetIsUpdate: Boolean;
+    FIDBDataSourceDataLink: TIDBDataSourceDataLink;
+    FElRegClass: TElInspectorClassesList;
+    function GetCategories: TElCategories; override;
+    function GetRegClass: TElInspectorClassesList; override;
+    procedure SetCategories(const Value: TElCategories); override;
+    procedure SetDataSource(const Value: TDataSource);
+    Function GetDataSource: TDataSource;
+    procedure NeedCategory(Sender: TObject; AItem: TElInspectorData; var AIndex: Integer);
+    procedure DBItemDeletion(Sender: TObject; Item: TElTreeItem);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function CreateEnumerator(Item: TElInspectorData): TElEnumerator; override;
+    procedure DestroyEnumerator(AEnum: TElEnumerator); override;
+    property RegisterList: TElInspectorClassesList read GetRegClass;
+    //property Categories: TElCategories read GetCategories write SetCategories;
+    procedure ClearItemIndex; override;
+    procedure RegisterDataLink(Value: TElInspectorDataLink);override;
+    procedure UnregisterDataLink(Value: TElInspectorDataLink);override;
+  published
+    property Categories;
+    property DataSource: TDataSource read GetDataSource write SetDataSource;
+  end;
+
+  TIDBDataSourceDataLink = class(TDataLink)
+  private
+    FInspectorDataSource: TElInspectorDBDataSource;
+  protected
+    procedure ActiveChanged; override;
+    procedure DataSetChanged; override;
+    procedure DataSetScrolled(Distance: Integer); override;
+//    procedure FocusControl(Field: TFieldRef); override;
+//    procedure EditingChanged; override;
+//    procedure LayoutChanged; override;
+//    procedure RecordChanged(Field: TField); override;
+//    procedure UpdateData; override;
+  public
+    constructor Create(AInspectorDataSource: TElInspectorDBDataSource);
+  end;
+
+  TElDBInspectorInplaceMemoEdit = class(TElTreeInplaceMemoEdit)
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  end;
+
+  TElDBInspectorInplaceDateTimeEdit = class(TElTreeInplaceDateTimePicker)
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  end;
+
+  TElDBInspectorInplaceCurrEdit = class(TElTreeInplaceCurrencyEdit)
+  protected
+    procedure TriggerAfterOperation(var Accepted: boolean; var DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+//    procedure RefreshOnClose(Sender: TObject; var ModalResult : integer);
+  public
+    constructor Create(AOwner : TComponent); override;
+  end;
+
+implementation
+
+end.

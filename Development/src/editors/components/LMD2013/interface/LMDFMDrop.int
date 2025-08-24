@@ -1,0 +1,74 @@
+unit LMDFMDrop;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDFMDrop unit (RM)
+-------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Messages, Controls, LMDSysIn, LMDClass, LMDHookComponent, Dialogs;
+
+type
+  {used by TLMDForm and TLMDFMDrop}
+  TLMDFMDragDropEvent = procedure(Sender:TObject; fcount, x,y:Integer; FileList:TStrings) of object;
+
+  TLMDFMDrop=class(TLMDCustomHookComponent)
+  private
+    FOnDragDrop: TLMDFMDragDropEvent;
+    FCharCase:TLMDCharCase;
+  protected
+    procedure HandleMessage(var Message:TMessage);
+    procedure Init;override;
+    procedure RestoreState;override;
+    procedure TriggerBeforeProcessEvent(var Msg : TMessage; var Handled : boolean); override;
+    procedure TriggerAfterProcessEvent(var Msg: TMessage; var Handled: Boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+  published
+    property About;
+    property CharCase:TLMDCharCase read FCharCase write FCharCase default ccNormal;
+    property Control;
+    property Enabled;
+    property OnFMDragDrop: TLMDFMDragDropEvent read FOnDragDrop write FOnDragDrop;
+  end;
+
+implementation
+
+end.

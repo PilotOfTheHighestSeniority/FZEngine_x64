@@ -1,0 +1,101 @@
+﻿___________________________________________________________________________________
+
+в \xrGame\ui_base.h
+
+! добавить 
+static	bool	is_widescreen					();
+
+! после
+static	bool	is_widescreen_3x				();
+
+
+! заменить
+shared_str		get_xml_name					(LPCSTR fn, bool check_3x = false);
+
+___________________________________________________________________________________
+
+в \xrGame\ui_base.cpp
+
+! добавить
+bool ui_core::is_widescreen_3x()
+{
+	if (Device.dwWidth == 5760 && Device.dwHeight == 1080)
+		return true;
+	return false;
+}
+
+! заменить
+shared_str	ui_core::get_xml_name(LPCSTR fn, bool check_3x)
+{
+	string_path				str;
+
+	// 5760x1080 support
+	if (check_3x == false)
+	{
+		if (is_widescreen_3x())
+		{
+			string_path			  str_;
+			if ( strext(fn) )
+			{
+				xr_strcpy		( str, fn			);
+				*strext(str)	= 0;
+				xr_strcat		( str, "_3x.xml"	);
+			}
+			else
+				xr_sprintf		( str, "%s_3x", fn	);
+
+			if(NULL==FS.exist	( str_, "$game_config$", "ui\\" , str) )
+				get_xml_name	( fn, true);
+			else
+				return			  str;
+		}
+		else
+		{
+			get_xml_name(fn, true);
+		}
+	}
+
+	if(!is_widescreen()){
+		xr_sprintf(str, "%s", fn);
+		if ( NULL==strext(fn) ) xr_strcat(str, ".xml");
+	}else{
+
+		string_path			str_;
+		if ( strext(fn) )
+		{
+			xr_strcpy	(str, fn);
+			*strext(str)	= 0;
+			xr_strcat	(str, "_16.xml");
+		}else
+			xr_sprintf				(str, "%s_16", fn);
+
+		if(NULL==FS.exist(str_, "$game_config$", "ui\\" , str) )
+		{
+			xr_sprintf(str, "%s", fn);
+			if ( NULL==strext(fn) ) xr_strcat(str, ".xml");
+		}
+#ifdef DEBUG
+		Msg("[16-9] get_xml_name for[%s] returns [%s]", fn, str);
+#endif // #ifdef DEBUG
+	}
+	return str;
+}
+
+___________________________________________________________________________________
+[17:28:49] codepoet: ну и найди где идёт создание списка с разрешениями для монитора и пропишу туда добавление 5760х1080это в \Layers\xrRenderDX10\dx10HW.cpp и тд.
+
+[17:28] Viнt@rь: 
+
+<<< ты же говорил что забьешь на двиг)я забил, но через время смог снова работать над ним. не так, как хотелось бы, но всё же..
+[17:29:26] codepoet: это в \Layers\xrRenderDX10\dx10HW.cpp и тд.
+void fill_vid_mode_list(CHW* _hw)
+{
+...
+}
+[17:29:43] codepoet: типа такого
+
+  cr_modes.push_back(NULL);
+  cr_modes.back() = xr_strdup("5760x1080"); // 3x full hd
+[17:30:09] codepoet: это для того, что бы запускать игру с таким разрешением на одном мониторе.
+[17:30:20] codepoet: но если есть три моника для настройки конфигов - можешь забить
+[17:30:36] codepoet: достаточно будет поправить ui_base.h/cpp

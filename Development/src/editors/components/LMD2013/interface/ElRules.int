@@ -1,0 +1,222 @@
+unit ElRules;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElRules unit
+------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, ElObjList, ElIni, ElList;
+
+type
+
+  TElRulePartClass = class of TElRulePart;
+  TElRuleConditionClass = class of TElRuleCondition;
+  TElRuleActionClass = class of TElRuleAction;
+
+  TElRules = class;
+  TElRule = class;
+  TElRulePart = class;
+  TElRuleAction = class;
+  TElRuleActions = class;
+  TElRuleConditions = class;
+  TElRuleParts = class;
+
+  {:
+  }
+  TElRuleParts = class (TElHeteroObjectList)
+  public
+    function GetOwner: TPersistent; override;
+  end;
+
+  {:
+  }
+  TElRules = class (TElObjectList)
+  private
+    function GetItems(Index: Integer): TElRule;
+    procedure SetItems(Index: Integer; Value: TElRule);
+  public
+    constructor Create(Owner : TPersistent); virtual;
+    function Add: TElRule;
+    procedure ProcessAllRules(TimeMoment : TDateTime);
+    property Items[Index: Integer]: TElRule read GetItems write SetItems;
+        default;
+  end;
+
+  {:
+  }
+  TElRule = class (TElObjectListItem)
+  private
+    FActions: TElRuleActions;
+    FConditions: TElRuleConditions;
+    FEnabled: Boolean;
+    FHidden: Boolean;
+    FInProgress: Boolean;
+    FMeetAllConditions: Boolean;
+    FName: String;
+    FOneTime: Boolean;
+    procedure SetActions(Value: TElRuleActions);
+    procedure SetConditions(Value: TElRuleConditions);
+  public
+    constructor Create(List : TElObjectList); override;
+    destructor Destroy; override;
+    procedure AfterLoad(IniFile : TElIniFile; KeyName : string); override;
+    procedure AfterSave(IniFile : TElIniFile; KeyName : string); override;
+    procedure Assign(Source : TPersistent); override;
+    function IsInEffect: Boolean;
+    procedure Process(CurrentTime : TDateTime);
+    property InProgress: Boolean read FInProgress write FInProgress;
+  published
+    property Actions: TElRuleActions read FActions write SetActions;
+    property Conditions: TElRuleConditions read FConditions write SetConditions;
+    property Enabled: Boolean read FEnabled write FEnabled;
+    property Hidden: Boolean read FHidden write FHidden;
+    property MeetAllConditions: Boolean read FMeetAllConditions write
+        FMeetAllConditions;
+    property Name: String read FName write FName;
+    property OneTime: Boolean read FOneTime write FOneTime;
+  end;
+
+  {:
+  }
+  TElRulePart = class (TElObjectListItem)
+  protected
+    FDetails: String;
+  public
+    procedure AfterLoad(IniFile : TElIniFile; KeyName : string); override;
+    procedure Assign(Source : TPersistent); override;
+    procedure BeforeSave(IniFile : TElIniFile; KeyName : string); override;
+    procedure CreateDetailsString; virtual;
+    {:
+    Returns the descriptive name of the rule part itself
+    (in format, suitable for further use in ElHTMLView).
+    Example:
+
+      <a href="12345678">2Connect.exe</a> is running
+
+    12345678 = IntToStr(TLMDPtrInt(Pointer(Rule part object)))
+    }
+    function GetDescriptionString: String; virtual; abstract;
+    {:
+    Returns the descriptive name of the rule part class
+    Example:
+
+      When the application is running
+    }
+    class function GetNameString: String; virtual; abstract;
+    procedure ParseDetailsString; virtual;
+  published
+    property Details: String read FDetails write FDetails;
+  end;
+
+  {:
+  }
+  TElRuleAction = class (TElRulePart)
+  public
+    {:
+    Perform MUST return true, if further processing is allowed
+    and makes sence. If the processing must be stopped, the
+    function MUST return false.
+    }
+    function Perform(CurrentTime : TDateTime): Boolean; virtual; abstract;
+  end;
+
+  {:
+  }
+  TElRuleActions = class (TElRuleParts)
+  private
+    function GetItems(Index: Integer): TElRuleAction;
+    procedure SetItems(Index: Integer; Value: TElRuleAction);
+  public
+    function Add(ActionClass : TElRuleActionClass): TElRuleAction;
+    procedure Assign(Source : TPersistent); override;
+    property Items[Index: Integer]: TElRuleAction read GetItems write SetItems;
+        default;
+  end;
+
+  {:
+  }
+  TElRuleCondition = class (TElRulePart)
+  private
+    FInverted: Boolean;
+  public
+    {:
+    TElRuleCondition.ActionPerformed
+    (AtTime)
+    TElRuleCondition.ActionPerformed
+    (AtTime)
+    TElRuleCondition.ActionPerformed
+    (AtTime)
+    TElRuleCondition.ActionPerformed
+    (AtTime)
+    This method is called when the rule, to which the condition
+    belongs, has performed its actions.
+    The condition object can override this method and perform
+    some internal operations, like resetting some flag or
+    anything else it likes.
+    }
+    procedure ActionPerformed(AtTime : TDateTime); virtual;
+    procedure Assign(Source : TPersistent); override;
+    {:
+    The condition MUST return the value, that determines,
+    whether the condition is met. This method is called only
+    when Enabled property is set to true.
+    }
+    function IsInEffect(CurrentTime : TDateTime): Boolean; virtual; abstract;
+  published
+    property Inverted: Boolean read FInverted write FInverted;
+  end;
+
+  {:
+  }
+  TElRuleConditions = class (TElRuleParts)
+  private
+    function GetItems(Index: Integer): TElRuleCondition;
+    procedure SetItems(Index: Integer; Value: TElRuleCondition);
+  public
+    function Add(ConditionClass : TElRuleConditionClass): TElRuleCondition;
+    procedure Assign(Source : TPersistent); override;
+    property Items[Index: Integer]: TElRuleCondition read GetItems write
+        SetItems; default;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,96 @@
+unit ElImgLst;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElImgLst unit
+-------------
+ImageList with WriteData and ReadData fix.
+
+Comments
+--------
+      ====================================================
+            RLE compression (c) Copyright 1999,
+            Dipl. Ing. Mike Lischke
+            public@lischke-online.de
+            Used with permission from Mike Lischke
+      ====================================================
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+{.$DEFINE USE_JPEG}
+
+interface
+
+uses
+  Classes, SysUtils, Controls, Forms, Windows, Types,
+  Consts, CommCtrl, ImgList, Graphics,
+  {$IFDEF USE_JPEG}JPEG,{$ENDIF}
+  ElVCLUtils, LMDTypes, intfLMDBase;
+
+type
+  TElImageList = class(TImageList, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    {$IFDEF USE_JPEG}
+    FUseCompression : Boolean;
+    FCompressionQuality : TJPEGQualityRange;
+    {$endif}
+  protected
+    procedure GetFullImages(Image, Mask: TBitmap);
+    procedure ReadLeft(Reader : TReader);
+    procedure ReadTop(Reader : TReader);
+    procedure WriteLeft(Writer : TWriter);
+    procedure WriteTop(Writer : TWriter);
+    procedure DefineProperties(Filer : TFiler); override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    procedure ReadImg(Stream : TStream);
+    procedure WriteImg(Stream : TStream);
+    function Equal(IL : TElImageList) : Boolean;
+    function getLMDPackage:TLMDPackageID;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    {$IFDEF USE_JPEG}
+    property UseCompression : Boolean read FUseCompression write FUseCompression; { Published }
+    property CompressionQuality : TJPEGQualityRange read FCompressionQuality write FCompressionQuality; { Published }
+    {$ENDIF}
+  end; { TElImageList }
+
+function EncodeRLE(const Source, Target: PByte; Count, BPP: Integer): Integer;
+function DecodeRLE(const Source, Target: Pointer; Count, ColorDepth: Cardinal): Integer;
+
+implementation
+
+end.

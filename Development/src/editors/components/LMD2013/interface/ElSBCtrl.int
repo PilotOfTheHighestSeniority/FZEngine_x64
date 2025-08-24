@@ -1,0 +1,567 @@
+unit ElSBCtrl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElSBCtrl unit
+-------------
+System ScrollBar replacement component
+
+ToDo
+----
++ when scrollbar goes beyond window boundary it erases frame (system scrollbar does the same)
+- when changing activation position of SB needs to be restored. See new TCustomFormCaption.SetActive
+- add support of ELPACK_USE_IMAGEFORM
+-? form support
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Graphics, Controls, Forms, ExtCtrls, StdCtrls,
+  Types,  Classes, Themes,
+
+  LMDThemes, LMDClass,
+  LMDDebugUnit,  ElVCLUtils,
+  {$IFDEF LMD_UNICODE}LMDUnicodeStrings,{$ENDIF}
+  LMDSysIn, LMDProcs, LMDGraphUtils, LMDTypes, LMDHTMLUnit,
+
+  ElXPThemedControl, ElImgFrm, ElComponent, ElHintWnd, ElHook, ElSBHook;
+
+type
+  TElScrollHintNeededEvent = procedure(Sender :TObject; TrackPosition :Integer;
+    var Hint :TLMDString) of object;
+
+  TElScrollBarPart = (sbpNowhere,
+    sbpLeftArrow, sbpRightSndArrow {actually pointing to the left},
+    sbpRightArrow, sbpLeftSndArrow {actually pointing to the right},
+    sbpThumb, sbpLeftTop, sbpRightBottom);
+
+  TElScrollHitTestEvent = procedure(Sender :TObject; X, Y :Integer; var Part :TElScrollBarPart;
+    var DefaultTest :Boolean) of object;
+
+  TElScrollDrawPartEvent = procedure(Sender :TObject; Canvas :TCanvas; R :TRect;
+    Part :TElScrollBarPart; Enabled, Focused, Pressed :Boolean; var DefaultDraw :Boolean) of object;
+
+  TElPaintCrossScrollBarsAreaEvent = procedure(Sender :TObject; Canvas :TCanvas; R :TRect;
+    var DefaultDraw :Boolean) of object;
+
+  TElScrollCode = (escLineUp, escLineDown, escPageUp, escPageDown, escPosition, escTrack, escTop,
+    escBottom, escEndScroll, escSndLineUp, escSndLineDown);
+
+  TElSBScrollEvent = procedure(Sender :TObject; ScrollCode :TElScrollCode; var ScrollPos :Integer;
+                               var DoChange :Boolean) of object;
+
+  TElSecButtonsKind = (sbkOpposite, sbkPage, sbkCustom);
+  TElScrollThumbMode = (etmFixed, etmAuto);
+
+  TElSBController = class;
+
+  TElSBHandlerCustom = class(TPersistent)
+  private
+    { ScrollInfo system data }
+    fMin                  :Integer;
+    fMax                  :Integer;
+    fPage                 :Integer;
+    fPosition             :Integer;
+    fTrackPos             :Integer;
+
+    fKind                 :TScrollBarKind;
+    fBarFlag              :Integer;
+    fLeft, fTop,
+    fWidth, fHeight       :Integer;
+    fScrollBarRect        :TRect;
+    fSBController         :TElSBController;
+    fEnabled              :Boolean;
+    fUseSystemMetrics     :Boolean;
+    fThumbPos             :Integer;
+    fThumbSize            :Integer;
+    fMinThumbSize         :Integer;
+    fThumbMode            :TElScrollThumbMode;
+    fNoSunkenThumb        :Boolean;
+    fButtonSize           :Integer;
+    fFlat                 :Boolean;
+    fActiveFlat           :Boolean;
+    fMouseInControl       :Boolean;
+    fThinFrame            :Boolean;
+    fShowBorder           :Boolean;
+    fDrawArrowFrames      :Boolean;
+    fDrawBars             :Boolean;
+    fBarOffset            :Cardinal;
+    fColor                :TColor;
+    fBarColor             :TColor;
+    fArrowColor           :TColor;
+    fArrowHotTrackColor   :TColor;
+    fShowLeftArrows       :Boolean;
+    fShowRightArrows      :Boolean;
+    fChangeColorsOnScroll :Boolean;
+    fBitmapOwner          :Boolean;
+    fBlendBackground      :Boolean;
+    fShowTrackHint        :Boolean;
+    fNoDisableButtons     :Boolean;
+    fOwnerDraw            :Boolean;
+    fSecondaryButtons     :Boolean;
+    fSecondBtnKind        :TElSecButtonsKind;
+    fIsHTML               :Boolean;
+    fOnChange             :TNotifyEvent;
+    fOnScroll             :TElSBScrollEvent;
+    fOnDrawPart           :TElScrollDrawPartEvent;
+    fOnScrollHintNeeded   :TElScrollHintNeededEvent;
+    fScrollTimer          :TTimer;
+    fThumbOffset,
+    fOrigPos,
+    fOrigCoord            :Integer;
+    fPressedIn,
+    fOrigPressedIn,
+    fMouseOver            :TElScrollBarPart;
+    fHintWnd              :TElHintWindow;
+    fPressedPos           :TPoint;
+    fPressed              :Boolean;
+    fTracking             :Boolean;
+    fScrollTracking       :Boolean;
+    fNoScrollMessages     :Boolean;
+    fAltDisablingArrows   :Boolean;
+    fOnHitTest            :TElScrollHitTestEvent;
+    fVisible              :Boolean;
+    FThemeGlobalMode: Boolean;
+    FThemeMode : TLMDThemeMode;
+    procedure SetKind(newValue: TScrollBarKind);
+    procedure SetPosition(newValue: Integer);
+    procedure SetMax(newValue: Integer);
+    procedure SetMin(newValue: Integer);
+    procedure SetPage(newValue: Integer);
+    function GetVisible:Boolean;
+    procedure SetVisible(Value:Boolean);
+    procedure IntMouseButton(Pressed :Boolean; Btn :TMouseButton; XPos, YPos :SmallInt);
+    procedure IntMouseMove(XPos, YPos :SmallInt);
+    procedure IntMouseEnter(bRedraw:Boolean);
+    procedure IntMouseLeave(bRedraw:Boolean);
+    procedure Invalidate;
+    procedure SetColor(Value:TColor);
+
+    //not usage
+    //function GetCanvas:TCanvas;
+
+    function ClientRect:TRect;
+    procedure SetEnabled(Value:Boolean);
+    function GetFocused:Boolean;
+    function GetHandleAllocated:Boolean;
+    function GetHandle:THandle;
+    function Perform(Msg: Cardinal; WParam, LParam: Longint): Longint;
+    function GetControlOwner:TComponent;
+    function GetComponentState:TComponentState;
+    function GetControl:TWinControl;
+    procedure DoSetPosition(newValue :Integer; Redraw :Boolean);
+    procedure DoSetMax(newValue :Integer; Redraw :Boolean);
+    procedure DoSetMin(newValue :Integer; Redraw :Boolean);
+    procedure DoSetPage(newValue :Integer; Redraw :Boolean);
+    function  ShadowColor: TColor;
+    function  LighterColor: TColor;
+    procedure SetFlat(newValue: Boolean);
+    procedure SetActiveFlat(newValue: Boolean);
+    procedure WMMouseWheel(var Msg: TMessage);
+    procedure OnScrollTimer(Sender: TObject);
+  private
+    procedure SetButtonSize(newValue: Integer);
+    procedure SetThumbMode(newValue: TElScrollThumbMode);
+    procedure SetThumbSize(newValue: Integer);
+    function  GetAutoThumbSize :Integer;
+    function  GetThumbPos :Integer;
+    function  GetTopBtns :Integer;
+    function  GetBottomBtns :Integer;
+    function  AdjustThumbPos :Integer; virtual;
+    function  UpdateThumbPos :Integer; virtual;
+    procedure SetMinThumbSize(newValue: Integer);
+    procedure SetSecondaryButtons(newValue: Boolean);
+    procedure SetOwnerDraw(newValue: Boolean);
+    procedure SetSecondBtnKind(newValue: TElSecButtonsKind);
+
+    procedure SetNoDisableButtons(newValue: Boolean);
+    procedure UpdateScrollingRegion;
+    procedure ShowHintAt(APosition, X, Y: Integer);
+    function  GetButtonSize :Integer;
+    procedure SetIsDesigning(newValue :Boolean);
+    function  GetIsDesigning :Boolean;
+    procedure SetBlendBackground(newValue: Boolean);
+    procedure SetShowLeftArrows(newValue: Boolean);
+    procedure SetShowRightArrows(newValue: Boolean);
+    procedure SetNoSunkenThumb(newValue: Boolean);
+    procedure SetUseSystemMetrics(value: Boolean);
+    procedure UpdateSystemMetrics;
+    procedure SetArrowColor(newValue: TColor);
+    procedure SetArrowHotTrackColor(newValue: TColor);
+    procedure SetShowBorder(newValue: Boolean);
+    procedure SetDrawBars(const Value: Boolean);
+    procedure SetDrawArrowFrames(const Value: Boolean);
+    procedure SetThinFrame(newValue: Boolean);
+    procedure SetBarColor(const Value: TColor);
+    procedure SetBarOffset(const Value: Cardinal);
+    function RightBtnsEnabled: Boolean;
+    function LeftBtnsEnabled: Boolean;
+    procedure RebuildBackground;
+    procedure SetAltDisablingArrows(const Value: Boolean);
+    function GetThumbSize: Integer;
+
+    function GetUseXPThemes: Boolean;
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure ReadUseXPThemes(Reader: TReader);
+    procedure SetUseXPThemes(const Value: Boolean);
+  protected
+
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    function GetDepth:Integer;
+    //not usage
+    //function GetSize:Integer;
+    procedure SetDepth(Value :Integer);
+    function  NoUseSystemMetrics:Boolean;
+    function GetImageForm: TElImageForm;
+    procedure SetImageForm(Value: TElImageForm);
+    procedure ReadThinFramesProperty(Reader: TReader);
+    procedure ReadDrawFramesProperty(Reader: TReader);
+    procedure CreateScrollTimer; virtual;
+    procedure DestroyScrollTimer; virtual;
+    procedure DefineProperties(Filer : TFiler); override;
+  protected
+    fCanvas         :TCanvas;
+    fHintColor      :TColor;
+    fHintTextColor  :TColor;
+    {$IFDEF LMD_UNICODE}
+    fHint           :TLMDString;
+    {$ENDIF IFDEF LMD_UNICODE}
+    fSysBkColor     :Boolean;
+    fStep           :Integer;
+    fUseSystemStep  :Boolean;
+    procedure TriggerChangeEvent; virtual;
+    procedure TriggerScrollEvent(ScrollCode: TElScrollCode; var ScrollPos: Integer;
+      var DoChange: Boolean); virtual;
+    procedure TriggerScrollHintNeededEvent(TrackPosition: Integer; var Hint: TLMDString); virtual;
+    {procedure KeyDown(var Key: Word; Shift: TShiftState);}
+    procedure SetSysBkColor(Value: Boolean);
+    procedure TriggerHitTestEvent(X, Y :Integer; var Part :TElScrollBarPart;
+              var DefaultTest :Boolean); virtual;
+    {$IFDEF LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    {$ENDIF IFDEF LMD_UNICODE}
+    {not usage}{property Canvas:TCanvas read GetCanvas;}
+    property Focused:Boolean read GetFocused;
+    property Control: TWinControl read GetControl;
+    property Handle:THandle read GetHandle;
+    property HandleAllocated:Boolean read GetHandleAllocated;
+    property Owner:TComponent read GetControlOwner;
+    property ComponentState:TComponentState read GetComponentState;
+    {do not publishihed:}
+    property Left:Integer read fLeft write fLeft;
+    property Top:Integer read fTop write fTop;
+    property Width:Integer read fWidth write fWidth;
+    property Height:Integer read fHeight write fHeight;{}
+    //todo: -> SystemColor
+    //property ParentColor default True;
+    property Kind: TScrollBarKind read fKind write SetKind; { Private }
+    property IsDesigning: Boolean read GetIsDesigning write SetIsDesigning default False;
+    property NoScrollMessages: Boolean read fNoScrollMessages write fNoScrollMessages default True;
+    // Read Only Properties:
+    property TrackPos :Integer read fTrackPos;
+    property ThumbPos :Integer read fThumbPos;
+    property MouseInControl :Boolean read fMouseInControl;
+    property MouseOver :TElScrollBarPart read fMouseOver;
+    property Tracking :Boolean read fTracking;
+    property Pressed :Boolean read fPressed;
+    property PressedIn :TElScrollBarPart read fPressedIn;
+    property ScrollTimer: TTimer read fScrollTimer;
+  public
+    { Public declarations }
+    constructor Create(AController:TElSBController);
+    destructor Destroy; override;
+    function IsThemed: Boolean;
+    function GetHitTest(X, Y :Integer) :TElScrollBarPart;
+    procedure Paint(Canvas:TCanvas);
+    {not usage}{procedure EndScroll;}
+    function SetScrollInfo(ScrollInfo: TScrollInfo; Redraw: BOOL): Integer;
+    procedure SyncScrollInfoFromSystem(bRedraw:Boolean);
+    procedure SyncScrollInfo(const SI:TScrollInfo; bRedraw:Boolean);
+    procedure Assign(Source: TPersistent); override;
+    property BarFlag:Integer read fBarFlag;
+  {candidates to publishing}
+  // property fields:
+    // active properties:
+    property Visible:Boolean read GetVisible write SetVisible default True;
+    property Position: Integer read fPosition write SetPosition default 0;
+    property Min: Integer read fMin write SetMin default 0;
+    property Max: Integer read fMax write SetMax default -1;
+    property ScrollTracking: Boolean read fScrollTracking write fScrollTracking default False;
+    property Page: Integer read fPage write SetPage default 14;
+    property Enabled:Boolean read fEnabled write SetEnabled default True;
+    // style properties:
+    property Depth:Integer read GetDepth write SetDepth stored NoUseSystemMetrics;
+    {not usage}{property Size:Integer read GetSize;}
+    property Step:Integer read fStep write fStep default 1;
+    property UseSystemStep:Boolean read fUseSystemStep write fUseSystemStep default True;
+    property Flat: Boolean read fFlat write SetFlat default True;
+    property ActiveFlat: Boolean read fActiveFlat write SetActiveFlat default False;
+    property ButtonSize: Integer read GetButtonSize write SetButtonSize default 17;
+    property ThumbMode: TElScrollThumbMode read fThumbMode write SetThumbMode default etmAuto;
+    property ThumbSize: Integer read GetThumbSize write SetThumbSize default 0;
+    property MinThumbSize: Integer read fMinThumbSize write SetMinThumbSize default 12;
+    property SecondaryButtons: Boolean read fSecondaryButtons write SetSecondaryButtons
+      default False;
+    property SecondBtnKind: TElSecButtonsKind read fSecondBtnKind write SetSecondBtnKind
+      default sbkOpposite;
+    property NoDisableButtons: Boolean read fNoDisableButtons write SetNoDisableButtons
+      default False;
+    property ShowTrackHint: Boolean read fShowTrackHint write fShowTrackHint default False;
+    property Color:TColor read fColor write SetColor default clBtnFace;
+    property ChangeColorsOnScroll: Boolean read fChangeColorsOnScroll write fChangeColorsOnScroll
+      default True;
+    property BlendBackground: Boolean read fBlendBackground write SetBlendBackground default True;
+    property ShowLeftArrows: Boolean read fShowLeftArrows write SetShowLeftArrows default True;
+    property ShowRightArrows: Boolean read fShowRightArrows write SetShowRightArrows default True;
+    property NoSunkenThumb: Boolean read fNoSunkenThumb write SetNoSunkenThumb default False;
+    property UseSystemMetrics: Boolean read fUseSystemMetrics write SetUseSystemMetrics
+      default True;
+    property ShowBorder: Boolean read fShowBorder write SetShowBorder default True;
+    property DrawArrowFrames: Boolean read fDrawArrowFrames write SetDrawArrowFrames default True;
+    property DrawBars: Boolean read fDrawBars write SetDrawBars default True;
+    property BarOffset: Cardinal read fBarOffset write SetBarOffset default 2;
+    property BarColor: TColor read fBarColor write SetBarColor default clBtnShadow;
+    property IsHTML: Boolean read fIsHTML write fIsHTML default False;
+    property ArrowColor: TColor read fArrowColor write SetArrowColor default clBtnText;
+    property ArrowHotTrackColor: TColor read fArrowHotTrackColor write SetArrowHotTrackColor
+      default clHighlight;
+    property ThinFrame: Boolean read fThinFrame write SetThinFrame default False;
+    property HintColor: TColor read fHintColor write fHintColor default clInfoBk;
+    property HintTextColor: TColor read fHintTextColor write fHintTextColor default clInfoText;
+    property SystemBkColor :Boolean read fSysBkColor write SetSysBkColor default True;
+    property AltDisablingArrows: Boolean read fAltDisablingArrows write
+        SetAltDisablingArrows default True;
+    {$IFDEF LMD_UNICODE}
+    property Hint: TLMDString read fHint write SetHint;
+    {$ENDIF IFDEF LMD_UNICODE}
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property OwnerDraw: Boolean read fOwnerDraw write SetOwnerDraw default False;
+  // property events:
+    property OnChange: TNotifyEvent read fOnChange write fOnChange;
+    property OnHitTest: TElScrollHitTestEvent read fOnHitTest write fOnHitTest;
+    property OnScroll: TElSBScrollEvent read fOnScroll write fOnScroll;
+    property OnScrollHintNeeded: TElScrollHintNeededEvent read fOnScrollHintNeeded
+      write fOnScrollHintNeeded;
+    property OnDrawPart: TElScrollDrawPartEvent read fOnDrawPart write fOnDrawPart;
+    property ScrollBarRect :TRect read fScrollBarRect;
+  end; { TElSBHandlerCustom }
+
+  TElSBHandlerCustomClass = class of TElSBHandlerCustom;
+
+  TElCtrlScrollBarStyles = class(TElSBHandlerCustom)
+  published
+    property ActiveFlat;
+    property AltDisablingArrows;
+    property ArrowColor;
+    property ArrowHotTrackColor;
+    property BarOffset;
+    property BarColor;
+    property BlendBackground;
+    property ButtonSize;
+    property ChangeColorsOnScroll;
+    property Color default clBtnFace;
+    //property Depth; mapped to TElScrollBarStyles.Width property:
+    property Width: Integer read GetDepth write SetDepth stored NoUseSystemMetrics;
+    property DrawArrowFrames;
+    property DrawBars;
+    property ShowBorder;
+    property Flat;
+    property HintColor;
+    property HintTextColor;
+    property IsHTML; {??? is this for hint ???}
+    property MinThumbSize;
+    property NoDisableButtons;
+    property NoSunkenThumb;
+    property OwnerDraw;
+    property SecondaryButtons;
+    property SecondBtnKind;
+    property ShowLeftArrows;
+    property ShowRightArrows;
+    property ShowTrackHint;
+    property Step;
+    property SystemBkColor;
+    property ThinFrame;
+    property ThumbMode;
+    property ThumbSize;
+    property UseSystemMetrics;
+    property UseSystemStep;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property ImageForm: TElImageForm read GetImageForm write SetImageForm;
+    // events:
+    property OnChange;
+  end;
+
+  {IFDEF _SB_HOOKIMPEXP_}
+  TSaveWMSetRedraw = (wmsrUnknown, wmsrFalse, wmsrTrue, wmsrFalseNeddRestore);
+  {ENDIF IFDEF _SB_HOOKIMPEXP_}
+
+  TScrollBarTracking = (sbtrNone, sbtrHorizontal, sbtrVertical, sbtrBoth);
+
+  TElSBController = class(TElComponent)
+  protected
+    fElHook             :TElHook;
+  private
+    fSaveCapture        :HWND;
+    FWinCtrl            :TScrollingWinControl;
+    fHElSB              :TElSBHandlerCustom;
+    fVElSB              :TElSBHandlerCustom;
+    fPreventStyleChange :Boolean;
+    // size of each window border:
+    cxLeftEdge          :Integer;
+    cxRightEdge         :Integer;
+    cyTopEdge           :Integer;
+    cyBottomEdge        :Integer;
+    // theme:
+    FThemeGlobalMode: Boolean;
+    FThemeMode : TLMDThemeMode;
+
+    fEmulateMouseWhell  :Boolean;
+    fOnPaintCrossScrollBarsArea :TElPaintCrossScrollBarsAreaEvent;
+    {IFDEF _SB_HOOKIMPEXP_}
+    fSaveWMSetRedraw    :TSaveWMSetRedraw;
+    fVSavePos           :Integer;
+    fHSavePos           :Integer;
+    {ENDIF IFDEF _SB_HOOKIMPEXP_}
+    fUpdateCount        :Integer;
+    FScrollControl      :TWinControl;
+    FScrollBarsTracking: TScrollBarTracking;
+
+    function GetUseXPThemes: Boolean;
+    procedure SetUseXPThemes(Value:Boolean);
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure ReadUseXPThemes(Reader: TReader);
+
+    function GetControl:TWinControl;
+    function GetControlHandleAllocated:Boolean;
+    procedure SetControl(Value:TWinControl);
+    procedure SetScrollBarStyles(BarFlag: Integer; Value: TElSBHandlerCustom);
+    function GetScrollBarsTracking: TScrollBarTracking;
+    procedure SetScrollBarsTracking(Value: TScrollBarTracking);
+    function GetActive:Boolean;
+  protected
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    procedure DefineProperties(Filer:TFiler);override;
+
+    function GetScrollBar(BarFlag :Integer):TElSBHandlerCustom;
+    procedure PaintScrollBar(BarFlag:Integer);
+    procedure SyncScrollInfos(BarFlag: Integer; bRedraw:Boolean);
+    procedure HandleCtrlMsgBefore(Sender: TObject; var Msg: TMessage; var Handled: Boolean);
+    procedure HandleCtrlMsgAfter(Sender: TObject; var Msg: TMessage; var Handled: Boolean);
+    procedure NCPaintScrollBars(WinStyle, ExStyle:Integer);
+    function NCPaint(var Msg:TMessage):Boolean;
+    function NCActivate(var Msg:TMessage):Boolean;
+    function NCCalcSize(var Msg:TMessage):Boolean;
+    function MouseEventHandler(var Msg: TMessage):Boolean;
+    function SBFilterMouseEventHandler(var Msg: TMessage):Boolean;
+    function WMNCHitTest(var Msg :TWMNCHitTest):Boolean;
+    procedure WMCancelMode(var Msg: TWMCancelMode);
+    procedure SetCaptureMouse(bGrab:Boolean);
+    procedure ElSBScrollEvent( Sender :TObject; ScrollCode :TElScrollCode; var ScrollPos :Integer;
+      var DoChange :Boolean);
+    procedure InitiateNCCalcSize;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    function IsScrollingWinControl:Boolean;
+    function GetElSBHandlerClass:TElSBHandlerCustomClass; virtual;
+    procedure UpdateSystemMetrics(bRedraw:Boolean);
+    procedure CreateScrollHook; virtual;
+    procedure DestroyScrollHook; virtual;
+    // Begin: ScrollBar API:
+    procedure SyncScrollInfo(BarFlag: Integer; const SI:TScrollInfo; bRedraw:BOOL); stdcall;
+    procedure ELSettingChange(var Message: TMessage); message EL_SETTINGCHANGE;
+    // End:   ScrollBar API:
+    property EmulateMouseWhell:Boolean read fEmulateMouseWhell write fEmulateMouseWhell
+      default False;
+    property ControlHandleAllocated:Boolean read GetControlHandleAllocated;
+  public
+    constructor Create(AOwner:TComponent);override;
+    destructor Destroy;override;
+    function IsThemed: Boolean;
+    function GetCrossScrollBarsRect:TRect;
+    function DoShowScrollBar(wBar: Integer; bShow: BOOL): BOOL;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    function InternalHitTest(X: integer; Y: integer): integer;
+    property ScrollBar[BarFlag: Integer]: TElSBHandlerCustom read GetScrollBar;
+    property Active:Boolean read GetActive;
+    property ScrollBarsTracking: TScrollBarTracking read GetScrollBarsTracking
+      write SetScrollBarsTracking default sbtrNone;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+  published
+    property  Control:TWinControl read GetControl write SetControl; //???:  move to published
+    property HorzScrollBarStyles: TElSBHandlerCustom index SB_HORZ read fHElSB
+      write SetScrollBarStyles;
+    property VertScrollBarStyles: TElSBHandlerCustom index SB_VERT read fVElSB
+      write SetScrollBarStyles;
+    property OnPaintCrossScrollBarsArea :TElPaintCrossScrollBarsAreaEvent
+      read  fOnPaintCrossScrollBarsArea
+      write fOnPaintCrossScrollBarsArea;
+  end; { TElSBController }
+
+  // for not TScrollingWinControl Control Container:
+  TElCtrlScrollBarStylesTracking = class(TElCtrlScrollBarStyles)
+  published
+    property ScrollTracking;
+  end;
+
+  TElSBControllerTracking = class(TElSBController)
+  protected
+    function GetElSBHandlerClass:TElSBHandlerCustomClass; override;
+  end;
+
+(*
+{$IFDEF MONITORING_MESSAGES}
+var
+  bMonitorMessage:Boolean;
+{$ENDIF}
+*)
+
+function HeightRect(const R:TRect):Integer;
+function WidthRect(const R:TRect):Integer;
+
+implementation
+
+end.

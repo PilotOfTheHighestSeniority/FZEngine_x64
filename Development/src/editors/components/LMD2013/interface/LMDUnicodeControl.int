@@ -1,0 +1,106 @@
+unit LMDUnicodeControl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUnicodeControl unit (YB)
+---------------------------
+The way for creating Unicode controls in VCL. Behavior of unit utilities
+depend of LMD_UNICODE compiler switch state.
+
+Changes
+-------
+Release 8.0 (January 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Controls, Graphics, LMDTypes;
+
+type
+  {$IFDEF _LMD_UNICODEIMPL}
+  TLMDHintWindow = class(TCustomControl)
+  private
+    FActivating: Boolean;
+    FLastActive: Cardinal;
+
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMNCPaint(var Message: TMessage); message WM_NCPAINT;
+    procedure CMTextChanged(var Message: TMessage); message CM_TEXTCHANGED;
+    function  GetCaption: TLMDString;
+    procedure SetCaption(const Value: TLMDString);
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure NCPaint(DC: HDC); virtual;
+    procedure Paint; override;
+    procedure WMPrint(var Message: TMessage); message WM_PRINT;
+  public
+    constructor Create(AOwner: TComponent); override;
+
+    procedure ActivateHint(Rect: TRect; const AHint: TLMDString); virtual;
+    procedure ActivateHintData(Rect: TRect; const AHint: TLMDString;
+                               AData: Pointer); virtual;
+    function  CalcHintRect(MaxWidth: Integer; const AHint: TLMDString;
+                           AData: Pointer): TRect; virtual;
+    function  IsHintMsg(var Msg: TMsg): Boolean; virtual;
+    procedure ReleaseHandle;
+    property  Caption: TLMDString read GetCaption write SetCaption;
+    property  Canvas;
+    property  Color;
+    property  Font;
+  end;
+  {$ELSE}
+  TLMDHintWindow = THintWindow;
+  {$ENDIF}
+
+procedure LMDCreateControlHandle(AControl: TWinControl;
+                                 const AParams: TCreateParams;
+                                 const AStdClassName: TLMDString);
+procedure LMDCreateMDIWindowHandle(AControl: TWinControl;
+                                 const AParams: TCreateParams;
+                                 const AStdClassName: TLMDString);
+function  LMDGetControlText(AControl: TControl): TLMDString;
+procedure LMDSetControlText(AControl: TControl; const AValue: TLMDString);
+function  LMDGetCharFromMsg(const AMessage: TWMChar): TLMDChar;
+
+procedure LMDDefineUnicodeProperties(const AFiler: TFiler; const AInstance: TPersistent);
+
+function  LMDSendMessage(hWnd: HWND; Msg: UINT; wParam: WPARAM;
+                         lParam: LPARAM): LRESULT;
+procedure LMDTextRect(ACanvas: TCanvas; Rect: TRect;
+                      X, Y: Integer; const Text: TLMDString);
+
+implementation
+
+end.

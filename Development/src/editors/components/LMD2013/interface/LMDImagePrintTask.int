@@ -1,0 +1,95 @@
+unit LMDImagePrintTask;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDImagePrintTask unit (RS)
+-----------------------------------
+Base class for all the Print Tasks of printing support package for printing images (graphics)
+(including LMD Chart control etc.).
+
+Changes
+-------
+* Not released yet
+
+###############################################################################}
+
+interface
+
+uses Math, Classes, SysUtils,
+    Windows, Printers, Graphics, Dialogs, Types,
+    LMDCustomComponent, LMDPrinter, LMDDocModel, LMDPrintablePage,
+    LMDCustomPrintTask, LMDPageLayout, LMDSimpleRectPageLayout,
+    LMDLayoutRenderPrintTask, LMDDocElementRenderer;
+
+type
+    TLMDImagePrintMode = (ipmAsIs, ipmFitToPage, ipmFixedSize, ipmFixedPageCount);
+  TLMDCustomImagePrintTask = class(TLMDLayoutRenderPrintTask)
+  private
+    FFixedSizeX: double;
+    FFixedSizeY: double;
+    FMaxPagesCountY: integer;
+    FMaxPagesCountX: integer;
+    FDrawingMode: TLMDImagePrintMode;
+    FStretch: boolean;
+    FKeepRatio: boolean;
+    FPixelFormat: TPixelFormat;
+    procedure SetPixelFormat(const Value: TPixelFormat);
+  protected
+    FPicture: TBitmap;
+    procedure CreateLayoutManager; override;
+    procedure ConstructDocument; override;
+    procedure SetImageSize(ADocImage: TLMDDocImage; APagesX, APagesY: integer);
+    procedure SetExpectedPictureSize; virtual;
+    procedure RenderTargetPicture; virtual;
+  published
+    property About;
+    property DrawingMode: TLMDImagePrintMode read FDrawingMode write FDrawingMode default ipmAsIs;
+    property PixelFormat: TPixelFormat read FPixelFormat write SetPixelFormat default pfDevice;
+    property Stretch: boolean read FStretch write FStretch default false;
+    property KeepRatio: boolean read FKeepRatio write FKeepRatio default false;
+    property FixedSizeX: double read FFixedSizeX write FFixedSizeX;
+    property FixedSizeY: double read FFixedSizeY write FFixedSizeY;
+    property MaxPagesCountX: integer read FMaxPagesCountX write FMaxPagesCountX default 0;
+    property MaxPagesCountY: integer read FMaxPagesCountY write FMaxPagesCountY default 0;
+  end;
+
+  TLMDImagePrintTask = class(TLMDCustomImagePrintTask)
+    procedure SetPicture(const Value: TBitmap);
+  public
+    constructor Create (AOwner: TComponent); override;
+    destructor Destroy; override;  
+  published
+    property Picture: TBitmap read FPicture write SetPicture;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,188 @@
+unit ElLabel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElLabel unit
+------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Graphics, StdCtrls, Messages, Controls, Forms, SysUtils,
+  Types, UxTheme, Themes,
+
+  ElCLabel, ElXPThemedControl,
+
+  {$ifdef LMD_ELUNISCRIBE}LMDUsp10, LMDUniscribeStrings, {$ENDIF}
+  LMDTypes, LMDThemes, LMDGraphUtils;
+
+type
+  TElLabelTextStyle = (ltsNormal, ltsEmbossed, ltsRecessed, ltsOutlined);
+  TElLabelEffectStyle = (lesNone, lesShadow, lesExtrude);
+  TElLabelExtrudePosition = (lepLeft, lepLeftTop, lepTop, lepRightTop, lepRight,
+    lepRightBottom, lepBottom, lepLeftBottom);
+
+  TElLabel = class(TCustomElLabel)
+  private
+    FAngle: integer;
+    FBuffer: TBitmap;
+    FDarkColor: TColor;
+    FDepth: integer;
+    FDisabledDarkColor: TColor;
+    FDisabledLightColor: TColor;
+    FEffect: TElLabelEffectStyle;
+    FFarColor: TColor;
+    FLightColor: TColor;
+    FNearColor: TColor;
+    FOutlineColor: TColor;
+    FPosition: TElLabelExtrudePosition;
+    FShadowColor: TColor;
+    FStriated: boolean;
+    FStyle: TElLabelTextStyle;
+    FXOffset: integer;
+    FYOffset: integer;
+    {$ifdef LMD_UNICODE}
+    {$ifdef LMD_ELUNISCRIBE}
+    FUniscribeString: TLMDUniscribeStrings;
+    {$endif}
+    {$endif}
+    procedure SetAngle(Value: integer);
+    procedure SetDarkColor(const Value: TColor);
+    procedure SetDepth(const Value: integer);
+    procedure SetDisabledDarkColor(const Value: TColor);
+    procedure SetDisabledLightColor(const Value: TColor);
+    procedure SetEffect(const Value: TElLabelEffectStyle);
+    procedure SetExtrudePosition(const Value: TElLabelExtrudePosition);
+    procedure SetFarColor(const Value: TColor);
+    procedure SetLightColor(const Value: TColor);
+    procedure SetNearColor(const Value: TColor);
+    procedure SetOutlineColor(const Value: TColor);
+    procedure SetShadowColor(const Value: TColor);
+    procedure SetStriated(const Value: boolean);
+    procedure SetStyle(const Value: TElLabelTextStyle);
+    procedure SetXOffset(const Value: integer);
+    procedure SetYOffset(const Value: integer);
+  protected
+    procedure DoDrawText(var Rect: TRect; Flags: longint);override;
+
+    procedure DrawDisabledText(Canvas: TCanvas; var Rect: TRect; Text: TLMDString;
+        Flags: longint); virtual;
+    procedure DrawEffect(Canvas: TCanvas; var Rect: TRect; Flags: longint); dynamic;
+    procedure DrawExtrusion(Canvas: TCanvas; var Rect: TRect; Text: TLMDString;
+        Flags: longint; NearColor, FarColor: TColor);
+    procedure DrawNormalText(Canvas: TCanvas; var Rect: TRect; Text: TLMDString;
+        Flags: longint);
+    procedure DrawOutlinedText(Canvas: TCanvas; var Rect: TRect; Text: TLMDString;
+        Flags: longint; OutlineColor: TColor);
+    procedure DrawRaisedText(Canvas: TCanvas; var Rect: TRect; Text: TLMDString;
+        Flags: longint; LeftTop, RightBottom: TColor);
+    procedure DrawShadow(Canvas: TCanvas; var Rect: TRect; Text: TLMDString; Flags:
+        longint; X, Y: integer; ShadowColor: TColor);
+    procedure DrawText(Canvas: TCanvas; var Rect: TRect; Flags: longint); dynamic;
+    procedure Paint; override;
+
+    procedure SetName(const Value: TComponentName); override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+
+    property Angle: integer read FAngle write SetAngle default 0;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+  published
+    property DarkColor: TColor read FDarkColor write SetDarkColor default clBtnShadow;
+    property Depth: integer read FDepth write SetDepth default 10;
+    property DisabledDarkColor: TColor read FDisabledDarkColor write SetDisabledDarkColor default clBtnShadow;
+    property DisabledLightColor: TColor read FDisabledLightColor write SetDisabledLightColor default clBtnHighlight;
+    property Effect: TElLabelEffectStyle read FEffect write SetEffect default lesNone;
+    property ExtrudePosition: TElLabelExtrudePosition read FPosition write SetExtrudePosition default lepRightBottom;
+    property FarColor: TColor read FFarColor write SetFarColor default clBlack;
+    property LightColor: TColor read FLightColor write SetLightColor default clBtnHighlight;
+    property NearColor: TColor read FNearColor write SetNearColor default clBlack;
+    property OutlineColor: TColor read FOutlineColor write SetOutlineColor default clWhite;
+    property ShadowColor: TColor read FShadowColor write SetShadowColor default clBtnShadow;
+    property Striated: boolean read FStriated write SetStriated default False;
+    property Style: TElLabelTextStyle read FStyle write SetStyle default ltsNormal;
+    property XOffset: integer read FXOffset write SetXOffset default 2;
+    property YOffset: integer read FYOffset write SetYOffset default 2;
+    property Transparent default true;
+    property EndEllipsis;
+
+    property Align;
+    property Alignment;
+    property AutoSize;
+    property Anchors;
+    property BiDiMode;
+    property Constraints;
+    property Color;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property FocusControl;
+    property Font;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowAccelChar;
+    property ShowHint;
+    property Layout;
+    property Visible;
+    property WordWrap;
+
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnStartDock;
+    property OnStartDrag;
+
+  end;
+
+implementation
+
+end.

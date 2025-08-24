@@ -1,0 +1,304 @@
+unit ElMenuBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElMenuBar unit
+-------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Controls,
+  Messages,
+  Buttons,
+  Graphics,
+  Classes,
+  Forms,
+  Windows,
+  Menus,
+  SysUtils,
+  Types,
+  ToolWin,
+
+  LMDTypes,
+  LMDSysIn,
+  LMDGraph,
+  LMDClass,
+  ElHook,
+  ElShadowWindow,
+  ElToolbar,
+  ElPopBtn,
+  ElMenus,
+  ElVCLUtils;
+
+const
+  EL_ACTIVATEMENU = WM_USER + 692;
+  EL_SHORTCUT     = WM_USER + 693;
+  EL_CANCELMENU   = WM_USER + 694;
+  EL_REFOCUSBUTTON= WM_USER + 695;
+  EL_SHOWMENU     = WM_USER + 696;
+
+type
+  TElMenuBarButton = class(TCustomElToolButton)
+  private
+    FMenuItem: TElMenuItem;
+    FMouseMenu: boolean;
+    FOnDrawItem: TMenuDrawItemEvent;
+    FShadow: TElShadow;
+    FOnAdvancedDrawItem: TAdvancedMenuDrawItemEvent;
+  protected
+    procedure DoPullMenu; override;
+    function Focused: Boolean; override;
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+    procedure MouseMove(Shift : TShiftState; X, Y : Integer); override;
+    procedure Paint; override;
+    function MeasureButton(LockHeight : boolean): TPoint; override;
+    procedure DoClick; override;
+    procedure WndProc(var Message : TMessage); override;
+    procedure CopyFromMenuItem(Item : TElMenuItem);
+    procedure MasterChange(Sender : TObject; MenuItem : TElMenuItem; Rebuild: boolean);
+    procedure MouseUp(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+    procedure CMDialogChar(var Message : TCMDialogChar); message CM_DIALOGCHAR;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    property ParentFont;
+  end;
+
+  TElSystemButton = class (TElPopupButton)
+  private
+    FButtonType: Cardinal;
+  protected
+    procedure Paint; override;
+  public
+    property ButtonType: Cardinal read FButtonType write FButtonType;
+  end;
+
+  TElMenuBar = class(TCustomElToolbar)
+  protected
+    FFocusedButton: TElMenuBarButton;
+    FHook         : TElHook;
+    FInMenu       : boolean;
+    FDroppedDown  : boolean;
+    FInitSelect   : boolean;
+    FMenu: TElMainMenu;
+    IgnoreAltDn,
+    IgnoreAltUp   : boolean;
+    OldFocus      : HWND;
+    FLastMousePos : TPoint;
+    FIntMenu      : TElPopupMenu;
+    FChFocusButton: boolean;
+    FSysButton: TElPopupButton;
+    FSysMinButton,
+    FSysCloseButton,
+    FSysRestoreButton: TElSystemButton;
+    FActiveMDIForm: HWND;
+    FSysMenu: HMENU;
+    procedure PullDownMenuDropDown(Sender: TObject);
+    procedure OnSystemMDIButtonClick(Sender: TObject);
+    procedure CheckChildWindowChanging(AHandle: HWND; ACommand: Word);
+    procedure ShowMDIButtons(AHandle: HWND);
+    procedure HideMDIButtons();
+    procedure AlignSysMDIButtons();
+
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure SetRightToLeft(Value: Boolean);override;
+    procedure CancelMenu(ManualCancel : boolean);
+    procedure CMMenuChanged(var Message: TMessage); message CM_MENUCHANGED;
+    function GetButtonClass: TElToolButtonClass; override;
+    procedure GetFont;
+    procedure Loaded; override;
+    procedure MouseOut; override;
+    procedure Notification(AComponent : TComponent; Operation : TOperation);
+        override;
+    procedure OnBeforeHook(Sender : TObject; var Message : TMessage; var Handled :
+        boolean);
+    procedure OnAfterHook(Sender : TObject; var Message : TMessage; var Handled :
+        boolean);
+    procedure PopupMenuPopup(Sender : TObject);
+    procedure RebuildMenuBar;
+    procedure SetFocusedButton(Value: TElMenuBarButton);
+    procedure SetMenu(Value: TElMainMenu);
+    procedure SetParent(AParent: TWinControl); override;
+    procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure ElActivateMenu(var Message: TMessage); message EL_ACTIVATEMENU;
+    procedure PopupMenuEndPopup(Sender : TObject; ManualCancel : boolean);
+    procedure PopupMenuNavigateKey(Sender : TObject; Key : Word);
+    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Message: TWMSetFocus); message WM_KILLFOCUS;
+    procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure SetOrientation(newValue : TElBarOrientation); override;
+    procedure ELShortcut(var Message: TMessage); message EL_SHORTCUT;
+    procedure ELCancelMenu(var Message: TMessage); message EL_CANCELMENU;
+    procedure CopyMenuProperties;
+    procedure MasterChange(Sender : TObject; MenuItem : TElMenuItem; Rebuild :
+        boolean);
+    procedure ELRefocusButton(var Message: TMessage); message EL_REFOCUSBUTTON;
+    procedure WMCancelMode(var Message: TWMCancelMode); message WM_CANCELMODE;
+    property FocusedButton: TElMenuBarButton read FFocusedButton write
+        SetFocusedButton;
+    procedure DoThemeChanged; override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure PopupWndProc(var Message : TMessage);
+    procedure RequestAlign; override;
+    published
+    property ParentFont;
+    property TabOrder;
+    property Font;
+    property BorderSides;
+    property BorderColorDkShadow;
+    property BorderColorFace;
+    property BorderColorShadow;
+    property BorderColorHighlight;
+    property BorderColorWindow;
+    property BorderType;
+    property AlphaLevel;
+    property AlwaysPaintBackground;
+    property Background;
+    property BackgroundType;
+    property GradientEndColor;
+    property GradientStartColor;
+    property GradientSteps;
+    property Alignment;
+    property Layout;
+    property OwnerDraw;
+    property ImageForm;
+    property TopGrabHandle;
+    property RightGrabHandle;
+    property LeftGrabHandle;
+    property BottomGrabHandle;
+
+    property Enabled;
+    property MouseCapture default False;
+    property ParentColor;
+    property ParentCtl3D;
+    property ShowHint;
+    property Visible;
+    property OnResize;
+    property ParentShowHint;
+    property Resizable;
+    property Movable;
+    property OnMove;
+    property OnPaint;
+
+    property SizeGrip;
+    property Align nodefault;
+    property BevelSpaceColor;
+    property BevelWidth;
+    property BorderStyle;
+    property BorderWidth;
+    property BevelInner  default bvNone;
+    property BevelOuter  default bvNone;
+    property BtnOffsHorz default 1;
+    property BtnOffsVert default 1;
+    property GlyphLayout default blGlyphLeft;
+    property Menu: TElMainMenu read FMenu write SetMenu;
+    property MinSize nodefault;
+    property ShowCaption default true;
+    property RightToLeft;
+    property BtnWidth;
+    property BtnHeight;
+    property AutoWrap;
+    property ShowGlyph;
+    property LargeSize;
+    property LargeBtnWidth;
+    property LargeBtnHeight;
+    property Spacing;
+    property Margin;
+    property Flat;
+    property AutoSize;
+    property ButtonColor;
+    property ButtonImageForm;
+    property Orientation;
+
+    property UseLargeGlyphs;
+    property Images;
+    property HotImages;
+    property DisabledImages;
+    property DownImages;
+    property AlphaForImages;
+    property AlphaForHotImages;
+    property AlphaForDisabledImages;
+    property AlphaForDownImages;
+    property UseImageList;
+    property TransparentButtons;
+    property ThinButtons;
+    property Storage;
+    property StoragePath;
+    property AdjustButtonWidth;
+    property AdjustButtonHeight;
+
+    property ShowBorder;
+    property ShowMoreMenu;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+  end;
+
+  TLMDWndHoolHelper = class
+  private
+    FMenusList: TList;
+    function GetItem(AIndex: Integer): TElMenuBar;
+    function GetCount(): Integer;
+  public
+    constructor Create();
+    destructor Destroy(); override;
+    procedure Subscribe(AnElMenuBar: TElMenuBar);
+    procedure Unsubsribe(AnElMenuBar: TElMenuBar);
+
+    property Count: Integer read GetCount;
+    property Items[Index: Integer]: TElMenuBar read GetItem;
+  end;
+
+procedure CopyElMenuItems(Dest: TElMenuItem; Source: TElMenuItem; MenuItemClass:
+  TElMenuItemClass);
+
+function HookProc(code: Integer; wparam: WPARAM; lparam: LPARAM): LRESULT stdcall;
+
+implementation
+
+end.

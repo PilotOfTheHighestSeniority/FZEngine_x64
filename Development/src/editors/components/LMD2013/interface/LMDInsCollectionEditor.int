@@ -1,0 +1,130 @@
+unit LMDInsCollectionEditor;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsCollectionEditor unit (RS)
+--------------------------------
+Collection Editor Dialog
+
+Changes
+-------
+Release 4.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, ExtCtrls, Classes, ActnList, Menus, ImgList,
+  Controls, StdCtrls, ComCtrls, ToolWin, Variants, Graphics, Forms, Dialogs,
+  LMDUnicode, LMDTypes, LMDInsClass, LMDInsPropInsp, LMDInsEditorWnds;
+
+type
+  {************************ TLMDCollectionEditorDialog ************************}
+
+  // We use this to refer to an item because we have no way
+  // of being notified of item's desctruction.
+
+  TLMDItemReference = class
+  public
+    Id: Integer; // The unique ID of a collection item.
+  end;
+
+  TLMDCollectionEditorDialog = class(TForm)
+    ToolBar1: TToolBar;
+    tbAdd: TToolButton;
+    tbDelete: TToolButton;
+    ToolButton4: TToolButton;
+    tbMoveUp: TToolButton;
+    tbMoveDown: TToolButton;
+    lbItems: TListBox;
+    PopupMenu1: TPopupMenu;
+    A1: TMenuItem;
+    Delete1: TMenuItem;
+    N1: TMenuItem;
+    Moveup1: TMenuItem;
+    Movedown1: TMenuItem;
+    N2: TMenuItem;
+    miToolbar: TMenuItem;
+    ActionList1: TActionList;
+    acAdd: TAction;
+    acDelete: TAction;
+    acMoveUp: TAction;
+    acMoveDown: TAction;
+    Timer1: TTimer;
+    Images: TImageList;
+    procedure acAddExecute(Sender: TObject);
+    procedure acDeleteExecute(Sender: TObject);
+    procedure acMoveUpExecute(Sender: TObject);
+    procedure miToolbarClick(Sender: TObject);
+    procedure lbItemsClick(Sender: TObject);
+    procedure acMoveDownExecute(Sender: TObject);
+    procedure Timer1Timer(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure acDeleteUpdate(Sender: TObject);
+    procedure acMoveUpUpdate(Sender: TObject);
+    procedure acMoveDownUpdate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure FormActivate(Sender: TObject);
+  private
+    FCallbacks: TLMDEditorWindowCallbacks;
+    FColl:      TCollection;
+    FColOwner:  TComponent;
+
+    procedure CallbacksCommand(Sender: TObject;
+                               ACommand: TLMDEditorWndCommand);
+
+    function  GetColItem(AIndex: Integer): TCollectionItem;
+    function  InfoById(Id: Integer): TLMDItemReference;
+    function  GetItemName(ItemIndex: Integer): TLMDString;
+    procedure SelectItemById(Id: Integer);
+    procedure SetFreeNotification;
+
+    procedure DeleteSelected;
+
+    procedure UpdateListBox;
+    procedure UpdateDesignerSelection;
+    procedure UpdateStayOnTop;
+  protected
+    procedure Notification(AComponent: TComponent;
+                           Operation: TOperation); override;
+  public
+    class procedure OpenEditor(ACallbacks: TLMDEditorWindowCallbacks;
+                               AValue: TCollection);
+  end;
+
+var
+  EditorList: TList;
+
+implementation
+
+end.

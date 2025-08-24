@@ -1,0 +1,752 @@
+unit LMDPNGImage;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPNGImage unit - Core PNG Library (AH)
+----------------------------------------
+This unit implements the core PNG library used in all LMD Innovative packages.
+This code is based on PNGDelphi code by Gustavo Huffenbacher Daud and used
+by permission of the author.
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (July 2006)
+ - Initial Release
+
+LMD2009
+ [+] Updated to 1.564 PngDelphi - latest free version.
+
+###############################################################################}
+
+{Portable Network Graphics Delphi 1.5       (29 June 2005)    }
+
+{This is the latest implementation for TPngImage component    }
+{It's meant to be a full replacement for the previous one.    }
+{There are lots of new improvements, including cleaner code,  }
+{full partial transparency support, speed improvements,       }
+{saving using ADAM 7 interlacing, better error handling, also }
+{the best compression for the final image ever. And now it's  }
+{truly able to read about any png image.                      }
+
+{Website link   : pngdelphi.sourceforge.net}
+{Gustavo Huffenbacher Daud}
+
+interface
+
+{Triggers avaliable (edit the fields bellow)}
+{$TYPEDADDRESS OFF}
+{$RANGECHECKS OFF} {$J+}
+
+uses
+ Windows, Classes, Graphics, SysUtils{$IFDEF LMD_DEBUG}, Dialogs{$ENDIF},
+ LMDZlib, LMDZCommonUnit, LMDZCompressUnit, LMDZUnCompressUnit, LMDRTLXConst,
+ LMDProcs, LMDTypes, LMDFiles, Math;
+
+const
+  {ZLIB constants}
+  ZLIBErrors: Array[-6..2] of string = ('incompatible version (-6)',
+    'buffer error (-5)', 'insufficient memory (-4)', 'data error (-3)',
+    'stream error (-2)', 'file error (-1)', '(0)', 'stream end (1)',
+    'need dictionary (2)');
+
+  {Avaliable PNG filters for mode 0}
+  FILTER_NONE    = 0;
+  FILTER_SUB     = 1;
+  FILTER_UP      = 2;
+  FILTER_AVERAGE = 3;
+  FILTER_PAETH   = 4;
+
+  {Avaliable color modes for PNG}
+  COLOR_GRAYSCALE      = 0;
+  COLOR_RGB            = 2;
+  COLOR_PALETTE        = 3;
+  COLOR_GRAYSCALEALPHA = 4;
+  COLOR_RGBALPHA       = 6;
+
+type
+  {Error types}
+  ELMDPNGOutMemory = class(Exception);
+  ELMDPNGError = class(Exception);
+  ELMDPNGUnexpectedEnd = class(Exception);
+  ELMDPNGInvalidCRC = class(Exception);
+  ELMDPNGInvalidIHDR = class(Exception);
+  ELMDPNGMissingMultipleIDAT = class(Exception);
+  ELMDPNGZLIBError = class(Exception);
+  ELMDPNGInvalidPalette = class(Exception);
+  ELMDPNGInvalidFileHeader = class(Exception);
+  ELMDPNGIHDRNotFirst = class(Exception);
+  ELMDPNGNotExists = class(Exception);
+  ELMDPNGSizeExceeds = class(Exception);
+  ELMDPNGMissingPalette = class(Exception);
+  ELMDPNGUnknownCriticalChunk = class(Exception);
+  ELMDPNGUnknownCompression = class(Exception);
+  ELMDPNGUnknownInterlace = class(Exception);
+  ELMDPNGNoImageData = class(Exception);
+  ELMDPNGCouldNotLoadResource = class(Exception);
+  ELMDPNGCannotChangeTransparent = class(Exception);
+  ELMDPNGHeaderNotPresent = class(Exception);
+  ELMDPNGInvalidNewSize = class(Exception);
+  ELMDPNGInvalidSpec = class(Exception);
+  ELMDPNGInvalidSourceSize = class(Exception);
+  ELMDPNGDifferentBitDepth = class(Exception);
+
+type
+  {Direct access to pixels using R,G,B}
+  TRGBLine = array[word] of TRGBTriple;
+  pRGBLine = ^TRGBLine;
+
+  PRGBALine = ^TRGBALine;
+  TRGBALine = array[word] of TRGBQuad;
+
+  {Same as TBitmapInfo but with allocated space for}
+  {palette entries}
+  TMAXBITMAPINFO = packed record
+    bmiHeader: TBitmapInfoHeader;
+    bmiColors: packed array[0..255] of TRGBQuad;
+  end;
+
+  {Transparency mode for pngs}
+  TLMDPNGTransparencyMode = (ptmNone, ptmBit, ptmPartial);
+  {Pointer to a cardinal type}
+  PCardinal = ^Cardinal;
+  {Access to a rgb pixel}
+  PLMDPNGRGBPixel = ^TLMDPNGRGBPixel;
+  TLMDPNGRGBPixel = packed record
+    B, G, R: Byte;
+  end;
+
+  {Pointer to an array of bytes type}
+  TByteArray = Array[Word] of Byte;
+  PByteArray = ^TByteArray;
+
+  {Forward}
+  TLMDPNGObject = class;
+  PPointerArray = ^TPointerArray;
+  TPointerArray = Array[Word] of Pointer;
+
+  {Contains a list of objects}
+  TLMDPNGPointerList = class
+  private
+    fOwner: TLMDPNGObject;
+    fCount : Cardinal;
+    fMemory: pPointerArray;
+    function GetItem(Index: Cardinal): Pointer;
+    procedure SetItem(Index: Cardinal; const Value: Pointer);
+  protected
+    {Removes an item}
+    function Remove(Value: Pointer): Pointer; virtual;
+    {Inserts an item}
+    procedure Insert(Value: Pointer; Position: Cardinal);
+    {Add a new item}
+    procedure Add(Value: Pointer);
+    {Returns an item}
+    property Item[Index: Cardinal]: Pointer read GetItem write SetItem;
+    {Set the size of the list}
+    procedure SetSize(const Size: Cardinal);
+    {Returns owner}
+    property Owner: TLMDPNGObject read fOwner;
+  public
+    {Returns number of items}
+    property Count: Cardinal read fCount write SetSize;
+    {Object being either created or destroyed}
+    constructor Create(AOwner: TLMDPNGObject);
+    destructor Destroy; override;
+  end;
+
+  {Forward declaration}
+  TLMDPNGChunk = class;
+  TLMDPNGChunkClass = class of TLMDPNGChunk;
+
+  {Same as TLMDPNGPointerList but providing typecasted values}
+  TLMDPNGList = class(TLMDPNGPointerList)
+  private
+    {Used with property Item}
+    function GetItem(Index: Cardinal): TLMDPNGChunk;
+  public
+    {Finds the first chunk of this class}
+    function FindChunk(ChunkClass: TLMDPNGChunkClass): TLMDPNGChunk;
+    {Removes an item}
+    procedure RemoveChunk(Chunk: TLMDPNGChunk); overload;
+    {Add a new chunk using the class from the parameter}
+    function Add(ChunkClass: TLMDPNGChunkClass): TLMDPNGChunk;
+    {Returns pointer to the first chunk of class}
+    function ItemFromClass(ChunkClass: TLMDPNGChunkClass): TLMDPNGChunk;
+    {Returns a chunk item from the list}
+    property Item[Index: Cardinal]: TLMDPNGChunk read GetItem;
+  end;
+
+  {Forward}
+  TLMDPNGChunkIHDR = class;
+  TLMDPNGChunkpHYs = class;
+  {Interlace method}
+  TInterlaceMethod = (imNone, imAdam7);
+  {Compression level type}
+  TCompressionLevel = 0..9;
+  {Filters type}
+  TFilter = (pfNone, pfSub, pfUp, pfAverage, pfPaeth);
+  TFilters = set of TFilter;
+
+  {Png implementation object}
+  TLMDPNGObject = class(TGraphic)
+  private
+    fCanvas: TCanvas;
+    {Filters to test to encode}
+    fFilters: TFilters;
+    {Compression level for ZLIB}
+    fCompressionLevel: TCompressionLevel;
+    {Maximum size for IDAT chunks}
+    fMaxIdatSize: Integer;
+    {Returns if image is interlaced}
+    fInterlaceMethod: TInterlaceMethod;
+    {Chunks object}
+    fChunkList: TLMDPNGList;
+    {Clear all chunks in the list}
+    procedure ClearChunks;
+    {Returns if header is present}
+    function HeaderPresent: Boolean;
+    procedure GetPixelInfo(var LineSize, Offset: Cardinal);
+    {Returns linesize and byte offset for pixels}
+    procedure SetMaxIdatSize(const Value: Integer);
+    function GetAlphaScanline(const LineIndex: Integer): pByteArray;
+    function GetScanline(const LineIndex: Integer): Pointer;
+    {$IFDEF LMDPNG_LMDPNG_STORE16BITS}
+    function GetExtraScanline(const LineIndex: Integer): Pointer;
+    {$ENDIF}
+    function GetPixelInformation: TLMDPNGChunkpHYs;
+    function GetTransparencyMode: TLMDPNGTransparencyMode;
+    function GetTransparentColor: TColor;
+    procedure SetTransparentColor(const Value: TColor);
+  protected
+    {Being created}
+    BeingCreated: Boolean;
+    {Inverse gamma table values}
+    InverseGamma: Array[Byte] of Byte;
+    procedure InitializeGamma;
+    {Returns the image palette}
+    function GetPalette: HPALETTE; override;
+    procedure SetPalette(Value: HPALETTE); override;
+    procedure DoSetPalette(Value: HPALETTE; const UpdateColors: Boolean);
+    {Returns/sets image width and height}
+    function GetWidth: Integer; override;
+    function GetHeight: Integer; override;
+    procedure SetWidth(Value: Integer); override;
+    procedure SetHeight(Value: Integer); override;
+    {Assigns from another TPNGObject}
+    procedure AssignPNG(Source: TLMDPNGObject);
+    {Returns if the image is empty}
+    function GetEmpty: Boolean; override;
+    {Used with property Header}
+    function GetHeader: TLMDPNGChunkIHDR;
+    {Draws using partial transparency}
+    procedure DrawPartialTrans(DC: HDC; ARect: TRect);
+    {Returns if the image is transparent}
+    function GetTransparent: Boolean; override;
+    {Returns a pixel}
+    function GetPixels(const X, Y: Integer): TColor; virtual;
+    procedure SetPixels(const X, Y: Integer; const Value: TColor); virtual;
+  public
+    {Gamma table array}
+    GammaTable: Array[Byte] of Byte;
+    {Resizes the PNG image}
+    procedure Resize(const CX, CY: Integer);
+    {Rotate PNG Image}
+    procedure Rotate(AAngle: Real; const AOldCenter: TPoint; var ANewCenter: TPoint);
+    {Generates alpha information}
+    procedure CreateAlpha;
+    {Removes the image transparency}
+    procedure RemoveTransparency;
+    {Transparent color}
+    property TransparentColor: TColor read GetTransparentColor write SetTransparentColor;
+    {Add text chunk, TLMDPNGChunkTEXT, TLMDPNGChunkzTXT}
+    procedure AddtEXt(const Keyword, Text: AnsiString);
+    procedure AddzTXt(const Keyword, Text: AnsiString);
+    {Saves to clipboard format (thanks to Antoine Pottern)}
+    procedure SaveToClipboardFormat(var AFormat: Word; var AData: THandle; var APalette: HPalette); override;
+    procedure LoadFromClipboardFormat(AFormat: Word; AData: THandle; APalette: HPalette); override;
+    {Calling errors}
+    procedure RaiseError(ExceptionClass: ExceptClass; Text: String);
+    function HasPixelInformation: Boolean;
+    property PixelInformation: TLMDPNGChunkpHYs read GetPixelInformation;
+
+    {Returns a scanline from png}
+    property Scanline[const Index: Integer]: Pointer read GetScanline;
+    {$IFDEF LMDPNG_STORE16BITS}
+    property ExtraScanline[const Index: Integer]: Pointer read GetExtraScanline;
+    {$ENDIF}
+    property AlphaScanline[const Index: Integer]: pByteArray read GetAlphaScanline;
+
+    procedure DrawUsingPixelInformation(Canvas: TCanvas; Point: TPoint);
+
+    {Canvas}
+    property Canvas: TCanvas read fCanvas;
+    {Returns pointer to the header}
+    property Header: TLMDPNGChunkIHDR read GetHeader;
+    {Returns the transparency mode used by this png}
+    property TransparencyMode: TLMDPNGTransparencyMode read GetTransparencyMode;
+    {Assigns from another object}
+    procedure Assign(Source: TPersistent);override;
+    {Assigns to another object}
+    procedure AssignTo(Dest: TPersistent); override;
+    {Assigns from a windows bitmap handle}
+    procedure AssignHandle(Handle: HBitmap; Transparent: Boolean; TransparentColor: ColorRef);
+    {Assigns from a windows icon handle}
+    procedure AssignIcon(Handle: HIcon);
+    {Mask Rect by alpha from other PNG}
+    procedure MaskRect(const ADest: TRect; APng: TLMDPngObject);
+    {Copy Rect from other PNG}
+    procedure CopyRect(const ADest: TRect; APng: TLMDPngObject; const ASource: TRect);
+    {Draws the image into a canvas}
+    procedure DrawAt(ACanvas: TCanvas; const X, Y: integer);
+    {Draws the image into a canvas}
+    procedure Draw(ACanvas: TCanvas; const Rect: TRect); override;
+    {Width and height properties}
+    property Width: Integer read GetWidth;
+    property Height: Integer read GetHeight;
+    {Returns if the image is interlaced}
+    property InterlaceMethod: TInterlaceMethod read fInterlaceMethod write fInterlaceMethod;
+    {Filters to test to encode}
+    property Filters: TFilters read fFilters write fFilters;
+    {Maximum size for IDAT chunks, default and minimum is 65536}
+    property MaxIdatSize: Integer read fMaxIdatSize write SetMaxIdatSize;
+    {Property to return if the image is empty or not}
+    property Empty: Boolean read GetEmpty;
+    {Compression level}
+    property CompressionLevel: TCompressionLevel read fCompressionLevel
+      write fCompressionLevel;
+    {Access to the chunk list}
+    property Chunks: TLMDPNGList read fChunkList;
+    {Object being created and destroyed}
+    constructor Create; override;
+    constructor CreateBlank(ColorType, Bitdepth: Cardinal; cx, cy: Integer);
+    destructor Destroy; override;
+    procedure LoadFromStream(Stream: TStream); override;
+    procedure SaveToStream(Stream: TStream); override;
+    {Loading the image from resources}
+    procedure LoadFromResourceName(Instance: HInst; const Name: String);
+    procedure LoadFromResourceID(Instance: HInst; ResID: Integer);
+
+    procedure LoadFromFile(const AFilename: TLMDString); reintroduce;
+    procedure SaveToFile(const AFilename: TLMDString); reintroduce;
+    
+    {Access to the png pixels}
+    property Pixels[const X, Y: Integer]: TColor read GetPixels write SetPixels;
+    {Palette property}
+    property Palette: HPalette read GetPalette write SetPalette;
+  end;
+
+  {Chunk name object}
+  TLMDPNGChunkName = Array[0..3] of AnsiChar;
+
+  {Global chunk object}
+  TLMDPNGChunk = class
+  private
+    {Contains data}
+    fData: Pointer;
+    fDataSize: Cardinal;
+    {Stores owner}
+    fOwner: TLMDPNGObject;
+    {Stores the chunk name}
+    fName: TLMDPNGChunkName;
+    {Returns pointer to the TLMDPNGChunkIHDR}
+    function GetHeader: TLMDPNGChunkIHDR;
+    {Used with property index}
+    function GetIndex: Integer;
+    {Should return chunk class/name}
+    class function GetName: AnsiString; virtual;
+    {Returns the chunk name}
+    function GeTLMDPNGChunkName: AnsiString;
+  public
+    {Returns index from list}
+    property Index: Integer read GetIndex;
+    {Returns pointer to the TLMDPNGChunkIHDR}
+    property Header: TLMDPNGChunkIHDR read GetHeader;
+    {Resize the data}
+    procedure ResizeData(const NewSize: Cardinal);
+    {Returns data and size}
+    property Data: Pointer read fData;
+    property DataSize: Cardinal read fDataSize;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); virtual;
+    {Returns owner}
+    property Owner: TLMDPNGObject read fOwner;
+    {Being destroyed/created}
+    constructor Create(Owner: TLMDPNGObject); virtual;
+    destructor Destroy; override;
+    {Returns chunk class/name}
+    property Name: AnsiString read GeTLMDPNGChunkName;
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; virtual;
+    {Saves the chunk to a stream}
+    function SaveData(Stream: TStream): Boolean;
+    function SaveToStream(Stream: TStream): Boolean; virtual;
+  end;
+
+  {Chunk classes}
+  TLMDPNGChunkIEND = class(TLMDPNGChunk);     {End chunk}
+
+  {IHDR data}
+  PLMDPNGIHDRData = ^TLMDPNGIHDRData;
+  TLMDPNGIHDRData = packed record
+    Width, Height: Cardinal;
+    BitDepth,
+    ColorType,
+    CompressionMethod,
+    FilterMethod,
+    InterlaceMethod: Byte;
+  end;
+
+  {Information header chunk}
+  TLMDPNGChunkIHDR = class(TLMDPNGChunk)
+  private
+    {Current image}
+    ImagePalette: HPalette;
+    ImageHandle: HBitmap;
+    OldImageHandle: HBitmap;
+    ImageDC: HDC;
+    {Output windows bitmap}
+    HasPalette: Boolean;
+    BitmapInfo: TMaxBitmapInfo;
+    {Stores the image bytes}
+    {$IFDEF LMDPNG_STORE16BITS}ExtraImageData: Pointer;{$ENDIF}
+    ImageData: pointer;
+    ImageAlpha: Pointer;
+
+    {Contains all the ihdr data}
+    IHDRData: TLMDPNGIHDRData;
+  protected
+    BytesPerRow: Integer;
+    {Creates a grayscale palette}
+    function CreateGrayscalePalette(Bitdepth: Integer): HPalette;
+    {Copies the palette to the Device Independent bitmap header}
+    procedure PaletteToDIB(Palette: HPalette);
+    {Resizes the image data to fill the color type, bit depth, }
+    {width and height parameters}
+    procedure PrepareImageData;
+    {Release allocated ImageData memory}
+    procedure FreeImageData;
+  public
+    {Access to ImageHandle}
+    property ImageHandleValue: HBitmap read ImageHandle;
+    {Properties}
+    property Width: Cardinal read IHDRData.Width write IHDRData.Width;
+    property Height: Cardinal read IHDRData.Height write IHDRData.Height;
+    property BitDepth: Byte read IHDRData.BitDepth write IHDRData.BitDepth;
+    property ColorType: Byte read IHDRData.ColorType write IHDRData.ColorType;
+    property CompressionMethod: Byte read IHDRData.CompressionMethod
+      write IHDRData.CompressionMethod;
+    property FilterMethod: Byte read IHDRData.FilterMethod
+      write IHDRData.FilterMethod;
+    property InterlaceMethod: Byte read IHDRData.InterlaceMethod
+      write IHDRData.InterlaceMethod;
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+    {Destructor/constructor}
+    constructor Create(Owner: TLMDPNGObject); override;
+    destructor Destroy; override;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {pHYs chunk}
+  pUnitType = ^TUnitType;
+  TUnitType = (utUnknown, utMeter);
+  TLMDPNGChunkpHYs = class(TLMDPNGChunk)
+  private
+    fPPUnitX, fPPUnitY: Cardinal;
+    fUnit: TUnitType;
+  public
+    {Returns the properties}
+    property PPUnitX: Cardinal read fPPUnitX write fPPUnitX;
+    property PPUnitY: Cardinal read fPPUnitY write fPPUnitY;
+    property UnitType: TUnitType read fUnit write fUnit;
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName; Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {Gamma chunk}
+  TLMDPNGChunkgAMA = class(TLMDPNGChunk)
+  private
+    {Returns/sets the value for the gamma chunk}
+    function GetValue: Cardinal;
+    procedure SetValue(const Value: Cardinal);
+  public
+    {Returns/sets gamma value}
+    property Gamma: Cardinal read GetValue write SetValue;
+    {Loading the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Being created}
+    constructor Create(Owner: TLMDPNGObject); override;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {ZLIB Decompression extra information}
+  TLMDPNGZStreamRec2 = packed record
+    {From ZLIB}
+    ZLIB: TZStreamRec;
+    {Additional info}
+    Data: Pointer;
+    fStream   : TStream;
+  end;
+
+  {Palette chunk}
+  TLMDPNGChunkPLTE = class(TLMDPNGChunk)
+  protected
+    {Number of items in the palette}
+    fCount: Integer;
+  private
+    {Contains the palette handle}
+    function GetPaletteItem(Index: Byte): TRGBQuad;
+  public
+    {Returns the color for each item in the palette}
+    property Item[Index: Byte]: TRGBQuad read GetPaletteItem;
+    {Returns the number of items in the palette}
+    property Count: Integer read fCount;
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {Transparency information}
+  TLMDPNGChunktRNS = class(TLMDPNGChunk)
+  private
+    fBitTransparency: Boolean;
+    function GetTransparentColor: ColorRef;
+    {Returns the transparent color}
+    procedure SetTransparentColor(const Value: ColorRef);
+  public
+    {Palette values for transparency}
+    PaletteValues: Array[Byte] of Byte;
+    {Returns if it uses bit transparency}
+    property BitTransparency: Boolean read fBitTransparency;
+    {Returns the transparent color}
+    property TransparentColor: ColorRef read GetTransparentColor write
+      SetTransparentColor;
+    {Loads/saves the chunk from/to a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    function SaveToStream(Stream: TStream): Boolean; override;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {Actual image information}
+  TLMDPNGChunkIDAT = class(TLMDPNGChunk)
+  private
+    {Holds another pointer to the TLMDPNGChunkIHDR}
+    Header: TLMDPNGChunkIHDR;
+    {Stores temporary image width and height}
+    ImageWidth, ImageHeight: Integer;
+    {Size in bytes of each line and offset}
+    Row_Bytes, Offset : Cardinal;
+    {Contains data for the lines}
+    Encode_Buffer: Array[0..5] of pByteArray;
+    Row_Buffer: Array[Boolean] of pByteArray;
+    {Variable to invert the Row_Buffer used}
+    RowUsed: Boolean;
+    {Ending position for the current IDAT chunk}
+    EndPos: Integer;
+    {Filter the current line}
+    procedure FilterRow;
+    {Filter to encode and returns the best filter}
+    function FilterToEncode: Byte;
+    {Reads ZLIB compressed data}
+    function IDATZlibRead(var ZLIBStream: TLMDPNGZStreamRec2; Buffer: Pointer;
+      Count: Integer; var EndPos: Integer; var crcfile: Cardinal): Integer;
+    {Compress and writes IDAT data}
+    procedure IDATZlibWrite(var ZLIBStream: TLMDPNGZStreamRec2; Buffer: Pointer;
+      const Length: Cardinal);
+    procedure FinishIDATZlib(var ZLIBStream: TLMDPNGZStreamRec2);
+    {Prepares the palette}
+    procedure PreparePalette;
+  protected
+    {Decode interlaced image}
+    procedure DecodeInterlacedAdam7(Stream: TStream;
+      var ZLIBStream: TLMDPNGZStreamRec2; const Size: Integer; var crcfile: Cardinal);
+    {Decode non interlaced imaged}
+    procedure DecodeNonInterlaced(Stream: TStream;
+      var ZLIBStream: TLMDPNGZStreamRec2; const Size: Integer;
+      var crcfile: Cardinal);
+  protected
+    {Encode non interlaced images}
+    procedure EncodeNonInterlaced(Stream: TStream;
+      var ZLIBStream: TLMDPNGZStreamRec2);
+    {Encode interlaced images}
+    procedure EncodeInterlacedAdam7(Stream: TStream;
+      var ZLIBStream: TLMDPNGZStreamRec2);
+  protected
+    {Memory copy methods to decode}
+    procedure CopyNonInterlacedRGB8(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedRGB16(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedPalette148(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedPalette2(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedGray2(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedGrayscale16(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedRGBAlpha8(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedRGBAlpha16(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedGrayscaleAlpha8(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyNonInterlacedGrayscaleAlpha16(
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedRGB8(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedRGB16(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedPalette148(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedPalette2(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedGray2(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedGrayscale16(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedRGBAlpha8(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedRGBAlpha16(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedGrayscaleAlpha8(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+    procedure CopyInterlacedGrayscaleAlpha16(const Pass: Byte;
+      Src, Dest, Trans{$IFDEF LMDPNG_STORE16BITS}, Extra{$ENDIF}: PAnsiChar);
+  protected
+    {Memory copy methods to encode}
+    procedure EncodeNonInterlacedRGB8(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedRGB16(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedGrayscale16(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedPalette148(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedRGBAlpha8(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedRGBAlpha16(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedGrayscaleAlpha8(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeNonInterlacedGrayscaleAlpha16(Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedRGB8(const Pass: Byte; Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedRGB16(const Pass: Byte; Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedPalette148(const Pass: Byte;
+      Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedGrayscale16(const Pass: Byte;
+      Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedRGBAlpha8(const Pass: Byte;
+      Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedRGBAlpha16(const Pass: Byte;
+      Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedGrayscaleAlpha8(const Pass: Byte;
+      Src, Dest, Trans: PAnsiChar);
+    procedure EncodeInterlacedGrayscaleAlpha16(const Pass: Byte;
+      Src, Dest, Trans: PAnsiChar);
+  public
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+  end;
+
+  {Image last modification chunk}
+  TLMDPNGChunktIME = class(TLMDPNGChunk)
+  private
+    {Holds the variables}
+    fYear: Word;
+    fMonth, fDay, fHour, fMinute, fSecond: Byte;
+  public
+    {Returns/sets variables}
+    property Year: Word read fYear write fYear;
+    property Month: Byte read fMonth write fMonth;
+    property Day: Byte read fDay write fDay;
+    property Hour: Byte read fHour write fHour;
+    property Minute: Byte read fMinute write fMinute;
+    property Second: Byte read fSecond write fSecond;
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {Textual data}
+  TLMDPNGChunkTEXT = class(TLMDPNGChunk)
+  private
+    fKeyword, fText: AnsiString;
+  public
+    {Keyword and text}
+    property Keyword: AnsiString read fKeyword write fKeyword;
+    property Text: AnsiString read fText write fText;
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+    {Assigns from another TLMDPNGChunk}
+    procedure Assign(Source: TLMDPNGChunk); override;
+  end;
+
+  {zTXT chunk}
+  TLMDPNGChunkzTXT = class(TLMDPNGChunkTEXT)
+    {Loads the chunk from a stream}
+    function LoadFromStream(Stream: TStream; const ChunkName: TLMDPNGChunkName;
+      Size: Integer): Boolean; override;
+    {Saves the chunk to a stream}
+    function SaveToStream(Stream: TStream): Boolean; override;
+  end;
+
+{Registers a new chunk class}
+procedure RegisterChunk(ChunkClass: TLMDPNGChunkClass);
+{Calculates crc}
+function update_crc(crc: Cardinal; buf: pByteArray; len: Integer): Cardinal;
+{Invert bytes using assembly}
+function ByteSwap(const a: integer): integer;
+
+implementation
+
+end.

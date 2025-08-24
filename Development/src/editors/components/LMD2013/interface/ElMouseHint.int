@@ -1,0 +1,160 @@
+unit ElMouseHint;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElMouseHint unit
+----------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+{$J+}
+
+interface
+
+uses
+    Windows,
+    Graphics,
+    Forms,
+    SysUtils,
+    Controls,
+    Classes,
+    Types,
+
+    LMDUnicodeStrings,
+    LMDUtils,
+    LMDHTMLUnit,
+    LMDTypes,
+
+    ElComponent,
+    ElHintWnd;
+
+type
+  TElMouseHintLocation = (hlLeftTop, hlLeftCenter, hlLeftBottom,
+                          hlRightTop, hlRightCenter, hlRightBottom,
+                          hlCenterTop, hlCenterBottom);
+
+  TElMousehintLocations= set of TElMouseHintLocation;
+
+  TElMouseHint = class(TElComponent)
+  private
+    FHintWindow: TElHintWindow;
+  protected
+    FActive: Boolean;
+    FAutoSize: Boolean;
+    FIsHTML: Boolean;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FUseSystemHintSettings: Boolean;
+    FLines: TLMDStrings;
+    FWordWrap: Boolean;
+    FColor: TColor;
+    FWidth: Integer;
+    FHeight: Integer;
+    FLocation: TElMouseHintLocation;
+    FFont: TFont;
+    FBoundingControl: TControl;
+    FVisible : boolean;
+    FDistanceToHint: Integer;
+    FKeepWithinWindow: Boolean;
+    FHideCount : integer;
+    FLocations : TElMouseHintLocations;
+    FAutoAdjustLocation: Boolean;
+    procedure SetActive(Value: Boolean);
+    procedure SetAutoSize(Value: Boolean);
+    procedure SetCaption(Value: TLMDString);
+    procedure SetIsHTML(Value: Boolean);
+    procedure TriggerImageNeededEvent(Sender: TObject; Src : TLMDString; var Image:TBitmap); virtual;
+    procedure SetLines(Value: TLMDStrings);
+    procedure LinesChange(Sender : TObject);
+    function GetCaption: TLMDString;
+    procedure BuildHint;
+    procedure SetWordWrap(Value: Boolean);
+    procedure SetColor(Value: TColor);
+    function GetVisible: Boolean;
+    procedure SetWidth(Value: Integer);
+    procedure SetHeight(Value: Integer);
+    procedure SetLocation(Value: TElMouseHintLocation);
+    procedure SetFont(Value: TFont);
+    procedure FontChange(Sender : TObject);
+    procedure SetBoundingControl(Value: TControl);
+    function GetBoundingControl: TControl;
+    procedure UpdateHintPos(MousePos : TPoint; Control : TControl);
+    function DoUpdatePos(MousePos : TPoint; Location: TElMouseHintLocation): TRect;
+    procedure SetDistanceToHint(Value: Integer);
+    procedure SetUseSystemHintSettings(Value: Boolean);
+    procedure DoShowHintWindow;
+    procedure DoHideHintWindow;
+    procedure Notification(AComponent : TComponent; operation : TOperation);
+        override;
+    procedure SetKeepWithinWindow(Value: Boolean);
+    procedure SetAutoAdjustLocation(Value: Boolean);
+    property Locations : TElMouseHintLocations read FLocations write FLocations;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure ShowHint;
+    procedure HideHint;
+    procedure Loaded; override;
+    procedure ShowLines(Lines : TLMDStrings);
+    procedure ShowString(Caption : TLMDString);
+    property Visible: Boolean read GetVisible;
+  published
+    property Active: Boolean read FActive write SetActive;
+    property AutoSize: Boolean read FAutoSize write SetAutoSize default true;
+    property Caption: TLMDString read GetCaption write SetCaption;
+    property IsHTML: Boolean read FIsHTML write SetIsHTML;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property UseSystemHintSettings: Boolean read FUseSystemHintSettings write
+        SetUseSystemHintSettings default true;
+    property WordWrap: Boolean read FWordWrap write SetWordWrap default false;
+    property Color: TColor read FColor write SetColor;
+    property Width: Integer read FWidth write SetWidth;
+    property Height: Integer read FHeight write SetHeight;
+    property Font: TFont read FFont write SetFont;
+    property Lines: TLMDStrings read FLines write SetLines stored false;
+    property BoundingControl: TControl read FBoundingControl write
+        SetBoundingControl;
+    property DistanceToHint: Integer read FDistanceToHint write SetDistanceToHint
+        default 2;
+    property KeepWithinWindow: Boolean read FKeepWithinWindow write
+        SetKeepWithinWindow default false;
+    property AutoAdjustLocation: Boolean read FAutoAdjustLocation write
+        SetAutoAdjustLocation default false;
+    property Location: TElMouseHintLocation read FLocation write SetLocation
+        default hlLeftTop;
+  end;
+
+implementation
+
+end.

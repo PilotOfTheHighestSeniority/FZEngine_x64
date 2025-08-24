@@ -1,0 +1,315 @@
+unit LMDCustomControl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDCustomControl unit (JH, RM)
+------------------------------
+Ancestor class for windowed controls. Introducing transparency and imagelist support.
+
+Comments
+--------
+
+Changes
+-------
+Release 9.0 (June 2008)
+ - ThemeMode introduced
+
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Controls, Classes, Messages, Windows, Graphics, Forms, ImgList, Themes,
+  intfLMDBackground, intfLMDControlPosSize, intfLMDFaceController, 
+  LMDFaceController, LMDFillObject,  LMD3DCaption, LMDBevel, LMDClass,
+  LMDCont, LMDControl, LMDGraph, LMDBitmapEffectObject, LMDCustomImageList,
+  LMDBaseController, LMDTypes;
+
+const
+  def_BorderSense=4;
+
+type
+
+  {-------------------TLMDCustomControl----------------------------------------}
+  TLMDCustomControl=class(TLMDBaseCustomControl, ILMDControlPosSize, ILMDBackground,
+                                                 ILMDFaceController)
+  private
+    FAutoBring,
+    FInternalMouseAbove,
+    FFwdBackFX,
+    FMouseAbove,
+    FEntered,
+    FFlat,
+    FTransparent   : Boolean;
+    FImageList     : TCustomImageList;
+    FIndex,
+    FListIndex     : Integer;
+    FChangeLink    : TChangeLink;
+    {4.0}
+    FOnAfterEnter,
+    FOnAfterExit   : TNotifyEvent;
+
+    {$IFNDEF LMDCOMP7}
+    FParentBackground: Boolean;
+    {$ENDIF}
+
+    // 7.0 --> ILMDControlPosSize
+    FAllowMove,
+    FAllowSize,
+    FShowGrip,
+    FMoving,
+    FWindowed,
+    FLocked        : Boolean;
+    FBorderSense   : Byte;
+    FOnMove        : TNotifyEvent;
+
+    FFaceController: TLMDFaceController;
+
+    FBackFX        : TLMDBitmapEffectObject;
+    FThemeGlobalMode: Boolean;
+    procedure SetImageList(aValue:TCustomImageList);
+    procedure SetIndex(index, aValue:Integer);
+    procedure SetTransparent(aValue:Boolean);
+    procedure SetFlat (aValue:Boolean);
+    procedure SetBoolean (aValue : Boolean);
+    procedure SetPassBackFX (aValue: Boolean);
+    procedure SetBackFXObject (aValue : TLMDBitmapEffectObject);
+    {saving}
+    {----}
+    procedure ReadCtlXP(Reader: TReader);
+    procedure ReadIdent(Reader:TReader);
+    procedure WriteIdent(Writer:TWriter);
+    function  CheckCont:Boolean;
+    function HasControl:Boolean;
+    {----  }
+
+    {-- 4.0}
+    procedure CMLMDAfterEnter(var Message: TMessage); message CM_LMDAFTERENTER;
+    procedure CMLMDAfterExit(var Message: TMessage); message CM_LMDAFTEREXIT;
+    {--}
+
+    // 6.1
+    procedure CMLMDThemeChanged(var Message: TMessage); message CM_LMDTHEMECHANGED;
+    procedure WMThemeChanged(var Msg:TMessage); message WM_THEMECHANGED;
+    // --
+
+    // 7.0 ILMDControlPosSize
+    procedure WMNCHitTest(var Message: TWMNCHitTest);message WM_NCHitTest;
+    procedure SetShowGrip(const aValue: Boolean);
+    function get_AllowMoving: Boolean;
+    procedure set_AllowMoving(const aValue: Boolean);
+    function get_AllowSizing: Boolean;
+    procedure set_AllowSizing(const aValue: Boolean);
+    function get_ControlLocked: Boolean;
+    procedure set_ControlLocked(const aValue: Boolean);
+    procedure set_OnMove(const aValue:TNotifyEvent);
+    function get_OnMove:TNotifyEvent;
+    procedure set_CtlXP (aValue: Boolean);
+    function get_CtlXP: Boolean;
+    procedure SetThemeMode(const Value: TLMDThemeMode);
+    procedure SetThemeGlobalMode(const Value: Boolean);
+    procedure SetFaceController (aValue: TLMDFaceController);
+
+    // generated when Transparent property is changed
+    procedure CMTRANSPARENTCHANGED(var Message: TMessage); message CM_TRANSPARENTCHANGED;
+
+    procedure CMLMDSCROLLBOXSCROLLEVENT (var Message : TMessage); message CM_LMDSCROLLBOXSCROLLEVENT;
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    procedure CMSYSCOLORCHANGE(var Message: TMessage); message CM_SYSCOLORCHANGE;
+    procedure WMERASEBKGND(var Message: TWMERASEBKGND); message WM_ERASEBKGND;
+    procedure WMKILLFOCUS(var Message: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMMOVE(var Message: TWMMOVE); message WM_MOVE;
+    procedure WMSETFOCUS(var Message: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMSIZE(var Message: TWMSIZE); message WM_SIZE;
+    procedure WMMOUSEMOVE(var Message:TWMMouseMove); message WM_MOUSEMOVE;
+  protected
+    FThemeMode : TLMDThemeMode;
+    // V8
+    procedure SetParentBackground(Value: Boolean); {$IFDEF LMDCOMP7}override;{$ELSE}virtual;{$ENDIF}
+    function CheckOpaqueState:Boolean;
+    function IsNotOpaque:Boolean;
+    //---
+    // Theme-Support
+    //**************
+    //handle theme changes
+    procedure DoThemeChanged; virtual;
+
+    // UseThemeMode returns active theme, depending on global settings etc.
+    function UseThemeMode: TLMDThemeMode;
+
+    // 7.01
+    property AutoBringToFront:Boolean read FAutoBring write FAutoBring default true;
+
+    // 7.0 --> Move and size features
+    // called when Movement feature was used
+    procedure DoMove; virtual;
+    function GetMoveRect:TRect;virtual;
+    function GetSizeRect:TRect;virtual;
+
+    // if Move feature is enabled: If HandleNonWindowedControls is set to true,
+    // TGraphicControl descendants will handle nouseclicks.
+    property HandleNonWinControls:Boolean read FWindowed write FWindowed default false;
+
+    property AllowMoving:Boolean read get_AllowMoving write set_AllowMoving default false;
+    property AllowSizing:Boolean read get_AllowSizing write set_AllowSizing default false;
+    property ControlLocked:Boolean read get_ControlLocked write set_ControlLocked default false;
+
+    property SizeGrip:Boolean read FShowGrip write SetShowGrip default false;
+    property OnMove:TNotifyEvent read get_OnMove write set_OnMove;
+
+    property BorderSensitivity:Byte read FBorderSense write FBorderSense default def_BorderSense;
+
+    // --------------------------------------
+    //helper functions for easy integration of the face controller concept
+
+    function fcGetFocused: Boolean; virtual;
+    function fcGetMouseAbove: Boolean; virtual;
+    function fcGetTransparent : Boolean; virtual;
+    function fcGetCtlXP : Boolean; virtual;
+    function fcGetBorderCtl3D : Boolean; virtual;
+    function fcGetEnabled     : Boolean; virtual;
+    function fcGetBackColor   : TColor; virtual;
+
+    //-- vb --
+    procedure fcSetFaceController(aComponent:TComponent);
+    //--
+
+    function GetFont        : TFont; virtual;
+    function GetFont3D      : TLMD3DCaption; virtual;
+    function GetTransparent : Boolean; virtual;
+    function GetCtlXP       : Boolean; virtual;
+    function GetBackColor   : TColor; virtual;
+    function GetFillObject  : TLMDFillObject; virtual;
+    function GetBackFX      : TLMDBitmapEffectObject; virtual;
+    function GetBorderCtl3D : Boolean; virtual;
+    function GetBevel       : TLMDBevel; virtual;
+
+    procedure ForceMouseAbove;
+    procedure ForceMouseNotAbove;
+
+    //end of helping functions for the face controller concept
+
+    procedure DoForwardBackFX; virtual;
+    procedure DoFlatChanged; virtual;
+    procedure SetMouseAbove (aValue : Boolean);
+    procedure AlignControls(AControl: TControl; var Rect : TRect); override;
+    procedure CreateParams(var Params: TCreateParams); override;
+    function CheckOptimized:Boolean; virtual;
+    procedure DefineProperties(Filer:TFiler); override;
+    procedure DrawDashedFrame;
+    procedure RepBack (aRect: TRect);
+    procedure FillControl; virtual;
+    function GetEmpty: Boolean; virtual;
+    function GetReadOnly: Boolean; virtual;
+    procedure GetIMLChange(Sender: TObject); virtual;
+    function GetScreenRect(aRect: TRect):TRect;
+    function IMLEmpty: Boolean; virtual;
+    procedure InvalidateFrame;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Paint; override;
+
+    function GetPalette: HPalette; override;
+    {-- 4.0}
+    procedure MouseEnter; override;
+    procedure MouseExit; override;
+    {------}
+
+    {-- 7.0}
+//    procedure MouseMove(Shift: TShiftState; X, Y: Integer);override;
+    {------}
+
+    procedure DoEnter; override;
+    procedure DoExit; override;
+
+    procedure RestoreBorderBack; dynamic;
+    procedure RestoreBorderFront; dynamic;
+
+    // 9.0 -> Replaces BevelXP
+    procedure DrawThemeBevel(aTheme: TLMDThemeMode; aCanvas: TCanvas; aRect: TRect); virtual;
+
+    //is true if the control or a control placed on it has the focus
+    property Entered : Boolean read FEntered write SetBoolean;
+
+    property BackFX : TLMDBitmapEffectObject read FBackFX write SetBackFXObject;
+    property Flat:Boolean read FFlat write SetFlat default false;
+    property ImageList:TCustomImageList read FImageList write SetImageList stored HasControl;
+    property ImageIndex:Integer index 0 read FIndex write SetIndex default 0;
+    property ListIndex:Integer index 1 read FListIndex write SetIndex default 0;
+    property Transparent:Boolean read FTransparent write SetTransparent default false;
+
+    // Changed 6.1
+    property CtlXP:Boolean read get_CtlXP write set_CtlXP default true;
+    // 9.0
+    property ThemeMode:TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+
+    //if enabled the BackFX changes to the background will be forwarded to child controls
+    //the backfx settings will be passed in anyway if the control is holding the top most background, whatever the state of this property is
+    property BackFXPass: Boolean read FFwdBackFX write SetPassBackFX default false;
+
+     {-- 4.0}
+    property OnAfterEnter: TNotifyEvent read FOnAfterEnter write FOnAfterEnter;
+    property OnAfterExit: TNotifyEvent read FOnAfterExit write FOnAfterExit;
+    property TabStop default false;
+    // 8.0
+    {$IFDEF LMDCOMP7}
+    property ParentBackground default true;
+    {$ELSE}
+    property ParentBackground: Boolean read FParentBackground write SetParentBackground default true;
+    {$ENDIF}
+  public
+    constructor Create(AOwner: TComponent);override;
+    destructor Destroy;override;
+    function IsThemed: Boolean; // any other than ttmNone
+    // intfLMDBackGround
+    function BackBitmap: TBitmap; virtual;
+    function BackBitmapCheck: Boolean; virtual;
+    function BackDrawArea(Canvas: TCanvas; const dest: TRect; const src: TPoint; flags:Word=0): Boolean; virtual;
+    function isTransparentSet: Boolean; virtual;
+    function BackMapPoint (const aValue: TPoint): TPoint; virtual;
+    function BackBitmapPalette: HPalette; virtual;
+    procedure BackUpdate; virtual;
+    function BackControl (index: Integer): TControl; virtual;
+    function BackControlCount: Integer; virtual;
+    // --
+
+    property MouseAbove : Boolean read FMouseAbove;
+    property FaceController: TLMDFaceController read FFaceController
+                                                write SetFaceController;
+  end;
+
+implementation
+
+end.

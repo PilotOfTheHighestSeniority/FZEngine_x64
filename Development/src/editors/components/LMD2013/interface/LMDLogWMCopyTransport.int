@@ -1,0 +1,80 @@
+unit LMDLogWMCopyTransport;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDLogWMCopyTransport unit (AH)
+-------------------------------
+Log system that can help monitoring actions of application without debugger.
+
+Changes
+-------
+Release 1.0 (1st quarter 2008)
+ - Standalone release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, LMDProcs, LMDShUtils, LMDThreads, LMDTypes, LMDLogMessage;
+
+type
+  TLMDWMCopyDataTransport = class(TLMDLogCustomTransport, ILMDLogTransport)
+  private
+    FWindowClass: TLMDString;
+    FWindowName: TLMDString;
+  protected
+    function GetParameters: WideString; override;
+    procedure SetParameters(const Value: WideString); override;
+    function CreateSendThread: TThread; override;
+  public
+    class function GetName: WideString; override;
+    constructor Create; overload; override;
+    constructor Create(const AWindowClass, AWindowName: TLMDString); reintroduce; overload;
+    destructor Destroy; override;
+    property WindowClass: TLMDString read FWindowClass write FWindowClass;
+    property WindowName: TLMDString read FWindowName write FWindowName;
+    property Parameters: WideString read GetParameters write SetParameters;
+  end;
+
+  TLMDWMSendThread = class(TLMDLogCustomSendThread)
+  protected
+    FWindowClass: TLMDString;
+    FWindowName: TLMDString;
+
+    function DoMessage(AMessage: TLMDLogMessage): Boolean; override;
+  public
+    constructor Create(ACreateSuspended: Boolean; AOwner: TLMDLogCustomTransport);
+  end;
+
+implementation
+
+end.

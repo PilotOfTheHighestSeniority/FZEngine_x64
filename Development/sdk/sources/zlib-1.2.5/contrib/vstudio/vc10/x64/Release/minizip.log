@@ -1,0 +1,14 @@
+﻿Сборка начата 09.12.2015 19:39:35.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\zlib-1.2.5\contrib\vstudio\vc10\minizip.vcxproj" в узле 4 (целевые объекты Build).
+     1>C:\Program Files (x86)\MSBuild\14.0\bin\Microsoft.Common.CurrentVersion.targets(1610,5): warning : The referenced project 'zlibvc.vcxproj' does not exist.
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I..\..\.. /I..\..\minizip /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /O2 /Ob1 /Oy /D _CRT_NONSTDC_NO_DEPRECATE /D _CRT_SECURE_NO_DEPRECATE /D ZLIB_WINAPI /D NDEBUG /D _CONSOLE /D WIN64 /D _MBCS /GF /Gm- /EHsc /MD /GS- /Gy /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\minizip.pdb" /Gd /TC /errorReport:prompt ..\..\..\minigzip.c
+         minigzip.c
+       Lib:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\Lib.exe /OUT:"x64\Release\minizip.lib" /LIBPATH:"E:\Soft\Visual Leak Detector\lib\Win64" /NOLOGO /MACHINE:X64 x64\Release\minigzip.obj
+         minizip.vcxproj -> H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\zlib-1.2.5\contrib\vstudio\vc10\x64\Release\minizip.lib
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\zlib-1.2.5\contrib\vstudio\vc10\minizip.vcxproj" завершена (целевые объекты Build).
+
+Сборка успешно завершена.
+
+Затраченное время: 00:00:03.91

@@ -1,0 +1,18 @@
+unit pLMDActnList;
+
+interface
+
+uses
+  Classes, LMDActnList,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf;
+ type
+  TLMDActionListEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): String; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+implementation
+
+end.

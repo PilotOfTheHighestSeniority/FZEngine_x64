@@ -1,0 +1,230 @@
+unit ElSplit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElSplit unit
+------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+  { TElSplitter component. }
+
+interface
+
+uses
+  ElHook,
+  ExtCtrls,
+  Windows,
+  SysUtils,
+  Messages,
+  Math,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Themes, UxTheme,
+  Types,
+
+  ElPanel,
+
+  LMDThemes,
+  LMDClass, 
+  LMDProcs,
+  LMDGraph,
+  LMDGraphUtils;
+
+type
+
+  TElResizeStyle = (ersLine, ersPattern);
+
+  TElSplitterEvent = procedure(Sender : TObject; var NewPos : integer; var Accept : boolean) of object;
+
+  TElSplitter = class(TCustomElPanel)
+  private
+    FSnapTopLeft,
+    FSnapBottomRight: boolean;
+    FAutoHide : Boolean;
+    FOldFocused : HWND;
+    FDragging   : boolean;
+    FOffset     : integer;
+    FControlTopLeft : TControl;
+    FControlBottomRight : TControl;
+    FMinSizeTopLeft : Integer;
+    FMinSizeBottomRight : Integer;
+    FAutoSnap : Boolean;
+    FLineVisible : boolean;
+    FLineDC : HDC;
+    FCurPos : integer;
+    FSizeBeforeSnap: Integer;
+    FLSizeBeforeSnap: Integer;
+    FRSizeBeforeSnap: Integer;
+    FLeftSnapButtonPushed: Boolean;
+    FLeftSnapButtonPushing: Boolean;
+
+    FRightSnapButtonPushed: Boolean;
+    FRightSnapButtonPushing: Boolean;
+
+    FShowSnapButton: Boolean;
+    FSnapButtonCursor: TCursor;
+    FSnapButtonColor: TColor;
+    FSnapButtonDotColor: TColor;
+    FSnapButtonArrowColor: TColor;
+    FLeftHook,
+    FRightHook : TElHook;
+    FOnPositionChanged : TNotifyEvent;  { Defined in Classes unit. }
+    FOnPositionChanging : TElSplitterEvent;
+
+    function GetControlTopLeft : TControl;
+    function GetControlBottomRight : TControl;
+    procedure AfterMessage(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+    procedure SetMinSizeTopLeft(newValue : Integer);
+    procedure SetControlTopLeft(newValue : TControl);
+    procedure SetControlBottomRight(newValue : TControl);
+    procedure DrawLine;
+    procedure AllocateLineDC;
+    procedure ReleaseLineDC;
+    procedure SetAutoHide(newValue : Boolean);
+    procedure UpdateAutoVis;
+    function GetLeftSnapButtonRect: TRect;
+    procedure RecalcCurPos(X, Y: Integer);
+    procedure StopMode;
+    procedure UpdateShowSnapButton;
+    procedure SetSnapBottomRight(const Value: boolean);
+    procedure SetSnapTopLeft(const Value: boolean);
+    procedure SetShowSnapButton(const Value: Boolean);
+    procedure DoSizing(L: Integer);
+    procedure SetSnapButtonArrowColor(const Value: TColor);
+    procedure SetSnapButtonColor(const Value: TColor);
+    procedure SetSnapButtonDotColor(const Value: TColor);
+    function GetRightSnapButtonRect: TRect;
+    procedure WMSize(var Msg: TWMSize); message WM_SIZE;
+  protected
+    FSnappedLeft: Boolean;
+    FSnappedRight: Boolean;
+    FResizeStyle: TElResizeStyle;
+    FInvertSnapButtons: Boolean;
+    FSnapOnly: Boolean;
+    function FindControl: TControl;
+    procedure TriggerPositionChangedEvent; virtual;
+    procedure TriggerPositionChangingEvent(var NewPos : integer; var Accept : boolean); virtual;
+    procedure WMCancelMode(var Msg: TWMCancelMode); message WM_CANCELMODE;
+    procedure WMSetCursor(var Msg: TWMSetCursor); message WM_SETCURSOR;
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+//    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure StopSizing(X, Y : integer; Accept : boolean); virtual;
+    procedure Loaded; override;
+    // function GetThemedClassName: TLMDThemedItem; override;
+    procedure RequestAlign; override;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetInvertSnapButtons(Value: Boolean);
+    // function GetArrowTheme: HTheme;
+  public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Paint; override;
+    procedure Snap(SnapLeft : boolean);
+
+    // property ArrowTheme: HTheme read GetArrowTheme;
+    property SnappedLeft: Boolean read FSnappedLeft;
+    property SnappedRight: Boolean read FSnappedRight;
+    property SizeBeforeSnap: Integer read FSizeBeforeSnap write FSizeBeforeSnap;
+  published
+    { Published properties and events }
+    property MinSizeTopLeft : Integer read FMinSizeTopLeft write SetMinSizeTopLeft default 20;  { Published }
+    property MinSizeBottomRight : Integer read FMinSizeBottomRight write FMinSizeBottomRight default 20;  { Published }
+    property AutoSnap : Boolean read FAutoSnap write FAutoSnap default False;  { Published }
+    property SnapTopLeft : boolean read FSnapTopLeft write SetSnapTopLeft default true;
+    property SnapBottomRight : boolean read FSnapBottomRight write SetSnapBottomRight default true;
+    property ControlTopLeft : TControl read FControlTopLeft write SetControlTopLeft;
+    property ControlBottomRight : TControl read FControlBottomRight write SetControlBottomRight;
+
+    property AutoHide : Boolean read FAutoHide write SetAutoHide default False;  { Published }
+    property ResizeStyle: TElResizeStyle read FResizeStyle write FResizeStyle
+        default ersLine;
+    property InvertSnapButtons: Boolean read FInvertSnapButtons write
+        SetInvertSnapButtons default false;
+    property SnapOnly: Boolean read FSnapOnly write FSnapOnly default false;
+
+    property ShowSnapButton: Boolean read FShowSnapButton write SetShowSnapButton default false;
+    property SnapButtonCursor: TCursor read FSnapButtonCursor write FSnapButtonCursor default crDefault;
+    property SnapButtonColor: TColor read FSnapButtonColor write SetSnapButtonColor default clBtnHighlight;
+    property SnapButtonDotColor: TColor read FSnapButtonDotColor write SetSnapButtonDotColor default clBtnShadow;
+    property SnapButtonArrowColor: TColor read FSnapButtonArrowColor write SetSnapButtonArrowColor default clBtnShadow;
+
+    property Align;
+    property Cursor default crHSplit;
+    property DoubleBuffered default False;
+    property BevelInner;
+    property BevelOuter;
+    property BevelWidth;
+    property BorderStyle;
+    property BorderWidth;
+    property Color;
+    property Enabled;
+    property ParentColor;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property TransparentXPThemes;
+    property OnPositionChanged : TNotifyEvent read FOnPositionChanged write FOnPositionChanged;
+    property OnPositionChanging : TElSplitterEvent read FOnPositionChanging write FOnPositionChanging;
+    { Inherited events: }
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+  end;  { TElSplitter }
+
+implementation
+
+end.

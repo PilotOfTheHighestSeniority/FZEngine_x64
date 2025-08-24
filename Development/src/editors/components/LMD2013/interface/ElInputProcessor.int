@@ -1,0 +1,166 @@
+unit ElInputProcessor;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElInputProcessor unit
+---------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDUnicodeStrings,
+  SysUtils,
+  Messages,
+  Windows,
+  Graphics,
+  Dialogs,
+  Forms,
+  Imm,
+  Classes,
+  LMDTypes,
+  LMDSysIn,
+  LMDStrings,
+  LMDUnicode,
+  LMDObjectList;
+
+type
+  TElEditCharCase = (eecNormal, eecUpperCase, eecLowerCase);
+  TIMECompositionStringProc = function(hImc: HIMC; dWord1: DWORD; lpBuf: pointer; dwBufLen: DWORD): Longint; stdcall;
+  {$IFDEF LMD_UNICODE}
+  TElDeadChar = class(TObject)
+  private
+    FAuxChar: WideChar;
+    FBaseChar: WideChar;
+    FDeadChar: WideChar;
+  protected
+    procedure SetAuxChar(const Value: WideChar);
+    procedure SetBaseChar(const Value: WideChar);
+    procedure SetDeadChar(const Value: WideChar);
+  public
+    constructor Create(const ABaseChar, AAuxChar, ADeadChar: WideChar);
+    property AuxChar: WideChar read FAuxChar;
+    property BaseChar: WideChar read FBaseChar;
+    property DeadChar: WideChar read FDeadChar;
+  end;
+
+  TElDeadCharList = class(TLMDObjectList)
+  private
+    function GetDeadCharByIndex(index: integer): WideChar;
+    function GetAuxCharByIndex(index: integer): WideChar;
+    function GetBaseCharByIndex(index: integer): WideChar;
+  public
+    constructor Create;
+    procedure AddDeadChar(AElDeadChar: TElDeadChar);
+    function GetDeadChar(ABaseChar, AAuxChar: WideChar): WideChar;
+    property DeadChars[index: integer]: WideChar read GetDeadCharByIndex;
+    property BaseChars[index: integer]: WideChar read GetBaseCharByIndex;
+    property AuxChars[index: integer]: WideChar read GetAuxCharByIndex;
+  end;
+  {$ENDIF LMD_UNICODE}
+
+  TElKeyboardInputProcessor = class(TObject)
+  protected
+    FCharCase: TElEditCharCase;
+    FCDead: Integer;
+    FDeadChar: WideChar;
+    {$IFDEF LMD_UNICODE}
+    FDeadCharList: TElDeadCharList;
+    {$ENDIF LMD_UNICODE}
+    FHandle: THandle;
+    FResultStr: TLMDString;
+    procedure SetCharCase(Value: TElEditCharCase); virtual;
+    procedure SetResultStr(Value: TLMDString); virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    {$ifdef LMD_UNICODE}
+    procedure WMDeadChar(Msg: TWMDeadChar); virtual;
+    procedure WMImeComposition(Msg: TMessage); virtual;
+    {$endif}
+    procedure WMKeyDown(Msg: TWMKeyDown); virtual;
+    procedure WMChar(Msg: TWMChar); virtual;
+    function HandleAllocated: boolean;
+    property CharCase: TElEditCharCase read FCharCase write SetCharCase default eecNormal;
+    property Handle: THandle read FHandle write FHandle;
+    property ResultStr: TLMDString read FResultStr write SetResultStr;
+  end;
+
+  TElKeyboardInput = class(TElKeyboardInputProcessor)
+  protected
+    FText: TLMDString;
+    procedure SetCharCase(Value: TElEditCharCase); override;
+    procedure SetResultStr(Value: TLMDString); override;
+    property ResultStr: TLMDString read FResultStr write SetResultStr;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function IsRepeatSymbolString: boolean;
+    procedure WMKeyDown(Msg: TWMKeyDown); override;
+    procedure Reset;
+    property Text: TLMDString read FText;
+  end;
+
+  TSearchTextTimeoutThread = class (TThread)
+  private
+    CriticalSection : TRTLCriticalSection;
+    fKeepAlive : Boolean;
+    FIncrementalSearchTimeout : integer;
+    procedure SetKeepAlive (KeepAlive : Boolean);
+    function GetKeepAlive : Boolean;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create;
+    destructor Destroy ;override;
+
+    property IncrementalSearchTimeout : integer read FIncrementalSearchTimeout write FIncrementalSearchTimeout;
+    property KeepAlive : Boolean read GetKeepAlive write SetKeepAlive default False;
+  end;
+
+{$ifdef LMD_UNICODE}
+
+type
+  ToUnicodeProc = function(wVirtKey, wScanCode: UINT; const KeyState: TKeyboardState;
+                            var pwszBuff; cchBuff: Integer; wFlags: UINT): Integer; stdcall;
+
+function KeyToUnicode(const Key: AnsiString): WideString;
+{$endif}
+
+implementation
+
+end.

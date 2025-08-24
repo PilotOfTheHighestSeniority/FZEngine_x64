@@ -1,0 +1,78 @@
+unit pLMDCPGetBase;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD-Tools Common Object access methods (RM)
+-------------------------------------------
+Impements LMDCPGet[..] methods for shared objects/types in LMD-Tools.
+
+Changes
+-------
+Release 8.0 (September 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  RtlConsts, StdCtrls, ExtCtrls, Forms, Windows, Classes, Graphics,
+  LMDDateTime;
+
+  function LMDCPGetCaption(const aValue:String; aMaxLength:Integer):String;
+  function LMDCPGetBrush(aBrush:TBrush):Boolean;
+  function LMDCPGetDateTime(aDateTime:TLMDDateTime):Boolean;
+  function LMDCPGetShortCut(var Value:TShortCut):Boolean;
+
+  // from LMDUtils
+  procedure LMDComLoadCustomColorList(IniFile:TObject; const Section:String; aList:TStrings);
+  procedure LMDComSaveCustomColorList(IniFile:TObject; const Section:String; aList:TStrings);
+
+  {$R plmdpestr.dfm}
+
+type
+  TLMDStrEditorDlg = class(TForm)
+    sh: TLabel;
+    str: TMemo;
+    Label2: TLabel;
+    Bevel1: TBevel;
+    lh: TEdit;
+    lbh: TLabel;
+    ok: TButton;
+    cancel: TButton;
+    beditor: TButton;
+  end;
+
+const
+  BoolStr:array[Boolean] of String=(' [False]', ' [True]');
+  implementation
+
+end.

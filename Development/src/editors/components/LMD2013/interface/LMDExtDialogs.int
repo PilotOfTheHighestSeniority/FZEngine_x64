@@ -1,0 +1,98 @@
+unit LMDExtDialogs;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD Extended Open/Save Dialogs (RM)
+----------------------------------
+Common dialogs specialized for
+* loading/storing waves
+
+Changes
+-------
+Release 8.0 (May 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Messages, Windows, SysUtils, Classes, Controls, StdCtrls, Graphics,
+  ExtCtrls, Buttons, Dialogs,
+  LMDWave, intfLMDBase, LMDTypes;
+
+const
+  WaveFormats: array[TLMDWaveFormat] of string = ('Unknown', 'PCM');
+  ChannelModes: array[TLMDChannelMode] of string = ('Unknown', 'Mono', 'Stereo');
+
+type
+  TLMDBaseOpenDialog=class(TOpenDialog, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+  protected
+    function getLMDPackage:TLMDPackageID;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+  end;
+
+  {******************* Object TLMDOpenWaveDialog*******************************}
+  TLMDOpenWaveDialog = class(TLMDBaseOpenDialog)
+  private
+    FWave: TLMDWave;
+    FWavePanel: TPanel;
+    FHeaderLabel, FInfoLabel: TLabel;
+    FPlayButton: TSpeedButton;
+    FInfoPanel: TPanel;
+    procedure SetWave(aValue:TLMDWave);
+    function  IsFilterStored: Boolean;
+    procedure PlayClick(Sender: TObject);
+  protected
+    procedure DoClose; override;
+    procedure DoSelectionChange; override;
+    procedure DoShow; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function Execute: Boolean; override;
+    property Wave:TLMDWave read FWave write SetWave;
+  published
+    property Filter stored IsFilterStored;
+  end;
+
+  {******************* Object TLMDSaveWaveDialog ******************************}
+  TLMDSaveWaveDialog = class(TLMDOpenWaveDialog)
+  public
+    function Execute: Boolean; override;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,42 @@
+unit pLMDPicturePropertyEditor;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  StdCtrls, ExtCtrls, ExtDlgs, LMDPNGImage;
+
+type
+  TLMDPicturePropertyEditorDlg = class(TForm)
+    Bevel1: TBevel;
+    Panel1: TPanel;
+    Image: TImage;
+    Button1: TButton;
+    Button2: TButton;
+    Button3: TButton;
+    Button4: TButton;
+    Button5: TButton;
+    OpenPictureDialog: TOpenPictureDialog;
+    SavePictureDialog: TSavePictureDialog;
+    procedure Button5Click(Sender: TObject);
+    procedure Button3Click(Sender: TObject);
+    procedure Button4Click(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+  private
+    procedure SetPicture(const Value: TPicture);
+    function GetPicture: TPicture;
+    { Private declarations }
+  public
+    { Public declarations }
+    PNGImage: TLMDPNGObject;
+    property Picture: TPicture read GetPicture write SetPicture;
+    function Execute: Boolean;
+  end;
+
+var
+  LMDPicturePropertyEditorDlg: TLMDPicturePropertyEditorDlg;
+
+implementation
+
+end.

@@ -1,0 +1,3035 @@
+unit ElXTree;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXTree unit
+------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+12.12.2007 (EK)
+[+]  write version Ver := -17 to solve problem with picture load\save
+
+06.10.2007 (EK)
+[+]  AutoLineVisibleOnly property added (default = false). If this property is set
+     to true, TElXTree defines item's height for visible sections only
+     (ignores invisible header sections).
+
+29.06.2007 (EK)
+[+]  OnCellPicDraw event added. This event is like OnItemPicDraw but fired when
+     ImageIndex for not main column is needed. The main difference that it contain
+     SectionIndex to indicate column needs image.
+###############################################################################}
+{$ALIGN ON}
+interface
+
+uses
+  SysUtils, Classes, Controls, Messages, Windows, Graphics, Forms, Math, StdCtrls,
+  ExtCtrls, CommCtrl, Types, ImgList, Buttons, Menus, Variants, ActiveX, Themes,
+
+  LMDTypes, LMDElConst, LMDBmp, LMDUtils, LMDProcs, LMDStrings,
+  {$ifdef LMD_UNICODE} LMDUnicodeStrings, LMDUnicode, {$endif}  LMDClass, LMDThemes,
+  LMDObjectList, LMDGlyphs, LMDSysIn, LMDArray, LMDHTMLUnit, LMDGraph, LMDFiles,
+
+  ElXTreeCell, ElTreeInplaceEditors, ElVCLUtils, ElIni, ElDragDrop, ElImgFrm, Imm,
+  ElInputProcessor, ElXHeader,
+  ElStyleMan, ElHook, ElXPThemedControl, ElHeader, ElSBCtrl, ElScrollBar, ElHintWnd;
+
+type
+  {$EXTERNALSYM TDragType}
+  TDragType = ElDragDrop.TDragType;
+  {$EXTERNALSYM IDataObject}
+  IDataObject = ActiveX.IDataObject;
+  {$EXTERNALSYM IDropSource}
+  IDropSource = ActiveX.IDropSource;
+  {$EXTERNALSYM TDragTypes}
+  TDragTypes = ElDragDrop.TDragTypes;
+  {$EXTERNALSYM TOleDragObject}
+  TOleDragObject = ElDragDrop.TOleDragObject;
+
+const
+  //DefaultTreeOwnerDrawMask = '~~@~~';
+
+  //tisFocused    = 1;
+  //tisSelected   = 2;
+  tisExpanded   = 8;
+  tisCut        = 4;
+  tisBold       = 16;
+  tisItalic     = 32;
+  tisUnderlined = 64;
+  tisStrikeout  = 128;
+
+  ibfParentColors   = $0000001;
+  ibfParentStyle    = $0000002;
+  ibfSuppressLines  = $0000004;
+  ibfForceButtons   = $0000020;
+  ibfStrikedOutLine = $0000040;
+  ibfDrawHLine      = $0000080;
+  ibfWholeLine      = $0000100;
+  ibfAllowEdit      = $0000200;
+  ibfUseBackGroundColor = $0000400;
+  ibfUseOwnerStyle      = $0001000;  //deprecated //vb
+  ibfSuppressButtons= $0010000;
+  ibfCheckBoxEnabled= $0020000;
+  ibfShowCheckBox   = $0040000;
+  ibfHintIsHTML     = $0400000;
+  ibfWordWrap       = $4000000;
+
+  ibfImageDrawn     = $0000008;
+  ibfImageDrawn2    = $0000010;
+  ibfDeleting       = $0000800;
+  ibfMultiline      = $0002000;
+  ibfHidden         = $0004000;
+  ibfEnabled        = $0008000;
+  ibfIsHTML         = $0080000;
+  ibfOwnerHeight    = $0100000;
+  ibfRec            = $0200000;
+//  ibfSelected       = $0800000;
+  ibfFocused        = $1000000;
+  ibfExpanded       = $2000000;
+
+  TM_CLOSEINPLACEEDITOR = WM_USER + 2835;
+
+type
+  TCustomElXTree = class;
+  TElXTreeItem = class;
+  TElXTreeItems = class;
+  TElXTreeView = class;
+  {$EXTERNALSYM TElXCellStyle}
+  TElXCellStyle = ElXTreeCell.TElXCellStyle;
+  {$EXTERNALSYM TElXHeader}
+  TElXHeader = ElXHeader.TElXHeader;
+
+  TInplaceEditorNeededXEvent   = procedure (Sender: TObject; Item: TElXTreeItem; SectionIndex: Integer; SupposedFieldType: TElFieldType; var Editor: TElTreeInplaceEditor) of object;
+
+  TElXTreeItemStaticData = record
+    FText: TLMDString;
+    FHint: TLMDString;
+    FCellStyle: TElXCellStyle;
+  end;
+  PElXTreeItemStaticData = ^TElXTreeItemStaticData;
+  TElXTreeCell = class(TElXCustomTreeCell)
+  private
+    function GetJointCellMaster: TElXTreeCell;
+  protected
+    function GetElHeaderSection: TElXHeaderSection;
+//    procedure SetHeaderSection(const Value: TElHeaderSection);
+    function GetOwner: TElXTreeItem; reintroduce;
+    procedure SetOwner(const Value: TElXTreeItem);
+    procedure SetWidth(const AValue: Integer); override;
+  public
+    property Owner: TElXTreeItem read GetOwner write SetOwner;
+    property HeaderSection: TElXHeaderSection read GetElHeaderSection; // write SetHeaderSection;
+    property Data;
+    property Selected;
+    property Index;
+    property UserText;
+    property Text;
+    property Control;
+    property CurrentStyle;
+    property Style;
+    property Width;
+    property Height;
+    property HTMLControlsVisible;
+    property JointCellRole;
+    property JointRowCount;
+    property JointColumnCount;
+    property JointCellMaster:TElXTreeCell read GetJointCellMaster;
+    property UseOwnStyle; //VB
+    property Tag;
+  end;
+
+  TElXTreeCellRow = class(TElXTreeCustomCellRow)
+  protected
+    FOwner: TElXTreeItem;
+    FCol: Integer;
+    function GetCell(AIndex: Integer): TElXTreeCell;
+    function GetCol: Integer;
+    procedure SetCol(const Value: Integer);
+    procedure CreateCells(AOwner: TElXTreeItem); virtual;
+  public
+    constructor Create(AOwner: TElXTreeItem);
+    function Add: TElXTreeCell; virtual;
+    function Insert(AIndex: Integer): TElXTreeCell; overload; virtual;
+    function Insert(AIndex: Integer; ACell: TElXTreeCell): TElXTreeCell; overload;
+//    function IndexOf(ACell: TElXCustomTreeCell): Integer; override;
+
+    property Cell[AIndex: Integer]: TElXTreeCell read GetCell; default;
+    property Owner: TElXTreeItem read FOwner;
+    // selected column
+    property Col: Integer read GetCol; // write SetCol;
+    property Count;
+  end;
+
+  TElXTreeItemStaticDataEx = class
+  private
+    // FStaticData: PElXTreeItemStaticData;
+    ItemRef: TElXTreeItem;
+    FState: TElSTIStates;
+//    function GetFontStyles: TFontStyles;
+  protected
+    FBoolData1: Integer;
+//    FBackGroundColor: TColor;
+//    FStrikedLineColor: TColor;
+//    FBorderSpaceColor: TColor;
+    FIndentAdjust: Integer;
+//    FBorderStyle: TElItemBorderStyle;
+//    FTextColor: TColor;
+    FCheckBoxType: TElCheckBoxType;
+    FCheckBoxState: TCheckBoxState;
+//    FCellBackGroundColor: TColor;
+    FImageIndex: Integer;
+    FStImageIndex: Integer;
+    FImageIndex2: Integer;
+    FStImageIndex2: Integer;
+    FOverlayIndex: Integer;
+    FOverlayIndex2: Integer;
+
+    function GetImage(Index: Integer): Integer;
+    procedure SetImage(Index: Integer; Value: Integer);
+    function GetBoolFlag(Index: Integer): Boolean;
+//    function GetState(Index: TSTIState): Boolean;
+    procedure SetBoolFlag(Index: Integer; Value: Boolean);
+//    procedure SetState(Index: TSTIState; Value: Boolean);
+    procedure Assign(Source: TElXTreeItemStaticDataEx);
+  public
+//    property StrikedLineColor: TColor read FStrikedLineColor write
+//        FStrikedLineColor;
+//    property BackGroundColor: TColor read FBackGroundColor write FBackGroundColor;
+//    property BorderSpaceColor: TColor read FBorderSpaceColor write
+//        FBorderSpaceColor;
+    property CheckBoxState: TCheckBoxState read FCheckBoxState write FCheckBoxState;
+    property CheckBoxType: TElCheckBoxType read FCheckBoxType write FCheckBoxType;
+//    property Color: TColor read FTextColor write FTextColor; // deprecated;
+//    property TextColor: TColor read FTextColor write FTextColor;
+//    property BorderStyle: TElItemBorderStyle read FBorderStyle write FBorderStyle;
+    property ImageIndex: Integer index 0 read GetImage write SetImage;
+    property ImageIndex2: Integer index 1 read GetImage write SetImage;
+    property StImageIndex: Integer index 2 read GetImage write SetImage;
+    property StImageIndex2: Integer index 3 read GetImage write SetImage;
+    property OverlayIndex: Integer index 4 read GetImage write SetImage;
+    property OverlayIndex2: Integer index 5 read GetImage write SetImage;
+    property IndentAdjust: Integer read FIndentAdjust write FIndentAdjust;
+//    property CellBackGroundColor: TColor read FCellBackGroundColor write FCellBackGroundColor;
+//    property RowBackGroundColor: TColor read FCellBackGroundColor write FCellBackGroundColor; // obsoleted, use CellBackGroundColor instead
+//    property Cut: Boolean index stsCut read GetState write SetState;
+//    property Bold: Boolean index stsBold read GetState write SetState;
+//    property Underlined: Boolean index stsUnderlined read GetState write SetState;
+//    property Italic: Boolean index stsItalic read GetState write SetState;
+//    property Strikeout: Boolean index stsStrikeOut read GetState write SetState;
+//    property FontStyles: TFontStyles read GetFontStyles {write SetFontStyles};
+//    property ParentColors: Boolean index ibfParentColors{1} read GetBoolFlag write SetBoolFlag;
+//    property ParentFontStyle: Boolean index ibfParentStyle{2} read GetBoolFlag write SetBoolFlag;
+    property SuppressLines: Boolean index ibfSuppressLines{3} read GetBoolFlag write SetBoolFlag;
+    property ForceButtons: Boolean index ibfForceButtons{6} read GetBoolFlag write SetBoolFlag;
+    property StrikedOutLine: Boolean index ibfStrikedOutLine{7} read GetBoolFlag write SetBoolFlag;
+    property DrawHLine: Boolean index ibfDrawHLine{8} read GetBoolFlag write SetBoolFlag;
+    // property AllowSelection: Boolean index ibfAllowSelection{9} read GetBoolFlag write SetBoolFlag;
+    property AllowEdit: Boolean index ibfAllowEdit{10} read GetBoolFlag write SetBoolFlag;
+    property UseBackGroundColor: Boolean index ibfUseBackGroundColor{11} read GetBoolFlag write SetBoolFlag;
+    //property UseOwnerStyle: Boolean index ibfUseOwnerStyle{13} read GetBoolFlag write SetBoolFlag;
+    property Enabled: Boolean index ibfEnabled{16} read GetBoolFlag write SetBoolFlag;
+    property SuppressButtons: Boolean index ibfSuppressButtons{17} read GetBoolFlag write SetBoolFlag;
+    property CheckBoxEnabled: Boolean index ibfCheckBoxEnabled{18} read GetBoolFlag write SetBoolFlag;
+    property ShowCheckBox: Boolean index ibfShowCheckBox{19} read GetBoolFlag write SetBoolFlag;
+    property HintIsHTML: Boolean index ibfHintIsHTML{23} read GetBoolFlag write SetBoolFlag;
+  end;
+  // PElXTreeItemStaticDataEx = ^TElXTreeItemStaticDataEx;
+
+  TElXTreeItem = class(TPersistent)
+  private
+    procedure IterateProc(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure InvalidateItemPart(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+  protected
+    FVirtStyle: TElXCellStyle;
+    FHTMLData: TLMDHTMLData;
+    FHTMLDataArray: TLMDArray;
+    FData: TLMDDataTag; // generic data
+    FTag: Integer;
+    FObject: TObject;
+    FDataInterface: IUnknown;
+{$ifdef USE_VARIANT}
+    FSortData: Variant;
+{$else}
+    FSortData: TLMDDataTag;
+    FSortType: Integer;
+{$endif}
+    FSortRef: Integer;
+    FStaticData: PElXTreeItemStaticData;
+    FStaticDataEx: TElXTreeItemStaticDataEx;
+    FComplexHeight: Cardinal;
+    FTextRect: TRect;
+    FChildren: TLMDObjectList;
+    FOwner: TCustomElXTree;
+    FList: TElXTreeItems;
+    FBoolData: Integer;
+    FParent: TElXTreeItem;
+    FRoot: TElXTreeItem;
+    FCells: TElXTreeCellRow;
+
+    FUseOwnStyle: boolean;
+    function CreateCell: TElXTreeCell; virtual;
+//    procedure BindCells;
+//    procedure CreateCells;
+//    procedure BindCell(const AHeaderSection: TElHeaderSection);
+    function CreateIntermediateCells(AIndex: Integer): TElXTreeCell;
+    function GetHeaderSections: TElXHeaderSections;
+
+    function GetText: TLMDString;
+    function GetHint: TLMDString; virtual;
+    procedure SetHint(Value: TLMDString);
+//    procedure SetBorderStyle(Value: TElItemBorderStyle);
+    function GetParent: TElXTreeItem;
+    function GetLevel: Integer;
+    //procedure SetUseBackGroundColor(newValue: Boolean);
+    function GetHasChildren: Boolean;
+    function GetHasVisibleChildren: Boolean;
+    procedure SetExpanded(value: Boolean);
+    //procedure SetParentColors(value: Boolean);
+    //ocedure SetParentStyle(value: Boolean);
+    function GetIndex: Integer; virtual;
+    function GetAbsIndex: Integer; virtual;
+    function GetVisIndex: Integer;
+    function GetChildIndex(Child: TElXTreeItem): Integer;
+    function IsExpanded: Boolean;
+    function GetFullExpand: Boolean;
+    procedure MakeFullyExpanded(value: Boolean);
+    //procedure OnColTextChange(Sender: TObject);
+    procedure SetImageIndex(Index: Integer; value: Integer);
+    procedure SetForceButtons(newValue: Boolean);
+    function GetChildrenCount: Integer;
+    function GetCount: Integer;
+    function GetItems(Index: Integer): TElXTreeItem;
+    //function GetFontStyles: TFontStyles;
+    //procedure SetFontStyles(const Value: TFontStyles);
+    procedure OnStyleDelete(Sender: TObject; var Item: TLMDDataTag);
+    procedure SetUseOwnStyle(AValue: Boolean);
+    function GetUseOwnStyle: Boolean;
+
+    procedure SetCheckBoxState(newValue: TCheckBoxState);
+    procedure SetChecked(newValue: Boolean);
+    function GetChecked: Boolean;
+    procedure SetShowCheckBox(newValue: Boolean);
+    procedure SetCheckBoxType(newValue: TElCheckBoxType);
+    procedure SetCheckBoxEnabled(newValue: Boolean);
+    procedure SetSuppressButtons(newValue: Boolean);
+    procedure SetEnabled(newValue: Boolean);
+    procedure SetHidden(newValue: Boolean);
+    function GetFullyVisible: Boolean;
+    procedure SetFullyVisible(newValue: Boolean);
+    function GetSelected: Boolean;
+    procedure DoSetSelected(newValue: Boolean); // internal set, without redraw
+    procedure SetSelected(newValue: Boolean); // "real" set
+
+    procedure SetOwnerHeight(newValue: Boolean); virtual;
+    procedure SetHeight(newValue: Integer); virtual;
+
+    function  GetHeight: Integer; virtual;
+    procedure SetSuppressLines(newValue: Boolean);
+    procedure SetText(Value: TLMDString); virtual;
+    procedure RemoveChild(Child: TElXTreeItem);
+    procedure RemoveSubChild(Child: TElXTreeItem);
+    procedure DeleteChild(Child: TElXTreeItem);
+    function  AddChild(Child: TElXTreeItem): Integer;
+
+    procedure  AddExistingChild(Child: TElXTreeItem);
+
+    function  AddLastChild(Child: TElXTreeItem): Integer;
+    function InsertChild(index: Integer; Child: TElXTreeItem): Integer;
+    procedure ExchangeItems(I, J: Integer);
+
+    // Sorting-related methods
+    procedure QuickSort(recursive: Boolean;
+                        L, R: Integer;
+                        SM: TElSSortMode;
+                        SortType: TSortTypes;
+                        FSortSection: Integer);
+    procedure AddSortData(SortType: TSortTypes;
+                          FSortSection: Integer);
+    procedure ReleaseSortData;
+    procedure NormalizeSorts(StartIdx: Integer);
+
+    function  GetOwnerHeight: Boolean;
+    procedure SetMultiline(newValue: Boolean); virtual;
+    procedure SetIsHTML(newValue: Boolean);
+    procedure OnHTMLDataDestroy(Sender :TObject; Item: TLMDDataTag);
+    function GetAncestor: TElXTreeItem;
+
+    //procedure SetStrikedOutLine(const Value: Boolean);
+    //function GetStrikedOutLine: Boolean;
+    procedure SetDrawHLine(const Value: Boolean);
+
+    procedure SetAllowEdit(const Value: Boolean);
+    function CalcSubItemsHeight: Integer;
+    procedure NewStaticData;
+    procedure DisposeStaticData;
+    procedure FillStaticData;
+
+    procedure CreateStyle;
+    //function GetColumnText: TLMDStrings;
+    //nction GetParentStyle: Boolean;  //deprecated //vb
+
+    function GetCurrentStyle: TElXCellStyleRead;
+    function GetStyle: TElXCellStyle;
+
+    function GetUseBackGroundColor: Boolean;
+//    function GetParentColors: Boolean;
+    function GetDrawHLine: Boolean;
+    {
+    function GetAllowSelection: Boolean;
+    procedure SetAllowSelection(Value: Boolean);
+    }
+    function GetAllowEdit: Boolean;
+    function GetForceButtons: Boolean;
+    function GetSuppressButtons: Boolean;
+    function GetSuppressLines: Boolean;
+    function GetIsHTML: Boolean;
+    function GetMultiline: Boolean;
+    function GetShowCheckBox: Boolean;
+    function GetCheckBoxEnabled: Boolean;
+    function GetEnabled: Boolean;
+    function GetHidden: Boolean;
+    procedure CheckHidden;
+    procedure SetIndentAdjust(Value: Integer);
+    function GetDropTarget: Boolean;
+    function GetHintIsHTML: Boolean;
+    procedure SetHintIsHTML(Value: Boolean);
+    procedure ClearSubChild;
+    function GetTextDim(Index: Integer): Integer;
+    procedure SetIndex(Value: Integer);
+    procedure NewStaticDataEx;
+    procedure DisposeStaticDataEx;
+    //function GetColor(Index: TElXTreeCellColorType): TColor;
+    //procedure SetColor(Index: TElXTreeCellColorType; value: TColor);
+    function GetImageIndex(Index: Integer): Integer;
+    function GetCheckBoxState: TCheckBoxState;
+    function GetCheckBoxType: TElCheckBoxType;
+    function GetIndentAdjust: Integer;
+//    function GetBorderStyle: TElItemBorderStyle;
+    function GetFocused: Boolean;
+    procedure SetFocused(Value: Boolean);
+    procedure UpdateChangedMainText;
+    procedure UpdateChangedCellText(CellIndex: integer);
+    procedure NewVirtualSort;
+    procedure SetWordWrap(AWrap: Boolean);
+    function GetWordWrap: Boolean;
+    function GetWholeLine: Boolean;
+    procedure SetWholeLine(Value: Boolean);
+    function GetBoolStaticDataEx(const Index: Integer): Boolean;
+    procedure SetBoolStaticDataEx(const Index: Integer; const Value: Boolean);
+    //function GetBoolData(const Index: Integer): Boolean;
+    //procedure SetBoolData(const Index: Integer; const Value: Boolean);
+    function GetClipRect: TRect;
+    function CreateCellRow(AOwner: TElXTreeItem): TElXTreeCellRow; virtual;
+  public
+    constructor Create(AOwner: TCustomElXTree); virtual;
+    destructor Destroy; override;
+    procedure ReRenderMainText;virtual;
+    procedure ReRenderAllTexts;virtual;
+    procedure ReRenderCellText(ColNum: Integer);virtual;
+    function GetWidth: Integer; virtual;
+    function BackGroundColor: TColor;
+    procedure ReadData(Stream: TStream); virtual;
+    procedure ImportFromOldTree(Stream: TStream; Ver: Integer); virtual;
+    procedure WriteData(Stream: TStream); virtual;
+    procedure Assign(Source: TPersistent); override;
+
+    procedure InsertNewCell(AIndex: Integer); //AHeaderSection: TElHeaderSection);
+    procedure DeleteCell(AIndex: Integer); //AHeaderSection: TElHeaderSection);
+    function IsUnder(Item: TElXTreeItem): Boolean;
+    function GetFullName(separator: TLMDString): TLMDString;
+    function GetFullNameEx(separator: TLMDString; AddRoot: Boolean): TLMDString;
+    procedure Expand(recursive: Boolean);
+    procedure Collapse(recursive: Boolean);
+    procedure Sort(recursive: Boolean);
+    procedure MoveTo(NewParent: TElXTreeItem);virtual;
+       // Moves the item to the new parent, adding it to the NewParent's
+       // children list.
+    procedure MoveToIns(NewParent: TElXTreeItem; AnIndex: Integer);virtual;
+       // Moves the item to the new parent, inserting it to the NewParent's
+       // children list at Index position
+
+    procedure CopyTo(NewParent: TElXTreeItem);virtual;
+    procedure UpdateItem;
+    procedure Clear;
+    function GetFirstVisibleChild: TElXTreeItem;
+    function GetFirstChild: TElXTreeItem;
+    function GetLastChild: TElXTreeItem;
+    function GetNextChild(Child: TElXTreeItem): TElXTreeItem;
+    function GetPrevChild(Child: TElXTreeItem): TElXTreeItem;
+    function GetFirstSibling: TElXTreeItem;
+    function GetLastSibling: TElXTreeItem;
+    function GetNextSibling: TElXTreeItem;
+    function GetPrevSibling: TElXTreeItem;
+    function GetLastSubItem: TElXTreeItem;
+      // Get the last item, that has current item as one of its "parents"
+    function GetChildByIndex(index: Integer): TElXTreeItem;
+       // Get child item, which is on "index" position in the children list
+    procedure EditText;
+    procedure Delete; virtual;
+    property TreeView: TCustomElXTree read FOwner;
+
+    function IsVisible: Boolean;
+    function GetNextVisible: TElXTreeItem;
+    function GetPrevVisible: TElXTreeItem;
+    function GetPrev: TElXTreeItem; virtual;
+    function GetNext: TElXTreeItem; virtual;
+    procedure MoveToItem(Item: TElXTreeItem; Mode: TNodeAttachMode); virtual;
+
+    procedure RedrawItem(ADoCheck: Boolean);
+    procedure RedrawItemPart(DoCheck: Boolean; Left, Right: Integer);
+    function DisplayRect(TextOnly: Boolean): TRect;
+    procedure EndEdit(ByCancel: Boolean);
+    procedure RecalcHeight;
+    function HasAsParent(Item: TElXTreeItem): Boolean;
+    function IndexOf(Item: TElXTreeItem): Integer;
+    procedure MakeVisible;
+//    procedure UpdateInfo(PropTypes: TElVirtPropTypes);
+    procedure AllocateStorage(MaxItems: Integer); virtual;
+    function IsFirstChild: Boolean;
+    function IsLastChild: Boolean;
+
+    function GetHTMLControlByName(aControlName: TLMDString): TControl;
+    procedure HideHTMLControls;
+    //procedure SetHTMLControlProperty
+
+//    function GetState(index: TSTIState): Boolean;
+//    procedure SetState(index: TSTIState; value: Boolean);
+
+//    FHTMLData: TLMDHTMLData;
+    property HTMLDataArray: TLMDArray read FHTMLDataArray;
+
+    //property TextLeft: Integer index 0 read GetTextDim;
+    //property TextRight: Integer index 2 read GetTextDim;
+    property Data:TLMDDataTag  read FData write FData;
+       // User defined data. The ElXTree doesn't free this memory when
+       // the item is deleted
+    property AnObject: TObject read FObject write FObject;
+       // User defined data. The ElXTree doesn't free this memory when
+       // the item is deleted
+    property DataInterface: IUnknown read FDataInterface write FDataInterface;
+    // User defined interface. Will be set to NIL before destruction to
+    // decrease the reference counter.
+    property Owner: TCustomElXTree read FOwner;
+       // Points to the item's owner ElXTree component
+    property Parent: TElXTreeItem read GetParent write MoveTo;
+       // Points to the item's parent item
+    property HasVisibleChildren: Boolean read GetHasVisibleChildren;
+       // Shows, if the item has child items, that are not hidden
+    property HasChildren: Boolean read GetHasChildren;
+       // Shows, if the item has child items
+    property Index: Integer read GetIndex write SetIndex;
+       // This is the index of the item in the parent's children list
+    property AbsoluteIndex: Integer read GetAbsIndex;
+       // This is the index of the item among all items in the tree
+    property VisIndex: Integer read GetVisIndex;
+       // This is the index of the item among all expanded items in the tree
+    property Count: Integer read GetCount;
+    // This is the number of elements in Children array. Direct children only!!!
+    property ChildrenCount: Integer read GetChildrenCount;
+    // This is the number of children on all levels below this item.
+    property Children[Index: Integer]: TElXTreeItem read GetItems; { Public }
+    // The array of children elements. Direct children only!!!
+    // To find out all subitems, use Iterate* methods
+    property Item[Index: Integer]: TElXTreeItem read GetItems; { Public }
+    // the same but for TTreeView compatibility
+    property Level: Integer read GetLevel;
+       // Tells, on which level the item is
+       // Root items have Level 0 (zero)
+    property Ancestor: TElXTreeItem read GetAncestor;
+    property DrawHLine: Boolean read GetDrawHLine write SetDrawHLine;
+    // property AllowSelection: Boolean read GetAllowSelection write SetAllowSelection;
+       // The item currently has focus
+    property Selected: Boolean read GetSelected write SetSelected;
+       // The item is marked as selected
+    property FullyVisible: Boolean read GetFullyVisible write SetFullyVisible;
+    property DropTarget: Boolean read GetDropTarget;
+    property TextRect: TRect read FTextRect write FTextRect;
+    property CurrentStyle: TElXCellStyleRead read GetCurrentStyle;
+    property Style: TElXCellStyle read GetStyle;
+    property Cells: TElXTreeCellRow read FCells;
+    property Focused: Boolean read GetFocused write SetFocused;
+  published
+    property FullyExpanded: Boolean read GetFullExpand write MakeFullyExpanded;
+    property Expanded: Boolean read IsExpanded write SetExpanded;
+    property UseOwnStyle: Boolean read GetUseOwnStyle write SetUseOwnStyle;
+    property WholeLine: Boolean read GetWholeLine write SetWholeLine default False;
+    property Text: TLMDString read GetText write SetText;
+    property Tag: Integer read FTag write FTag;
+    property AllowEdit: Boolean read GetAllowEdit write SetAllowEdit;
+    property IndentAdjust: Integer read GetIndentAdjust write SetIndentAdjust;
+    property HintIsHTML: Boolean read GetHintIsHTML write SetHintIsHTML;
+    property WordWrap: Boolean read GetWordWrap write SetWordWrap default False;
+    property IsHTML: Boolean read GetIsHTML write SetIsHTML;
+    property CheckBoxState: TCheckBoxState read GetCheckBoxState write
+        SetCheckBoxState default cbUnchecked;
+    property Checked: Boolean read GetChecked write SetChecked default False;
+    property ShowCheckBox: Boolean read GetShowCheckBox write SetShowCheckBox
+        default False;
+    property CheckBoxType: TElCheckBoxType read GetCheckBoxType write
+        SetCheckBoxType default ectCheckBox;
+    property CheckBoxEnabled: Boolean read GetCheckBoxEnabled write
+        SetCheckBoxEnabled;
+    property Enabled: Boolean read GetEnabled write SetEnabled default True;
+    property Hidden: Boolean read GetHidden write SetHidden;
+    property Height: Integer read GetHeight write SetHeight;  { Public }
+    property OwnerHeight: Boolean read GetOwnerHeight write SetOwnerHeight;  { Public }
+    property Multiline: Boolean read GetMultiline write SetMultiline;
+    property ImageIndex: Integer index 0 read GetImageIndex write SetImageIndex
+        default -1;
+    property StateImageIndex: Integer index 2 read GetImageIndex write
+        SetImageIndex default -1;
+    property ImageIndex2: Integer index 1 read GetImageIndex write SetImageIndex
+        default -1;
+    property StateImageIndex2: Integer index 3 read GetImageIndex write
+        SetImageIndex default -1;
+    property OverlayIndex: Integer index 4 read GetImageIndex write SetImageIndex
+        default -1;
+    property OverlayIndex2: Integer index 5 read GetImageIndex write SetImageIndex
+        default -1;
+    property ForceButtons: Boolean read GetForceButtons write SetForceButtons
+        default False;
+    property SuppressButtons: Boolean read GetSuppressButtons write
+        SetSuppressButtons default False;
+    property SuppressLines: Boolean read GetSuppressLines write SetSuppressLines;
+    property Hint: TLMDString read GetHint write SetHint;
+  end;
+
+// *****************************************************************************
+
+// *****************************************************************************
+
+  TElXTreeItemClass = class of TElXTreeItem;
+
+  TElXLookupCompareProc = function(Item: TElXTreeItem; SearchDetails: TLMDDataTag): Boolean;
+  TElXLookupCompareMethod = function(Item: TElXTreeItem; SearchDetails: TLMDDataTag): Boolean of object;
+
+  TElXIterateProc = procedure(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean;
+                              IterateData: TLMDDataTag; Tree: TCustomElXTree);
+  TElXIterateMethod = procedure(Item: TElXTreeItem; Index: integer; var ContinueIterate: boolean;
+    IterateData: TLMDDataTag; Tree: TCustomElXTree) of object;
+
+  TElXTreeItems = class(TPersistent)
+  private
+    procedure IntFind(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure IntFind1(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure IntFind2(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure IntFind3(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+  protected
+    FOwner: TCustomElXTree;
+    //FCount: Integer;
+
+    FRoot: TElXTreeItem;
+    FItemClass: TElXTreeItemClass;
+    procedure RecheckMasterCells; virtual;
+    function GetVisCount: Integer;
+    procedure ReadData(Stream: TStream); virtual;
+    procedure WriteData(Stream: TStream); virtual;
+    procedure DefineProperties(Filer: TFiler); override;
+    function CreateItem(FOwner: TCustomElXTree): TElXTreeItem; virtual;
+    function GetCount: Integer;
+    function GetRootCount: Integer;
+    function GetRootItem(Index: Integer): TElXTreeItem;
+    function GetItem(index: Integer): TElXTreeItem;
+    function GetVisItem(index: Integer): TElXTreeItem;
+  public
+    procedure Assign(Source: TPersistent); override;
+    constructor Create(AOwner: TCustomElXTree); virtual;
+    constructor CreateClass(AOwner: TCustomElXTree; ItemClass: TElXTreeItemClass);
+    procedure DoInCreate(AOwner: TCustomElXTree);
+    destructor Destroy; override;
+
+//    procedure BindCellColumn(const AHeaderSection: TElHeaderSection);
+    procedure AddExistingItem(Item, Parent: TElXTreeItem);
+    procedure InsertExistingItem(Item, Parent: TElXTreeItem; Index: Integer);
+    procedure RemoveItem(Child: TElXTreeItem);
+
+    procedure LoadFromStream(Stream: TStream);
+    procedure SaveToStream(Stream: TStream);
+    procedure SaveToFile(FileName: TLMDString);
+    procedure LoadFromFile(FileName: TLMDString);
+
+    procedure SaveToStringList(AStrings: TStrings);
+    procedure LoadFromStringList(Strings: TStrings);
+{$ifdef LMD_UNICODE}
+    procedure LoadFromWideStringList(Strings: TLMDWideStrings);
+    procedure SaveToWideStringList(AStrings: TLMDWideStrings);
+{$endif}
+
+    procedure DeleteItem(Child: TElXTreeItem);
+    function GetAbsIndex(Child: TElXTreeItem): Integer;
+    function GetVisIndex(Child: TElXTreeItem): Integer;
+    function AddItem(Parent: TElXTreeItem): TElXTreeItem;
+    function AddLastItem(Parent: TElXTreeItem): TElXTreeItem;
+    procedure SetItem(Index: Integer; Value: TElXTreeItem);
+    function SetItemsByString(
+      AItemPath: TLMDString;
+      AStartItem: TElXTreeItem = nil;
+      AReturnLastInserted: Boolean = true;
+      APathSeparator: TLMDChar = '\';
+      ACellSeparator: TLMDChar = #9;
+      AJustInsert: Boolean = false): TElXTreeItem;
+    function InsertItem(Index: Integer; Parent: TElXTreeItem): TElXTreeItem;
+
+    // AllocateStorage increases the size of the list, thus speeding up items adding
+    procedure AllocateStorage(MaxItems: Integer);
+    procedure AllocateStorageInRoot(MaxItems: Integer);
+    function Add(Item: TElXTreeItem; Text: TLMDString): TElXTreeItem; virtual;
+    function AddChild(Item: TElXTreeItem; Text: TLMDString): TElXTreeItem; virtual;
+    function AddChildFirst(Item: TElXTreeItem; Text: TLMDString): TElXTreeItem; virtual;
+    function AddChildObject(Item: TElXTreeItem; Text: TLMDString; Ptr: TLMDDataTag): TElXTreeItem; virtual;
+    function AddChildObjectFirst(Item: TElXTreeItem; Text: TLMDString; Ptr: TLMDDataTag): TElXTreeItem; virtual;
+    function AddFirst(Item: TElXTreeItem; Text: TLMDString): TElXTreeItem; virtual;
+    function AddObject(Item: TElXTreeItem; Text: TLMDString; Ptr: TLMDDataTag): TElXTreeItem; virtual;
+    function AddObjectFirst(Item: TElXTreeItem; Text: TLMDString; Ptr: TLMDDataTag): TElXTreeItem; virtual;
+    function Insert(Item: TElXTreeItem; Text: TLMDString): TElXTreeItem; virtual;
+    function InsertObject(Item: TElXTreeItem; Text: TLMDString; Ptr: TLMDDataTag): TElXTreeItem; virtual;
+    function InsertAfter(Item: TElXTreeItem; Text: TLMDString): TElXTreeItem; virtual;
+    function InsertAfterObject(Item: TElXTreeItem; Text: TLMDString; Ptr: TLMDDataTag): TElXTreeItem; virtual;
+    function InsertItemFromString(Index: Integer; AString: TLMDString; ASeparator: TLMDChar = #9): TElXTreeItem;
+
+    procedure Delete(Item: TElXTreeItem); virtual;
+    function GetFirstNode: TElXTreeItem;
+
+    procedure Clear;
+    procedure IterateBranch(VisibleOnly: boolean; IterateProc: TElXIterateProc; IterateData: TLMDDataTag; BranchParent: TElXTreeItem); overload;
+    procedure IterateFrom(VisibleOnly, CheckCollapsed: boolean; IterateProc: TElXIterateProc; IterateData: TLMDDataTag; StartFrom: TElXTreeItem); overload;
+    procedure IterateBackFrom(VisibleOnly, CheckCollapsed: boolean; IterateProc: TElXIterateProc; IterateData: TLMDDataTag; StartFrom: TElXTreeItem); overload;
+    procedure Iterate(VisibleOnly, CheckCollapsed: boolean; IterateProc: TElXIterateProc; IterateData: TLMDDataTag); overload;
+    procedure IterateBack(VisibleOnly, CheckCollapsed: boolean; IterateProc: TElXIterateProc; IterateData: TLMDDataTag); overload;
+
+    procedure Iterate(VisibleOnly, CheckCollapsed: boolean; IterateMethod: TElXIterateMethod; IterateData: TLMDDataTag); overload;
+    procedure IterateBack(VisibleOnly, CheckCollapsed: boolean; IterateMethod: TElXIterateMethod; IterateData: TLMDDataTag); overload;
+    procedure IterateFrom(VisibleOnly, CheckCollapsed: boolean; IterateMethod: TElXIterateMethod; IterateData: TLMDDataTag; StartFrom: TElXTreeItem); overload;
+    procedure IterateBackFrom(VisibleOnly, CheckCollapsed: boolean; IterateMethod: TElXIterateMethod; IterateData: TLMDDataTag; StartFrom: TElXTreeItem); overload;
+    procedure IterateBranch(VisibleOnly: boolean; IterateMethod: TElXIterateMethod; IterateData: TLMDDataTag; BranchParent: TElXTreeItem); overload;
+    procedure BeginUpdate; virtual;
+    procedure EndUpdate; virtual;
+
+    function LookForItem(StartItem: TElXTreeItem;
+      TextToFind: TLMDString;
+      DataToFind: TLMDDataTag;
+      ColumnNum: Integer;
+      LookForData,
+      CheckStartItem,
+      SubItemsOnly,
+      VisibleOnly,
+      NoCase: Boolean): TElXTreeItem;
+        {<+>}
+    function LookForItem2(StartItem: TElXTreeItem;
+      TextToFind: TLMDString;
+      WholeTextOnly: Boolean;
+      DataToFind: TLMDDataTag;
+      ColumnNum: Integer;
+      LookForData,
+      CheckStartItem,
+      SubItemsOnly,
+      VisibleOnly,
+      CheckCollapsed,
+      NoCase: Boolean): TElXTreeItem;
+
+    function LookForItemEx(StartItem: TElXTreeItem; ColumnNum: Integer;
+      CheckStartItem, SubItemsOnly, VisibleOnly: Boolean;
+      SearchDetails: TLMDDataTag;
+      CompareProc: TElXLookupCompareProc): TElXTreeItem;
+
+    function LookBackForItemEx2(StartItem: TElXTreeItem; ColumnNum: Integer;
+      CheckStartItem, SubItemsOnly, VisibleOnly, CheckCollapsed: Boolean;
+      SearchDetails: TLMDDataTag;
+      CompareProc: TElXLookupCompareProc): TElXTreeItem;
+
+    {<+>}
+    function LookForItemEx2(StartItem: TElXTreeItem; ColumnNum: Integer;
+      CheckStartItem, SubItemsOnly, VisibleOnly, CheckCollapsed: Boolean;
+      SearchDetails: TLMDDataTag;
+      CompareProc: TElXLookupCompareProc): TElXTreeItem; overload;
+
+    function LookForItemEx2(StartItem: TElXTreeItem; ColumnNum: Integer;
+      CheckStartItem, SubItemsOnly, VisibleOnly, CheckCollapsed: Boolean;
+      SearchDetails: TLMDDataTag;
+      CompareMethod: TElXLookupCompareMethod): TElXTreeItem; overload;
+    property ItemClass: TElXTreeItemClass read FItemClass write FItemClass;
+    property Owner: TCustomElXTree read FOwner;
+    property Item[Index: Integer]: TElXTreeItem read GetItem; default;
+    property ItemAsVis[Index: Integer]: TElXTreeItem read GetVisItem;
+    property Count: Integer read GetCount;
+    property VisCount: Integer read GetVisCount;
+    property RootCount: Integer read GetRootCount;
+    property RootItem[Index: Integer]: TElXTreeItem read GetRootItem;
+    property Root: TElXTreeItem read FRoot;
+  end;
+
+// *****************************************************************************
+
+  TElXOleDragStartEvent = procedure(Sender: TObject; var dataObj: IDataObject;
+    var dropSource: IDropSource; var dwOKEffects: TDragTypes) of object;
+  TElXOleDragFinishEvent = procedure(Sender: TObject; dwEffect: TDragType; Result: HResult) of object;
+
+  TElXMeasureItemPartEvent = procedure(Sender: TObject; Item: TElXTreeItem; PartIndex: Integer; var Size: TPoint) of object;
+
+  TElXOnItemDrawEvent = procedure(Sender: TObject; Item: TElXTreeItem; Surface: TCanvas;
+    R: TRect; SectionIndex: Integer) of object;
+  TElXOnCellDrawEvent = procedure(ASender: TObject; ACell: TElXTreeCell; ACanvas: TCanvas; R: TRect) of object;
+  TElXOnShowHintEvent = procedure(Sender: TObject;
+    Item: TElXTreeItem;
+    Section: TElHeaderSection;
+    var Text: TLMDString;
+    HintWindow: THintWindow;
+    MousePos: TPoint;
+    var DoShowHint: Boolean) of object;
+  TElXApplyVisFilterEvent = procedure(Sender: TObject; Item: TElXTreeItem; var Hidden: Boolean) of object;
+
+  TElXTuneUpInplaceEditEvent = procedure(Sender: TObject; Item: TElXTreeItem; SectionIndex: Integer; Editor: TCustomEdit) of object;
+  TElXOnItemExpandEvent = procedure(Sender: TObject; Item: TElXTreeItem) of object;
+  TElXOnItemCheckedEvent = Procedure (Sender: TObject; Item: TElXTreeItem) of Object;
+  TElXOnItemCheckStateChangingEvent = Procedure (Sender: TObject; Item: TElXTreeItem; OldValue: integer; var NewValue: integer; var AllowChange: boolean) of Object;
+
+  TElXItemSelChangeEvent = procedure(Sender: TObject; Item: TElXTreeItem) of object;
+  TElXOnItemChangeEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    ItemChangeMode: TItemChangeMode) of object;
+  TElXOnCellChangeEvent = procedure(Sender: TObject; Item: TElXTreeItem; Cell: TElXTreeCell;
+    ItemChangeMode: TItemChangeMode) of object;
+
+  TElXOnCompareItems = procedure(Sender: TObject; Item1, Item2: TElXTreeItem;
+    var res: Integer) of object;
+
+  TElXOnItemExpanding = procedure(Sender: TObject; Item: TElXTreeItem;
+    var CanProcess: Boolean) of object;
+
+  TElXOnPicDrawEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    var ImageIndex: Integer) of object;
+
+  TElXOnCellPicDrawEvent = procedure(Sender: TObject; Item: TElXTreeItem; SectionIndex: Integer;
+    var ImageIndex: Integer) of object;
+
+  TElXHotTrackEvent = procedure(Sender: TObject; OldItem, NewItem: TElXTreeItem) of object;
+
+  TElXOnValidateEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    Section: TElHeaderSection;
+    var Text: string; var Accept: Boolean) of object;
+
+  TElXOnEndEditEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    Section: TElHeaderSection; Canceled: Boolean) of object;  (*<+>*)
+
+  TElXTryEditEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    SectionIndex: Integer; var CellType: TElFieldType; var CanEdit: Boolean) of object;
+
+  TElXEditRequestEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    Section: TElHeaderSection) of object;
+
+  TElXComboEditShowEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    Section: TElHeaderSection;
+    Combobox: TCombobox) of object;
+
+  TElXValidateComboEvent = procedure(Sender: TObject; Item: TElXTreeItem;
+    Section: TElHeaderSection;
+    Combo: TComboBox;
+    var Accept: Boolean) of object;
+
+  TElXScrollEvent = procedure(Sender: TObject;
+    ScrollBarKind: TScrollBarKind;
+    ScrollCode: Integer) of object;
+
+  TElXColumnMoveEvent = procedure(Sender: TCustomElXTree;
+    Section: TElHeaderSection;
+    OldPos, NewPos: Integer) of object;
+
+  TElXItemSaveEvent = procedure(Sender: TObject; Stream: TStream;
+    Item: TElXTreeItem) of object;
+
+  TElXCellStyleSaveEvent = procedure(Sender: TObject; Stream: TStream;
+    Style: TElXCellStyleAncestor) of object;
+
+  TElXTreeChangingEvent = procedure (Sender: TObject; Item: TElXTreeItem;
+    var AllowChange: Boolean) of object;
+
+  TElXTreeItemPostDrawEvent = procedure(Sender: TObject; Canvas: TCanvas; Item: TElXTreeItem;
+    ItemRect: TRect; var DrawFocusRect: Boolean) of object;
+
+  TElXTreeItemDragTargetEvent = procedure (Sender: TObject; Item: TElXTreeItem;
+    ItemRect: TRect; X, Y: Integer) of object;
+
+  TElXCanDragEvent = procedure(Sender: TObject; const Item: TElXTreeItem; var CanDrag: Boolean) of object;
+
+  TElXVirtualTextNeededEvent = procedure (Sender: TObject; Item: TElXTreeItem; SectionIndex: Integer; var Text: TLMDString) of object;
+  TElXVirtualHintNeededEvent = procedure (Sender: TObject; Item: TElXTreeItem; var Hint: TLMDString) of object;
+  TElXVirtualValueNeededEvent= procedure (Sender: TObject; Item: TElXTreeItem; SectionIndex: Integer; VarType: Integer; var Value: Variant) of object;
+  TElXVirtualPropsNeededEvent= procedure (Sender: TObject; Item: TElXTreeItem; PropTypes: TElVirtPropTypes; Value: TElXTreeItemStaticDataEx) of object;
+  TElXVirtualStyleNeededEvent= procedure (Sender: TObject; Item: TElXTreeItem; SectionIndex: Integer; Style: TElXCellStyle) of object;
+
+  TElXCellEvent = procedure(Sender: TObject; Cell: TElXTreeCell) of object;
+
+  // Mouse selection frame data
+  TMouseFrameRec = record
+    StartItem: TElXTreeItem;
+    StartColumn: Integer;
+    StartCoord: TPoint;
+    EndItem: TElXTreeItem;
+    EndColumn: Integer;
+    EndCoord: TPoint;
+//    CellList: TLMDObjectList;
+  end;
+
+  TElXTreeHeader = class;
+  TElXTree = class;
+
+  TElXHackHeaderCellRow = class(TElXHeaderCellRow);
+  TElXHackHeaderSection = class(TElXHeaderSection);
+
+  TElXTreeHeader = class(TElXCustomHeader)
+  private
+  protected
+    function CreateHeaderCellRow: TElXHeaderCellRow;override;
+    function GetTree: TCustomElXTree;
+    function GetGutterSection: TElXHeaderSection;
+//    procedure InvalidateGutterSection;
+    procedure SetRowCount(const AValue: Integer);override;
+    public
+    constructor Create(AOwner: TComponent); override;
+    procedure Loaded; override;
+    property Owner: TCustomElXTree read GetTree;
+  published
+    property GutterSection: TElXHeaderSection read GetGutterSection;
+    property ActiveFilterColor;
+    property AllowDrag;
+    property Align;
+    property Color;
+    property DefaultWidth;
+    property Enabled;
+    property Flat;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+    property MoveOnDrag;
+    property Font;
+    property FilterColor;
+    property Images;
+    property AlphaForImages;
+
+    property LookupStyle;
+    property ImageForm;
+
+    property InvertSortArrows;
+
+    property LockHeight;
+
+    property MultiSort;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ResizeOnDrag;
+    property RightAlignedText;
+    property RightAlignedOrder;
+    property SectionsWidth;
+    property ShowHint;
+    property StickySections;
+    property Tracking;
+
+    property Storage;
+    property StoragePath;
+
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property WrapCaptions;
+
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnSectionClick;
+    property OnSectionResize;
+    property OnSectionDraw;
+    property OnSectionResizing;
+    property OnSectionDelete;
+    property OnSectionMove;
+    property OnSectionShowHide;
+    property OnPictureNeeded;
+    property OnSectionChange;
+    property OnSectionCreate;
+    property OnSectionExpand;
+    property OnSectionCollapse;
+    property OnMeasureSection;
+    property OnHeaderLookup;
+    property OnHeaderLookupDone;
+
+    property OnHTMLImageNeeded;
+
+    property OnSectionAutoSize;
+    property OnFilterCall;
+
+    property OnStartDock;
+    property OnEndDock;
+    property OnContextPopup;
+  end;
+
+  TElXTreeView = class(TElTreeViewAncestor)
+  private
+    FPlusPosition: TLMDVerticalAlign;
+    FLastMouseXPos: Integer;
+    FLastMouseYPos: Integer;
+    procedure IntPrevVis(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure IntVis0(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure IntNextVis(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure IntPgVis(Item: TElXTreeItem; Index: Integer; var ContinueIterate: Boolean; IterateData: TLMDDataTag; Tree: TCustomElXTree);
+    procedure SetPlusPosition(const Value: TLMDVerticalAlign);
+  protected
+    FHeader: TElXTreeHeader;
+    FBottomHeight: Integer;
+    FHitColumn: Integer;
+    FOwner: TCustomElXTree;
+    FItems: TElXTreeItems;
+    FVirtStyle: TElXCellStyle;
+    // Hint fields
+    FHintTimer: TTimer;
+    FHintWnd: TElHintWindow;
+    FHintCoord: TPoint;
+    FHintItem: TElXTreeItem;
+    FHintItemEx: TElXTreeItem;
+    FHintCol: Integer;
+    FOnCanDrag: TElXCanDragEvent;
+    // Update fields
+    FPainting: Boolean; // already in Paint
+    FClearVis: Boolean; // do update visibles list
+    FClearAll: Boolean; // clear the whole ClientRect
+    FVisUpdated: Boolean; // visibles list updated
+    FRangeUpdate: Boolean; // all items should be updated
+
+    // Positioning fields
+    FHRange: Integer;
+
+    // Mouse action fields
+    FPressCoord: TPoint;
+    FPressed: Boolean;
+    FMouseSel: Boolean;
+    FClickCoord: TPoint;
+    FClicked: Boolean;
+    FClickControl: TElXCellControl;
+    FIgnoreClick,
+    FIgnoreClick2: Boolean;
+    FClickPassed: Boolean;
+    FPassedItem: TElXTreeItem;
+    FPassedShift: TShiftState;
+
+    FClickSection: Integer;
+
+    // Current items
+    FClickItem,
+    FTrackItem,
+
+    FEditingItem,
+
+    FFocused,
+    FSelected,
+    FDropTrg: TElXTreeItem;
+
+    // mouse frame selection
+    FMouseFrameRec: TMouseFrameRec;
+
+    // Drag'n'drop fields
+    FDragScrollTimer,
+    FDragExpandTimer: TTimer;
+    FDropAcc: Boolean;
+    FInDragging: Boolean;
+    FDDY: Integer;
+
+    FDragImages: TImageList;
+
+    // Edit fields
+
+    FInpEdit: TElTreeInplaceEditor;
+      //FEditing: Boolean;
+      FEditType: TElFieldType;
+      FEditSect: Integer;
+      FEditTimer: TTimer;
+      FItemToEdit: TElXTreeItem;
+      FEndEditWhenDestroy: Boolean;
+    FOldHide: Boolean;
+    FFakePopup: TPopupMenu;
+
+    FRender: TLMDHTMLRender;
+
+    FTmpBmp: TBitmap;
+    Input: TElKeyboardInput;
+    SearchTextTimeoutThread: TThread;
+    FScrollFirstClick: Boolean;
+    FHasFocus: Boolean;
+    FColorHelper: TElXTreeViewColorHelper;
+
+    procedure StartClearSearchTimeoutThread;
+    procedure StopClearSearchTimeoutThread;
+    procedure SearchTextTimeout(Sender: TObject);
+    procedure WMSize(var Msg: TWMSize); message WM_SIZE;
+    // Custom background routines
+    procedure RedoTmpBmp;
+
+    // Painting routines
+    procedure RedrawTree(ACanvas: TCanvas; ARealLeftPos: Integer; AItemsList: TLMDObjectList); virtual;
+
+    //AUsePartialCheck must be false when called from within ElXTreePrinter,
+    //everywhere else it must be true
+    procedure DoRedrawItem(ACanvas: TCanvas; AItem: TElXTreeItem; AItemRect, ASurfRect: TRect; AUsePartialCheck: boolean = true; AAbsIndex: integer = -1; AVisIndex: integer = -1);virtual;
+
+    procedure Paint; override;
+    procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+    procedure DoPaintBkgnd(DC: HDC; ClipRect: TRect);
+    procedure UpdateView;
+
+    // Hint routines
+    procedure TryStartHint(XPos, YPos: Integer);
+    procedure OnHintTimer(Sender: TObject);
+    procedure DoHideLineHint;
+    procedure DoShowLineHint(Item: TElXTreeItem; Section: TElHeaderSection);
+    function GetHintText(Item: TElXTreeItem; var Section: TElHeaderSection): TLMDString;
+
+    // Dynamic height helper routines
+    function CalcPageUpPos(CurIdx: Integer): Integer;
+    function CalcPageDownPos(CurIdx: Integer): Integer;
+
+    // Windows Message handling
+    procedure WndProc(var Message: TMessage); override;
+    procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMMouseWheel(var Msg: TMessage); message WM_MOUSEWHEEL;
+    procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Message: TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMLButtonDblClk(var Message: TWMLButtonDblClk); message WM_LButtonDblClk;
+    procedure WMRButtonDblClk(var Msg: TWMRButtonDblClk); message WM_RBUTTONDBLCLK;
+    procedure WMRButtonDown(var Message: TWMRButtonDown); message WM_RBUTTONDOWN;
+    procedure WMRButtonUp(var Msg: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMIMEComposition(var Message: TMessage); message WM_IME_COMPOSITION;
+    procedure WMIMEStartComposition(var Message: TMessage); message WM_IME_STARTCOMPOSITION;
+    {$ifdef LMD_UNICODE}
+    procedure WMDeadChar(var Message: TWMDeadChar); message WM_DEADCHAR;
+    {$endif}
+    function IntLButtonDown(X, Y: Integer; Shift: TShiftState): Boolean;
+    function IntLButtonUp(X, Y: Integer; Shift: TShiftState): Boolean;
+    procedure IntRButtonDown(X, Y: Integer; Shift: TShiftState);
+    function IntRButtonUp(X, Y: Integer; Shift: TShiftState): Boolean;
+    function IntLButtonDblClick(X, Y: Integer; Shift: TShiftState): Boolean;
+    function IntRButtonDblClick(X, Y: Integer; Shift: TShiftState): Boolean;
+    procedure IntMouseMove(X, Y: Integer; Shift: TShiftState);
+
+    // VCL notification handlers
+    procedure CMMouseWheel(var Msg: TMessage); message CM_MOUSEWHEEL;
+    procedure CMSysColorChange(var Msg: TMessage); message CM_SYSCOLORCHANGE;
+    procedure CMHintShow(var Msg: TCMHintShow); message CM_HINTSHOW;
+    // Scrolling routines
+    procedure SetLeftPosition(value: Integer);
+    procedure SetTopIndex(value: Integer);
+    procedure DoSetTopIndex(Value: Integer);
+
+    procedure OnHScroll(Sender: TObject; ScrollCode: TElScrollCode; var ScrollPos: Integer; var DoChange: Boolean);
+    procedure OnVScroll(ASender: TObject; AScrollCode: TElScrollCode; var AScrollPos: Integer; var ADoChange: Boolean);
+
+    // Painting helper routines
+
+    // The first non-fixed visible item index is not a kind of obvious
+    function GetFirstOffsetItemIndex(AOffset: Integer): Integer;
+    function FillVisFwd(AOffset: Integer): Integer;
+    function GetVisCount: Integer; virtual;
+    function GetVisiblesHeight: Integer;
+
+    // editing routines
+    procedure OnEditTimer(Sender: TObject);
+    procedure DoEditItem(Item: TElXTreeItem; SectionNum: Integer); virtual;
+    procedure DoEndEdit(ByCancel: Boolean); virtual;
+    procedure EditOperationCancelled; override;
+    procedure EditOperationAccepted; override;
+    // drag'n'drop routines
+    procedure FillDragImage;
+    procedure DoCanDrag(const Item: TElXTreeItem; var CanDrag: Boolean); virtual;
+    procedure DoStartDrag(var DragObject: TDragObject); override;
+    procedure DoDragOver(Source: TDragObject; X, Y: Integer; CanDrop: Boolean); virtual;
+    procedure DoEndDrag(Target: TObject; X, Y: Integer); override;
+    procedure CMDrag(var Message: TCMDrag); message CM_DRAG;
+    function DragScroll(Source: TDragObject; X, Y: Integer): Boolean; virtual;
+
+    procedure OnScrollTimer(Sender: TObject);
+    procedure OnDragExpandTimer(Sender: TObject);
+
+    procedure OnDropTargetDrag(Sender: TObject; State: TDragState; Source: TOleDragObject; Shift: TShiftState; X: Integer; Y: Integer; var DragType: TDragType);
+    procedure OnDropTargetDrop(Sender: TObject; Source: TOleDragObject; Shift: TShiftState; X: Integer; Y: Integer; var DragType: TDragType);
+
+    // coords routines
+    function GetItemRect(AItemIndex: Integer): TRect; virtual;
+    function GetItemAtY(Y: Integer): TElXTreeItem; virtual;
+    function GetItemAt(X, Y: Integer; var ItemPart: TSTXItemPart; var HitColumn: Integer): TElXTreeItem; virtual;
+
+    // user input routines
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MouseLeave;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyPress(var Key: Char); override;
+
+    procedure ProcessPassedClick;
+    procedure FitMostChildren(Item: TElXTreeItem);
+
+    procedure DestroyWnd; override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure DestroyWindowHandle; override;
+    // selection routines
+    procedure DoSetSelected(AItem: TElXTreeItem);
+    function GetVisCount2: Integer; virtual;
+    function FindNewFocused(AKey: word; var AIndex: Integer; var ASelected: Boolean): TElXTreeItem; virtual;
+    procedure DrawMouseSelectFrame(AHide: boolean = false);
+    procedure AllocateMouseSelectFrame;
+    procedure DeallocateMouseSelectFrame;
+    procedure SelectMouseSelectItems;
+    procedure WMCancelMode(var Message: TWMCancelMode); message WM_CANCELMODE;
+    procedure CancelMouseSel;
+    procedure CMDeactivate(var Message: TCMDeactivate); message CM_DEACTIVATE;
+
+    procedure IFMRepaintChildren(var Message: TMessage); message
+        IFM_REPAINTCHILDREN;
+
+    procedure InitiateEditOp(Item: TElXTreeItem; HCol: Integer; Immediate :
+        Boolean); virtual;
+
+    function IsControlCell(Item: TElXTreeItem; SectionIndex: Integer): Boolean;
+    procedure DoPerformSearch(SearchText: TLMDString); virtual;
+    procedure WMHScroll(var Msg: TWMHScroll); message WM_HSCROLL;
+    procedure WMVScroll(var Msg: TWMVScroll); message WM_VSCROLL;
+    procedure WMNCCalcSize(var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure OnConstrainedResizeHandler(Sender: TObject;
+      var MinWidth, MinHeight, MaxWidth, MaxHeight: Integer);
+  public
+    constructor Create(Owner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetFocus; override;
+    procedure DefineHRange; virtual;
+    function GetDragImages: TDragImageList; override;
+    procedure DrawCellImage(ACanvas: TCanvas; Item: TElXTreeItem; ImageIndex :
+        Integer; SectionIndex: Integer; HelperBitmap: TBitmap; var R: TRect);
+    procedure DrawItemLines(ACanvas: TCanvas; Item: TElXTreeItem;
+      var R: TRect; var ItemRect: TRect);
+    procedure DrawGutter(ACanvas: TCanvas; Item: TElXTreeItem; const R: TRect); virtual;
+    procedure DrawButtons(ACanvas: TCanvas; Item: TElXTreeItem;
+      IsNode: Boolean; var R: TRect);
+    procedure DrawCheckBox(ACanvas: TCanvas; Item: TElXTreeItem; HelperBitmap: TBitmap; var R: TRect);
+    procedure DrawImages(ACanvas: TCanvas; Item: TElXTreeItem; HelperBitmap: TBitmap; var R: TRect);
+    procedure DrawHorzLine(const ACanvas: TCanvas; const Item: TElXTreeItem; const R: TRect); virtual;
+    procedure DrawVertLine(const ACanvas: TCanvas; const Item: TElXTreeItem; const R: TRect; OnRight: Boolean = True); virtual;
+    property ColorHelper: TElXTreeViewColorHelper read FColorHelper;
+    property VirtStyle: TElXCellStyle read FVirtStyle;
+    property Owner: TCustomElXTree read FOwner;
+    property HasFocus: Boolean read FHasFocus;
+    property DropTrg: TElXTreeItem read FDropTrg;
+    property DropAcc: Boolean read FDropAcc;
+    property DragCursor;
+    property Render: TLMDHTMLRender read FRender;
+    property PlusPosition: TLMDVerticalAlign read FPlusPosition write SetPlusPosition default vaTop;
+
+    property MouseSelectionFrame: TMouseFrameRec read FMouseFrameRec;
+  end;
+
+  TMultiCellSelectStyles = (mcsControlSelect, mcsShiftSelect, mcsVisibleOnly, mcsSiblingOnly);
+  TMultiCellSelectStyle = set of TMultiCellSelectStyles;
+
+  TElXDataCache = class(TLMDObjectList)
+  public
+//    function Add(const Item: Pointer): Integer;
+    procedure Move(CurIndex, NewIndex: Integer);
+//    function Remove(const Item: Pointer): Integer;
+  end;
+
+  TElXTreeScrollBar = class(TElScrollBar)
+  protected
+    FTree : TCustomElXTree;
+  public
+    destructor Destroy; override;
+  end;
+
+  TCustomElXTree = class(TElTreeAncestor)
+  private
+//    FVerticalLines: Boolean;
+//    FHorizontalLines: Boolean;
+//    FExplorerEditMode: Boolean;
+    FIncrementalSearchSelectItem: Boolean;
+    function IntCompare(Item: TElXTreeItem; SearchDetails: TLMDDataTag): Boolean;
+    function GetPlusPosition: TLMDVerticalAlign;
+    procedure SetPlusPosition(const Value: TLMDVerticalAlign);
+    procedure SetForeceAlign(const Value: boolean);
+    procedure SetRowCheck(const Value: boolean);
+  protected
+    FUseThemeForSelection: Boolean;
+    FAutoLineVisibleOnly: Boolean;
+    FCellStyle: TElXCellStyle;
+    FGutterWidth: Integer;
+    FGutterText: TLMDString;
+    FForceAlign: boolean;
+    FRowCheck: boolean;
+    FStripedOddColor: TColor;
+    FStripedEvenColor: TColor;
+    FTrackColor: TColor;
+    FGradientStartColor: TColor;
+    FGradientEndColor: TColor;
+    FFocusedSelectColor: TColor;
+    FFocusedSelectTextColor: TColor;
+    FHideSelectColor: TColor;
+    FHideSelectTextColor: TColor;
+    FLinesColor: TColor;
+    FBackGroundColor: TColor;
+    FTextColor: TColor;
+    FLineHintColor: TColor;
+    FCurBackGroundColor: TColor;
+    FCurTextColor: TColor;
+    FDragRectAcceptColor: TColor;
+    FDragRectDenyColor: TColor;
+    FLinkColor: TColor;
+    FVertDivLinesColor: TColor;
+    FHorzDivLinesColor: TColor;
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+    FSortColumnColor: TColor;
+
+    FStripedItems: Boolean;
+    FOnVirtualStyleNeeded: TElXVirtualStyleNeededEvent;
+    FSortSections: TLMDObjectList;
+    FOnVirtualTextNeeded: TElXVirtualTextNeededEvent;
+    FOnUserCellTextNeeded: TElXVirtualTextNeededEvent;
+    FVirtualityLevel: TVirtualityLevel;
+    FOnVirtualHintNeeded: TElXVirtualHintNeededEvent;
+    FOnVirtualValueNeeded: TElXVirtualValueNeededEvent;
+    FOnVirtualPropsNeeded: TElXVirtualPropsNeededEvent;
+    FLineHintType: TLineHintType;
+    FLineHintTimeout: Integer;
+    FFireFocusEvents: Integer;
+    FPlusMinusTransparent: Boolean;
+    FTransCheckBoxes: Boolean;
+    FExpandOnDragOver: Boolean;
+    FForcedScrollBars: TScrollStyle;
+    FMoveFocusOnCollapse: Boolean;
+    FHeaderHeight: Integer;
+    FHeaderRowCount: Integer;
+    FOnVertScrollHintNeeded: TElScrollHintNeededEvent;
+    FOnHorzScrollDrawPart: TElScrollDrawPartEvent;
+    FOnHorzScrollHintNeeded: TElScrollHintNeededEvent;
+    FOnVertScrollDrawPart: TElScrollDrawPartEvent;
+    FOnVertScrollHitTest: TElScrollHitTestEvent;
+    FOnChanging: TElXTreeChangingEvent;
+
+    FBevelKindDummy: TBevelKind;
+
+    FHintType: TElHintType;
+    FOnClick: TNotifyEvent;
+    FOnDblClick: TNotifyEvent;
+    //FOnEndDrag: TDragDropEvent;
+    FOnDrop: TDragDropEvent;
+    FOnOver: TDragOverEvent;
+    FOnDrag: TEndDragEvent;
+    FOnEnter: TNotifyEvent;
+    FOnExit: TNotifyEvent;
+    FOnKeyDown: TKeyEvent;
+    FOnKeyPress: TKeyPressEvent;
+    FOnKeyUp: TKeyEvent;
+    FOnMouseDown: TMouseEvent;
+    FOnMouseMove: TMouseMoveEvent;
+    FOnMouseUp: TMouseEvent;
+    FOnStartDrag: TStartDragEvent;
+    FOnItemPreDraw: TElXOnItemExpandEvent;
+    FOnDragTargetChange: TElXTreeItemDragTargetEvent;
+    FGradientSteps: Integer;
+    FActiveBorderType: TElFlatBorderType;
+    FInactiveBorderType: TElFlatBorderType;
+    FRowHotTrack: Boolean;
+
+    FBackground: TBitmap;
+    FBackgroundType: TLMDBackgroundType;
+    FAdjustMultilineHeight: Boolean;
+
+    FFlatFocusedScrollbars: Boolean;
+    FAutoResizeColumns: Boolean;
+    FHideFocusRect: Boolean;
+    FShowEmptyImages: Boolean;
+    FShowEmptyImages2: Boolean;
+    FShowRootButtons: Boolean;
+    FUnderlineTracked: Boolean;
+    FCustomCheckboxes: Boolean;
+    FCheckBoxGlyph: TBitmap;
+    FRadioButtonGlyph: TBitmap;
+
+    FFilteredVisibility: Boolean;
+    FOnApplyVisFilter: TElXApplyVisFilterEvent;
+    FRightAlignedText: Boolean;
+    FFlat: Boolean;
+    FRightAlignedView: Boolean;
+    FPathSeparator: Char;
+    FLinesStyle: TPenStyle;
+    FDeselectChildrenOnCollapse: Boolean;
+    FDrawFocusRect: Boolean;
+    FBarStyle: Boolean;
+    FNotRaiseForBarStyle: Boolean;
+    FAlwaysKeepFocus: Boolean;
+    FAlwaysKeepSelection: Boolean;
+    FFullRowSelect: Boolean;
+    FDragType: TElDragType;
+    FMouseOver: Boolean;
+
+    FDropTarget: TElDropTarget;
+
+    FDragObject: TDragObject;
+    FAutoLookup: Boolean;
+    FSelectColumn: Integer;
+    FAutoExpand: Boolean;
+    FLeafPicture,
+    FPlusPicture,
+    FMinusPicture: TBitmap;
+    FCustomPlusMinus: Boolean;
+    FShowColumns,
+    FShowCheckBoxes: Boolean;
+
+    FImageForm: TElImageForm;
+    FImgFormChLink: TImgFormChangeLink;
+
+    FStorage: TElIniFile;
+    FStoragePath: string;
+    FDragImageMode: TDragImgMode;
+    FHideHorzScrollBar: Boolean;
+    FHideVertScrollBar: Boolean;
+    FHideHintOnMove: Boolean;
+    FSortSection: Integer;
+    FSortMode: TSortModes;
+    FSortType: TSortTypes;
+    FDragAllowed: Boolean;
+    FShowButtons: Boolean;
+    FShowLines: Boolean;
+    FShowImages: Boolean;
+    FShowRoot: Boolean;
+    FLineHintMode: THintModes;
+    // BMP: TBitmap;
+    FBorderStyle: TBorderStyle;
+
+    FDoInplaceEdit: Boolean;
+
+    FIgnoreSBChange: Boolean;
+    FScrollbarsInitialized: Boolean;
+
+    FSortRequired,
+    FProcUpdate, // already in SetIsUpdating
+    FUpdated: Boolean;
+    FInSorting: Integer;
+    FBarStyleVerticalLines: Boolean;
+
+    FAllList: TLMDObjectList;
+    FSelectedList: TLMDObjectList;
+
+    FVertScrollTracking,
+    FHorzScrollTracking,
+      FHotTrack: Boolean;
+    FHeaderHotTrack: Boolean;
+    FOwnerDrawByColumn: Boolean;
+    FOwnerDrawMask: TLMDString;
+
+    FImages: TCustomImageList;
+    FImages2: TCustomImageList;
+    FAlphaForImages: TCustomImageList;
+    FAlphaForImages2: TCustomImageList;
+
+    FImageChangeLink: TChangeLink;
+    FAImageChangeLink: TChangeLink;
+
+    FTopIndex: Integer;
+    FBottomIndex: Integer; // visible items
+
+    FFixedTopRowNum: Integer; // number of fixed rows
+    FFixedBottomRowNum: Integer;
+
+    FChangeStateImage: Boolean;
+    FRealHint,
+    FHint: TLMDString;
+    FMainTreeColumn: Integer;
+//    FMultiCellSelect: Boolean;
+//    FMultiCellSelectStyle: TMultiCellSelectStyle;
+//    FSelectedCells: array of array of Boolean;
+    FMultiSelect: Boolean;
+    FMultiSelectLevel: Integer; // CNS: -1 any, 0,1,2... limit multiseletion to this level
+    FRowSelect: Boolean;
+    FHideSelection: Boolean;
+    FLineHeight: Integer;
+    FAutoLineHeight: Boolean;
+    FItemIndent: Integer;
+    FUseCustomScrollBars: Boolean;
+
+    // FTreeIsFocused: Boolean;
+
+    FLeftPosition: Integer;
+    FVertScrollBarVisible,
+    FHorzScrollBarVisible: Boolean;
+    FSelectionMode: TSTSelModes;
+    FSortDir: TSortDirs;
+
+    FSelChange: Boolean;
+    FColumnSizeUpdate: Boolean;
+    FUpdateCount: Integer;
+
+    FHideHintOnTimer: Boolean;
+    FUseSystemHintColors: Boolean;
+    IgnoreResize: Boolean;
+
+    FDelOnEdit: Boolean;
+
+    FAutoSizingColumns: Boolean;
+    FAdjustInplaceEditorPosition: boolean;
+
+    FItems: TElXTreeItems;
+
+    FOnColumnResize: TColumnNotifyEvent;
+    FOnColumnClick: TColumnNotifyEvent;
+    FOnColumnDraw: TElXSectionRedrawEvent;
+
+    FOnItemChange: TElXOnItemChangeEvent;
+    FOnCellChange: TElXOnCellChangeEvent;
+    FOnItemDraw: TElXOnItemDrawEvent;
+    FOnCellDraw: TElXOnCellDrawEvent;
+    FOnItemChecked: TElXOnItemCheckedEvent;
+    FOnItemCheckStateChanging: TElXOnItemCheckStateChangingEvent;
+    FOnItemExpand: TElXOnItemExpandEvent;
+    FOnItemCollapse: TElXOnItemExpandEvent;
+    FOnItemExpanding: TElXOnItemExpanding;
+    FOnItemCollapsing: TElXOnItemExpanding;
+    FOnItemDelete: TElXOnItemExpandEvent;
+    FOnItemCreated: TElXOnItemExpandEvent;
+    FOnCellDeletion: TElXCellEvent;
+    FOnItemFocused: TNotifyEvent;
+    FOnItemPostDraw: TElXTreeItemPostDrawEvent;
+    FOnShowHint: TElXOnShowHintEvent;
+    FOnCompareItems: TElXOnCompareItems;
+    FOnItemPicDraw: TElXOnPicDrawEvent;
+    FOnItemPicDraw2: TElXOnPicDrawEvent;
+    FOnCellPicDraw: TElXOnCellPicDrawEvent;
+    FOnHotTrack: TElXHotTrackEvent;
+
+    FOnScroll: TElXScrollEvent;
+    FOnItemSave: TElXItemSaveEvent;
+    FOnItemLoad: TElXItemSaveEvent;
+
+    FOnTryEdit: TElXTryEditEvent;
+    FOnEndEdit: TElXOnEndEditEvent;
+
+    FOnHeaderColumnMove: TElXColumnMoveEvent;
+    FOnSave: TElXCellStyleSaveEvent;
+    FOnLoad: TElXCellStyleSaveEvent;
+    FOnItemSelectedChange: TElXItemSelChangeEvent;
+    FOnHeaderLookup: TElHeaderLookupEvent;
+    FOnHeaderLookupDone: TElHeaderLookupDoneEvent;
+    FOnHeaderResize: TNotifyEvent;
+    FOnHeaderSectionExpand: TElXHeaderSectionEvent;
+    FOnHeaderSectionCollapse: TElXHeaderSectionEvent;
+    FOnHeaderSectionMeasure: TMeasureSectionEvent;
+    FOnHeaderSectionCellClick : TElXHeaderSectionCellEvent;
+    FOnSectionAutoSize: TColumnNotifyEvent;
+    FOnSectionFilterCall: TColumnNotifyEvent;
+    FOnMeasureItemPart: TElXMeasureItemPartEvent;
+    FOnSortBegin,
+    FOnSortEnd: TNotifyEvent;
+
+    FOnOleDragFinish: TElXOleDragFinishEvent;
+    FOnOleDragStart: TElXOleDragStartEvent;
+    FOnOleTargetDrag: TTargetDragEvent;
+    FOnOleTargetDrop: TTargetDropEvent;
+
+    TotalHiddenCount,
+    TotalVisCount: Integer;
+    TotalVarHeightCount: Integer;
+
+    FView: TElXTreeView;
+    FHeader: TElXTreeHeader;
+    FHScrollBar: TElScrollBar;
+    FVScrollBar: TElScrollBar;
+    FHorzScrollBarStyle,
+    FVertScrollBarStyle: TElScrollBarStyles;
+    FSavedHeaderHeight: Integer;
+    FDelayTimer: TTimer;
+
+    FDelayedItem: TElXTreeItem;
+    FDragExpandDelay,
+    FChangeDelay: Integer;
+    FDragTrgDrawMode: TDragTargetDraw;
+
+    FOnHeaderMouseDown: TMouseEvent;
+    FOnAfterSelectionChange: TNotifyEvent;
+    FIncrementalSearchTimeout: Integer;
+    FIncrementalSearch: Boolean;
+    FRightClickSelect: Boolean;
+    FScrollbarOpposite: Boolean;
+    FVerticalLinesLong: Boolean;
+    FBorderSides: TLMDBorderSides;
+
+    FOnInplaceEditorNeeded: TInplaceEditorNeededXEvent;
+
+    FCursor: TCursor;
+
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnImageNeededEx: TLMDHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FOnLinkOver: TElHTMLLinkOverEvent;
+    FOnControlCreated: TLMDHTMLControlCreatedEvent;
+    FOnAdjustControlPosition: TLMDHTMLControlPositionNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+
+    FLinkCursor: TCursor;
+    FLinkStyle: TFontStyles;
+
+    FQuickEditMode: Boolean;
+    FMainTextType: TElFieldType;
+    FOnHorzScrollHitTest: TElScrollHitTestEvent;
+    FMouseFrameVisible,
+    FMouseFrameSelect: Boolean;
+    FDragScrollInterval: Integer;
+    FShowLeafButton: Boolean;
+    FCheckBoxSize: Integer;
+    FIgnoreEnabled: Boolean;
+    FInplaceEditorDelay: Integer;
+    FHeaderFont: TFont;
+    FHeaderUseTreeFont: Boolean;
+    FKeepSelectionWithinLevel: Boolean;
+    FAutoCollapse: Boolean;
+    FIgnoreResizes: Boolean;
+    FSortUseCase: Boolean;
+    FDblClickMode: TElDblClickMode;
+    FDoubleBuffered: Boolean;
+    FDoubleBufferedOnResize: Boolean;
+    FInSizeMove: Boolean;
+    FHook: TElHook;
+    FHighlightAlphaLevel: Integer;
+
+    FDataCache: TElXDataCache;
+    FDataCacheSize: Integer;
+    FLastWasDown: Boolean;
+{$ifdef HOTTRACK_CURSOR}
+    FTrackingCursor: TCursor;
+{$endif}
+
+    FSortSectionToCompare: Integer;
+    FIncrementalSearchScope: TElIncSearchScope;
+    FIncrementalSearchColumn: TElIncSearchColumn;
+    FCheckBoxFlat: Boolean;
+    FHorzArrowsScroll: Boolean;
+
+    FCollapsing: Boolean;
+    procedure SetUseThemeForSelection(const Value: Boolean);
+    procedure ReadState(Reader: TReader); override;
+    function GetAlignmentOnSection(SectionIndex: integer): string; override;
+    procedure StyleChanged(Sender: TObject);
+    function GetTreeViewAncestor: TElTreeViewAncestor; override;
+    procedure InsertColumn(AIndex: Integer); //AHeaderSection: TElHeaderSection);
+    procedure DeleteColumn(AIndex: Integer); //AHeaderSection: TElHeaderSection);
+    procedure CheckHeaderCount;
+    procedure SetStripedOddColor(Value: TColor);
+    procedure SetStripedEvenColor(Value: TColor);
+    procedure SetStripedItems(Value: Boolean);
+
+    procedure TriggerImageNeededEvent(Sender: TObject; Src: TLMDString; var Image: TBitmap); virtual;
+    procedure TriggerImageNeededExEvent(Sender : TObject; Src : TLMDString; Image : TPicture); virtual;
+    procedure TriggerAdjustControlPositionEvent(Sender : TObject; aControl: TControl; aData: Pointer; var X: integer; var Y: integer);
+    procedure TriggerControlCreatedEvent(Sender : TObject; aControl: TControl);
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean);
+
+    procedure UpdateHTMLControlsVisibility(Sender : TObject; aControl: TControl; aData: Pointer; var aVisible: boolean);
+
+    procedure TriggerLinkClickEvent(HRef: string; X, Y: Integer); virtual;
+    procedure SetLinkColor(newValue: TColor); virtual;
+    procedure SetLinkStyle(newValue: TFontStyles); virtual;
+
+    procedure OnBeforeHook(Sender: TObject; var Message: TMessage; var Handled: Boolean);
+    procedure SetParent(AParent: TWinControl); override;
+    procedure SetVirtualityLevel(Value: TVirtualityLevel);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    function GetDefaultSectionWidth: Integer;
+    procedure SetDefaultSectionWidth(Value: Integer);
+    procedure OnHeaderSectionResize(AHeader: TElXCustomHeader; Section: TElXHeaderSection);
+    procedure OnHeaderSectionClick(Sender: TElXCustomHeader; Section: TElXHeaderSection);virtual;
+    procedure OnHeaderSectionDelete(AHeader: TElXCustomHeader; Section: TElXHeaderSection);
+    procedure DoHeaderMouseDown(Sender: TObject; Button: TMouseButton; Shift:
+        TShiftState; X, Y: Integer);
+    procedure OnHeaderSectionLookup(Sender: TObject; Section: TElXHeaderSection; var Text: TLMDString);
+    procedure OnHeaderSectionLookupDone(Sender: TObject; Section: TElXHeaderSection; Text: TLMDString; Accepted: Boolean);
+    procedure OnHeaderExpand(Sender: TElXCustomHeader; Section: TElXHeaderSection);
+    procedure OnHeaderCollapse(Sender: TElXCustomHeader; Section: TElXHeaderSection);
+    procedure OnHeaderSectionVisChange(Sender: TElXCustomHeader; Section: TElXHeaderSection);
+    procedure HeaderSectionAutoSizeHandler(Sender: TElXCustomHeader; Section: TElXHeaderSection);  { TElXTreeHeaderSectionEvent }
+    procedure HeaderSectionAutoSizeTransfer(Sender: TCustomElHeader; Section: TElHeaderSection);  { TElHeaderSectionEvent }
+    procedure HeaderSectionFilterCallTransfer(Sender: TElXCustomHeader; Section: TElXHeaderSection);  { TElHeaderSectionEvent }
+    procedure HeaderSectionCellClickTransfer(Sender: TElXCustomHeader; Section: TElXHeaderSection; Cell: TElXHeaderCell);virtual;
+
+    procedure DoHeaderResize(Sender: TObject);
+    procedure OnFontChange(Sender: TObject); virtual;
+    function IsHeaderFontStored: Boolean;
+    function IsFontStored: Boolean;
+    procedure OnSignChange(Sender: TObject);
+    procedure ImageListChange(Sender: TObject);
+
+    function GetCanDrag: TElXCanDragEvent;
+    procedure SetCanDrag(const Value: TElXCanDragEvent);
+    function GetDropTarget: TElXTreeItem;
+
+    procedure SetTextColor(value: TColor);
+    procedure SetBackGroundColor(value: TColor);
+
+    function  GetHeaderWrapCaptions: Boolean;
+    procedure SetHeaderWrapCaptions(Value: Boolean);
+
+    procedure SetHeaderHotTrack(value: Boolean);
+    procedure SetHeaderHeight(value: Integer);
+    procedure SetShowEmptyImages(newValue: Boolean);
+    procedure SetShowEmptyImages2(newValue: Boolean);
+    procedure SetImages(Value: TCustomImageList);
+    procedure SetImages2(newValue: TCustomImageList);
+    procedure SetAlphaForImages(Value: TCustomImageList);
+    procedure SetAlphaForImages2(newValue: TCustomImageList);
+    procedure SetLineHintTimeout(Value: Integer);
+
+    procedure SetShowLines(Value: Boolean);
+    procedure SetShowRoot(Value: Boolean);
+    procedure SetShowImages(Value: Boolean);
+    procedure SetBorderStyle(Value: TBorderStyle);
+    procedure SetShowButtons(Value: Boolean);
+    procedure SetUpdating(value: Boolean);
+    function  GetUpdating: Boolean;
+    procedure SetHorizontalLines(value: Boolean);
+    procedure SetVerticalLines(value: Boolean);
+    procedure SetBarStyleVerticalLines(value: Boolean);
+    procedure SetRowSelect(value: Boolean);
+    procedure SetMultiSelectLevel(Value: Integer);
+    procedure SetMultiSelect(value: Boolean);
+
+//    procedure SetMultiCellSelect(value: Boolean);
+//    procedure SetMultiCellSelectStyle(value: TMultiCellSelectStyle);
+//    procedure InsertRowIntoSelectedCellArray(ARowNum: Integer);
+//    procedure InsertColumnIntoSelectedCellArray(AColNum: Integer);
+//    procedure DeleteRowFromSelectedCellArray(ARowNum: Integer);
+//    procedure DeleteColumnFromSelectedCellArray(AColNum: Integer);
+//    procedure SetCellSelected(AItemIndex, AColumn: Integer; ASelected: Boolean);
+
+    procedure SetFocused(value: TElXTreeItem);
+    procedure SetHideSelection(value: Boolean);
+    procedure SetAutoExpand(value: Boolean);
+    procedure SetMoveFocusOnCollapse(value: Boolean);
+    function GetHeaderSections: TElXHeaderSections;
+    procedure SetHeaderSections(value: TElXHeaderSections);
+    procedure SetChangeStateImage(value: Boolean);
+    procedure SetUseCustomScrollBars(value: Boolean);
+
+    procedure SetItemIndent(value: Integer);
+    procedure SetLineHeight(value: Integer);
+    procedure SetAutoLineHeight(value: Boolean);
+    procedure SetAutoLineVisibleOnly(value: Boolean);
+
+    function GetHeaderHeight: Integer;
+
+    procedure SetHeaderRowCount(value: Integer);
+    function GetHeaderRowCount: Integer;
+
+    procedure SetMainTreeColumn(value: Integer);
+    procedure SetItems(value: TElXTreeItems);
+    function GetTotalVisCount: Integer;
+    function GetDraggableSections: Boolean;
+    procedure SetDraggableSections(newValue: Boolean);
+    procedure SetSortMode(newValue: TSortModes);
+    procedure SetSortSection(newValue: Integer);
+
+    function GetMoveColumnOnDrag: Boolean;
+    procedure SetMoveColumnOnDrag(newValue: Boolean);
+    procedure SetHideHorzScrollBar(newValue: Boolean);
+    procedure SetHideVertScrollBar(newValue: Boolean);
+    function GetHeaderImages: TCustomImageList;
+    procedure SetHeaderImages(newValue: TCustomImageList);
+    function GetAlphaHeaderImages: TCustomImageList;
+    procedure SetAlphaHeaderImages(newValue: TCustomImageList);
+
+    function GetFireFocusEvents: Boolean;
+    procedure SetFireFocusEvents(Value: Boolean);
+
+    procedure SetScrollbarOpposite(Value: Boolean);
+    procedure SetVerticalLinesLong(Value: Boolean);
+
+    function GetSelCount: Integer;
+    function GetSelected: TElXTreeItem;
+    function GetFocused: TElXTreeItem;
+    procedure SetSelected(newValue: TElXTreeItem);
+
+    procedure SetStorage(newValue: TElIniFile);
+
+    procedure SetImageForm(newValue: TElImageForm);
+    procedure ImageFormChange(Sender: TObject);
+    procedure SetHeaderImageForm(newValue: TElImageForm);
+    function GetHeaderImageForm: TElImageForm;
+
+    procedure SetShowCheckBoxes(newValue: Boolean);
+    procedure SetPlusPicture(newValue: TBitmap);
+    procedure SetMinusPicture(newValue: TBitmap);
+    procedure SetCustomPlusMinus(newValue: Boolean);
+    procedure SetSelectColumn(newValue: Integer);
+    procedure SetDragType(newValue: TElDragType);
+
+    procedure HeaderResizeTransfer(Sender: TObject);
+    procedure HeaderResizeHandler(Sender: TObject);
+
+    function GetStickyHeaderSections: Boolean;
+    procedure SetStickyHeaderSections(newValue: Boolean);
+    procedure SetBarStyle(newValue: Boolean);
+    procedure SetDrawFocusRect(newValue: Boolean);
+    procedure SetLinesColor(newValue: TColor);
+    procedure SetHorzDivLinesColor(newValue: TColor);
+    procedure SetLinesStyle(newValue: TPenStyle);
+    procedure SetRightAlignedView(newValue: Boolean);
+    procedure SetFlat(newValue: Boolean);
+    procedure SetRightAlignedText(newValue: Boolean);virtual;
+    procedure SetFilteredVisibility(newValue: Boolean);
+    procedure SetUnderlineTracked(newValue: Boolean);
+    procedure SetCustomCheckboxes(newValue: Boolean);
+    procedure SetCheckBoxGlyph(newValue: TBitmap);
+    procedure SetRadioButtonGlyph(newValue: TBitmap);
+    procedure SetShowRootButtons(newValue: Boolean);
+    procedure SetHideFocusRect(newValue: Boolean);
+    function GetLockHeaderHeight: Boolean;
+    procedure SetLockHeaderHeight(newValue: Boolean);
+    procedure SetPlusMinusTransparent(newValue: Boolean);
+
+    procedure UpdateFrame;
+
+    procedure SetHeaderActiveFilterColor(newValue: TColor);
+    function GetHeaderActiveFilterColor: TColor;
+    procedure SetHeaderFilterColor(newValue: TColor);
+    function GetHeaderFilterColor: TColor;
+    procedure SetHeaderFlat(newValue: Boolean);
+    function GetHeaderFlat: Boolean;
+
+    procedure DrawFlatBorder(HorzTracking, VertTracking: Boolean);
+    procedure DrawFlatBorderEx(DC: Windows.HDC; HorzTracking, VertTracking: Boolean);
+
+    procedure ReRenderAllHTMLItems;
+
+    procedure SetFlatFocusedScrollbars(newValue: Boolean);
+
+    procedure SetBackground(newValue: TBitmap);
+    procedure SetBackgroundType(newValue: TLMDBackgroundType);
+    procedure BackgroundChange(Sender: TObject);
+
+    procedure WMNCHITTEST(var Msg: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMVScroll(var Msg: TWMVScroll); message WM_VSCROLL;
+    procedure WMHScroll(var Msg: TWMHScroll); message WM_HSCROLL;
+    procedure WMEnable(var Msg: TWMEnable); message WM_ENABLE;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMNCPaint(var Msg: TWMNCPaint); message WM_NCPAINT;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    procedure WMNCCalcSize(var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MouseEnter;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MouseLeave;
+    procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    procedure WMSysColorChange(var Msg: TWMSysColorChange); message WM_SYSCOLORCHANGE;
+
+    procedure IFMRepaintChildren(var Message: TMessage); message
+        IFM_REPAINTCHILDREN;
+
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message
+        WM_WINDOWPOSCHANGED;
+
+    procedure IFMCanPaintBkgnd(var Message: TMessage); message IFM_CANPAINTBKGND;
+
+    procedure SetHideSelectColor(newValue: TColor);
+    procedure SetFocusedSelectColor(newValue: TColor);
+
+    procedure SetHideSelectTextColor(newValue: TColor);
+    procedure SetFocusedSelectTextColor(newValue: TColor);
+
+    procedure SetRowHotTrack(newValue: Boolean);
+    procedure SetActiveBorderType(newValue: TElFlatBorderType);
+    procedure SetInactiveBorderType(newValue: TElFlatBorderType);
+
+    procedure SetGradientStartColor(newValue: TColor);
+    procedure SetGradientEndColor(newValue: TColor);
+    procedure SetGradientSteps(newValue: Integer);
+
+    procedure SetLeftPosition(value: Integer);
+    procedure SetTopIndex(value: Integer);
+
+    procedure ClickTransfer(Sender: TObject);  virtual;
+    procedure DblClickTransfer(Sender: TObject); virtual;
+    procedure DropTransfer(Sender: TObject; Source: TObject; X: Integer; Y: Integer);  virtual;
+    //procedure EndDragTransfer(Sender: TObject; Source: TObject; X: Integer; Y: Integer);
+    procedure OverTransfer(Sender: TObject; Source: TObject; X: Integer; Y: Integer; State: TDragState; var Accept: Boolean); virtual;
+    procedure DragTransfer(Sender: TObject; Target: TObject; X: Integer; Y: Integer); virtual;
+    procedure EnterTransfer(Sender: TObject); virtual;
+    procedure ExitTransfer(Sender: TObject); virtual;
+    procedure KeyDownTransfer(Sender: TObject; var Key: Word; Shift: TShiftState); virtual;
+    procedure KeyPressTransfer(Sender: TObject; var Key: Char); virtual;
+    procedure KeyUpTransfer(Sender: TObject; var Key: Word; Shift: TShiftState); virtual;
+    procedure MouseDownTransfer(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); virtual;
+    procedure MouseMoveTransfer(Sender: TObject; Shift: TShiftState; X: Integer; Y: Integer); virtual;
+    procedure MouseUpTransfer(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); virtual;
+    procedure StartDragTransfer(Sender: TObject; var DragObject: TDragObject); virtual;
+    procedure MeasureSectionTransfer(Sender: TObject; Section: TElHeaderSection; var Size: TPoint); virtual;
+    procedure SetCursor(newValue: TCursor);
+    function  GetCursor: TCursor;
+    function  SetScrollInfo(hWnd: HWND; BarFlag: Integer; const ScrollInfo: TScrollInfo; Redraw: BOOL): Integer;
+    function  GetScrollInfo(hWnd: HWND; BarFlag: Integer; var ScrollInfo: TScrollInfo): BOOL;
+    procedure SetHorzScrollBarStyle(newValue: TElScrollBarStyles);
+    procedure SetVertScrollBarStyle(newValue: TElScrollBarStyles);
+    procedure HorzScrollDrawPartTransfer(Sender: TObject; Canvas: TCanvas; R: TRect; Part: TElScrollBarPart; Enabled: Boolean; Focused: Boolean; Pressed: Boolean; var DefaultDraw: Boolean);  { TElScrollDrawPartEvent }
+    procedure HorzScrollHintNeededTransfer(Sender: TObject; TrackPosition: Integer; var Hint: TLMDString);  { TElScrollHintNeededEvent }
+    procedure VertScrollDrawPartTransfer(Sender: TObject; Canvas: TCanvas; R: TRect; Part: TElScrollBarPart; Enabled: Boolean; Focused: Boolean; Pressed: Boolean; var DefaultDraw: Boolean);  { TElScrollDrawPartEvent }
+    procedure VertScrollHintNeededHandler(Sender: TObject; TrackPosition: Integer; var Hint: TLMDString);  { TElScrollHintNeededEvent }
+    procedure VertScrollHintNeededTransfer(Sender: TObject; TrackPosition: Integer; var Hint: TLMDString);  { TElScrollHintNeededEvent }
+    function GetHeaderInvertSortArrows: Boolean;
+    procedure SetHeaderInvertSortArrows(newValue: Boolean);
+    // procedure OnFontChanged(Sender: TObject); virtual;
+    procedure SBChanged(Sender: TObject);
+    procedure ScrollBarMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure SetForcedScrollBars(newValue: TScrollStyle);
+    function GetDragCursor: TCursor;
+    procedure SetDragCursor(Value: TCursor);
+    procedure SetTrackColor(value: TColor);
+
+    function GetFixedColNum: Integer;
+    function GetGutterWidth: Integer;
+    function GetGutterText: TLMDString;
+    function GetFixedBottomRowsHeight: Integer;
+    procedure SetFixedColNum(Value: Integer);
+    procedure SetGutterWidth(AValue: Integer);
+    procedure SetGutterText(AValue: TLMDString);
+    procedure SetFixedTopRowNum(Value: Integer);
+    procedure SetFixedBottomRowNum(Value: Integer);
+    procedure SetAdjustMultilineHeight(newValue: Boolean); virtual;
+
+    procedure ActionChange(Sender: TObject; CheckDefaults: Boolean); override;
+
+    procedure AlignControls(AControl: TControl; var Rect: TRect); override;
+    procedure AlignPieces; virtual;
+    function GetRoot: TElXTreeItem; virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    function  CompareItems(Item1, Item2: TElXTreeItem; SM: TElSSortMode; ST: TSortTypes; FSortSection: Integer): Integer; virtual;
+
+    procedure SetDoInplaceEdit(value: Boolean); virtual;
+
+    procedure SetShowColumns(value: Boolean); virtual;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
+    procedure CMCtl3DChanged(var Message: TMessage); message CM_CTL3DCHANGED;
+    procedure Resize; override;
+
+    function  DoGetPicture(Item: TElXTreeItem; SectionIndex: Integer): Integer; virtual;
+    function  DoGetPicture2(Item: TElXTreeItem): Integer; virtual;
+    function  DefineLineHeight: Integer; virtual;
+    procedure UpdateScrollBars; virtual;
+    procedure CreateParams(var Params: TCreateParams); override;
+    function CreateItems: TElXTreeItems; virtual;
+    function CreateItemsExt(ItemClass: TElXTreeItemClass): TElXTreeItems; virtual;
+    function CreateHeader: TElXTreeHeader; virtual;
+    function DoSetFocused(value: TElXTreeItem; Forced: Boolean): Boolean;
+    function DoSetFocusedEx(value: TElXTreeItem; Forced, Delayed: Boolean): Boolean;
+    procedure SetHeaderColor(newValue: TColor); virtual;
+    function GetHeaderColor: TColor; virtual;
+    function GetHint: TLMDString;
+    procedure SetHint(newValue: TLMDString);
+
+    procedure DoChanging(Item: TElXTreeItem; var AllowChange: Boolean); virtual;
+    procedure DoOnColumnResize(SectionIndex: Integer); virtual;
+    procedure DoColumnClick(SectionIndex: Integer); virtual;
+    procedure DoItemFocused; virtual;
+    procedure DoItemDraw(Item: TElXTreeItem; Surface: TCanvas; R: TRect; SectionIndex: Integer); virtual;
+
+    procedure DoItemChange(Item: TElXTreeItem; ItemChangeMode: TItemChangeMode); virtual;
+    procedure DoCellChange(Item: TElXTreeItem; Cell: TElXCustomTreeCell; ItemChangeMode: TItemChangeMode); virtual;
+    procedure DoItemExpanding(Item: TElXTreeItem; var CanProcess: Boolean); virtual;
+    procedure DoItemCollapsing(Item: TElXTreeItem; var CanProcess: Boolean); virtual;
+    procedure DoItemChecked(Item: TElXTreeItem); virtual;
+    procedure DoItemCheckStateChanging(Item: TElXTreeItem; OldValue: integer; var NewValue: integer; var AllowChange: boolean); virtual;
+    procedure DoItemExpand(Item: TElXTreeItem); virtual;
+    procedure DoItemCollapse(Item: TElXTreeItem); virtual;
+    procedure DoItemDelete(Item: TElXTreeItem); virtual;
+    procedure DoItemCreated(Item: TElXTreeItem); virtual;
+    procedure DoCellDeletion(Cell: TElXCustomTreeCell); virtual;
+    procedure DoCompareItems(Item1, Item2: TElXTreeItem; var res: Integer); virtual;
+    procedure DoHeaderDraw(Sender: TElXCustomHeader;
+    Canvas: TCanvas; Section: TElXHeaderSection; R: TRect; Pressed: boolean); virtual;
+    procedure OnHeaderSectionChange(Sender: TElXCustomHeader; Section: TElXHeaderSection; Change: TSectionChangeMode); virtual;
+    procedure OnHeaderSectionMove(Sender: TElXCustomHeader; Section: TElXHeaderSection; OldPos, NewPos: Integer); virtual;
+    procedure TriggerHotTrackEvent(OldItem, NewItem: TElXTreeItem); virtual;
+    procedure TriggerScrollEvent(ScrollBarKind: TScrollBarKind; ScrollCode: Integer); virtual;
+    procedure TriggerHeaderColumnMoveEvent(Section: TElHeaderSection; OldPos, NewPos: Integer); virtual;
+    procedure TriggerItemSaveEvent(Stream: TStream; Item: TElXTreeItem); virtual;
+    procedure TriggerItemLoadEvent(Stream: TStream; Item: TElXTreeItem); virtual;
+    procedure TriggerItemSelectedChangeEvent(Item: TElXTreeItem); virtual;
+    procedure DoShowHint(Item: TElXTreeItem; Section: TElHeaderSection; var Text: TLMDString; HintWindow: THintWindow; MousePos: TPoint; var DoShowHint: Boolean); virtual;
+
+    procedure Paint; override;
+    procedure OnHeaderSectionCreate(AHeader: TElXCustomHeader; Section: TElXHeaderSection); virtual;
+
+    procedure TriggerHeaderLookupEvent(Section: TElHeaderSection; var Text: TElFString); virtual;
+    procedure TriggerHeaderLookupDoneEvent(Section: TElHeaderSection; Text: TLMDString;
+        Accepted: Boolean); virtual;
+    procedure TriggerHeaderSectionExpandEvent(Section: TElXHeaderSection); virtual;
+    procedure TriggerHeaderSectionCollapseEvent(Section: TElXHeaderSection); virtual;
+
+    procedure TriggerMeasureItemPartEvent(Item: TElXTreeItem; PartIndex: Integer; var Size: TPoint); virtual;
+    procedure TriggerApplyVisFilterEvent(Item: TElXTreeItem; var Hidden: Boolean); virtual;
+    procedure TriggerItemPostDrawEvent(Canvas: TCanvas; Item: TElXTreeItem; ItemRect: TRect; var DrawFocusRect: Boolean); virtual;
+    procedure TriggerItemPreDrawEvent(Item: TElXTreeItem); virtual;
+
+    procedure TriggerOleTargetDragEvent(State: TDragState; Source: TOleDragObject;
+      Shift: TShiftState; X, Y: Integer; var DragType: TDragType); virtual;
+    procedure TriggerOleTargetDropEvent(Source: TOleDragObject; Shift: TShiftState;
+      X, Y: Integer; var DragType: TDragType); virtual;
+    procedure TriggerOleDragStartEvent(var dataObj: IDataObject; var dropSource: IDropSource;
+      var dwOKEffects: TDragTypes); virtual;
+    procedure TriggerOleDragFinishEvent(dwEffect: TDragType; Result: HResult); virtual;
+    function GetTopItem: TElXTreeItem; virtual;
+    procedure SetTopItem(Item: TElXTreeItem); virtual;
+    procedure Loaded; override;
+    function SectionTypeToSortType(SectionType: TElFieldType): TSortTypes;
+    procedure TriggerSortBegin; virtual;
+    procedure TriggerSortEnd; virtual;
+    function CreateView: TElXTreeView; virtual;
+    procedure CreateWnd; override;
+    procedure StartDelayedFocus(FocusItemToReport: TElXTreeItem);
+    procedure StopDelayedFocus;
+    procedure OnDelayTimer(Sender: TObject);
+    procedure DoAfterSelectionChange; virtual;
+    procedure SetDragRectAcceptColor(const Value: TColor);
+    procedure SetDragRectDenyColor(Value: TColor);
+    procedure SetDragTrgDrawMode(Value: TDragTargetDraw);
+    procedure SetAdjustInplaceEditorPosition(aValue: boolean);
+
+    function GetVisibleRowCount: Integer;
+    procedure DoSetDragTrgDrawMode(Value: TDragTargetDraw; RedrawItem: Boolean);
+    procedure DoEndDrag(Target: TObject; X, Y: Integer); override;
+    procedure UpdateDiffItems;
+    procedure UpdateAllItems;
+    procedure SlowCompareItems(Item1, Item2: TElXTreeItem; Section :
+        TElHeaderSection; var Result: Integer);
+    procedure TriggerVirtualPropsNeeded(Item: TElXTreeItem;
+        PropTypes: TElVirtPropTypes; Value: TElXTreeItemStaticDataEx);
+    procedure TriggerVirtualHintNeeded(Item: TElXTreeItem; var Hint: TLMDString);
+        virtual;
+    procedure TriggerVirtualValueNeeded(Item: TElXTreeItem; SectionIndex: Integer;
+        VarType: Integer; var Value: Variant); virtual;
+
+    procedure TriggerTryEditEvent(Item: TElXTreeItem; SectionIndex: Integer;
+      var CellType: TElFieldType; var CanEdit: Boolean); virtual;
+    procedure TriggerInplaceEditorNeeded(Item: TElXTreeItem; SectionIndex: Integer;
+        SupposedFieldType: TElFieldType; var Editor: TElTreeInplaceEditor);
+        virtual;
+    function CreateInplaceManager: TElTreeInplaceManager; virtual;
+
+    procedure DoEndEditItem(Item: TElXTreeItem; Section: TElHeaderSection; Canceled: Boolean); virtual;
+
+    procedure VertScrollHitTestTransfer(Sender: TObject; X, Y: Integer;
+      var Part: TElScrollBarPart; var DefaultTest: Boolean); virtual;
+    procedure HorzScrollHitTestTransfer(Sender: TObject; X, Y: Integer;
+      var Part: TElScrollBarPart; var DefaultTest: Boolean); virtual;
+    procedure SetVertDivLinesColor(Value: TColor);
+    procedure SetCheckBoxSize(Value: Integer);
+    function GetTrackItem: TElXTreeItem;
+    function GetDragging: Boolean;
+    procedure SetShowLeafButton(Value: Boolean);
+    procedure SetLeafPicture(Value: TBitmap);
+    procedure MouseWheelTransfer(Sender: TObject; Shift: TShiftState; WheelDelta:
+        Integer; MousePos: TPoint; var Handled: Boolean);
+    procedure MouseWheelDownTransfer(Sender: TObject; Shift: TShiftState;
+        MousePos: TPoint; var Handled: Boolean);
+    procedure MouseWheelUpTransfer(Sender: TObject; Shift: TShiftState; MousePos:
+        TPoint; var Handled: Boolean);
+    procedure FitMostChildren(Item: TElXTreeItem);
+    // function GetThemedClassName: TLMDThemedItem; override;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetThemeGlobalMode(const Value: Boolean);override;
+    procedure SetThemeMode(const Value: TLMDThemeMode);override;
+    function GetCheckBoxSize: Integer;
+    function GetHeaderPopupMenu: TPopupMenu;
+    procedure SetHeaderPopupMenu(Value: TPopupMenu);
+    procedure SetHeaderFont(Value: TFont);
+    procedure SetHeaderUseTreeFont(Value: Boolean);
+    procedure HeaderFontChanged(Sender: TObject);
+    function IsStripedColorStored: Boolean;
+    function IsOwnerDrawMaskStored: Boolean;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    procedure ELSettingChange(var Message: TMessage); message EL_SETTINGCHANGE;
+    procedure DoEnter; override;
+    procedure DoExit; override;
+    procedure SetSortUseCase(Value: Boolean);
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure SetDblClickMode(Value: TElDblClickMode);
+    function GetPlusPicture: TBitmap;
+    function GetLeafPicture: TBitmap;
+    function GetMinusPicture: TBitmap;
+    function GetCheckBoxGlyph: TBitmap;
+    function GetRadioButtonGlyph: TBitmap;
+    procedure OnCheckSignChange(Sender: TObject);
+    procedure WMUpdateSBFrame(var Message: TMessage); message WM_UPDATESBFRAME;
+    procedure SetDoubleBuffered(Value: Boolean);
+    procedure SetHighlightAlphaLevel(Value: Integer);
+    procedure ReadRightAlignedTree(Reader: TReader);
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure DataCacheAllocate;
+    procedure DataCacheDeallocate;
+    procedure DataCacheClear;
+    procedure SetDataCacheSize(Value: Integer);
+    function CreateDataCacheItem: TElXTreeItemStaticDataEx;
+    procedure CacheItem(Item: TElXTreeItem; MinInCache: Integer);
+    function GetIncSearchColumnText(Item: TElXTreeItem): TLMDString; virtual;
+//    function GetEditorManager: TElTreeInplaceManager; override;
+    procedure ResetAllItemsHeight;
+    procedure ResetVisItemsHeight;
+    procedure ReadScrollTracking(Reader: TReader);
+    procedure ReadExpandOnDblClick(Reader: TReader);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+    procedure SetCheckBoxFlat(Value: Boolean);
+    procedure SetSortColumnColor(Value: TColor);
+
+    procedure SetCellStyle(Value:TElXCellStyle);
+    function GetCellStyle:TElXCellStyle;
+
+    property ForceAlign: boolean read FForceAlign write SetForeceAlign default false;
+    property RowCheck: boolean read FRowCheck write SetRowCheck default false;
+    property Style:TElXCellStyle read GetCellStyle write SetCellStyle;
+
+//    property InSizeMove: Boolean read FInSizeMove;
+    property TextColor: TColor read FTextColor write SetTextColor default clWindowText;
+    property BackGroundColor: TColor read FBackGroundColor write SetBackGroundColor default clWindow;
+    {+-+-+-}
+    property CurTextColor: TColor read FCurTextColor write FCurTextColor;
+
+    property ShowButtons: Boolean read FShowButtons write SetShowButtons default True;
+    property BorderStyle: TBorderStyle read FBorderStyle write SetBorderStyle default bsSingle;
+    property ShowLines: Boolean read FShowLines write SetShowLines default True;
+    property ShowImages: Boolean read FShowImages write SetShowImages default True;
+    property ShowRoot: Boolean read FShowRoot write SetShowRoot default False;
+    property LineHintMode: THintModes read FLineHintMode write FLineHintMode default shmLong;
+    property LineHintColor: TColor read FLineHintColor write FLineHintColor default clWindow;
+    property HideSelection: Boolean read FHideSelection write SetHideSelection default False;
+    property HideHintOnTimer: Boolean read FHideHintOnTimer write FHideHintOnTimer default False;
+    property Images: TCustomImageList read FImages write SetImages;
+    property Images2: TCustomImageList read FImages2 write SetImages2;
+    property AlphaForImages: TCustomImageList read FAlphaForImages write SetAlphaForImages;
+    property AlphaForImages2: TCustomImageList read FAlphaForImages2 write SetAlphaForImages2;
+
+    property ChangeStateImage: Boolean read FChangeStateImage write SetChangeStateImage default False;
+    property ShowColumns: Boolean read FShowColumns write SetShowColumns default False;
+    property DragTrgDrawMode: TDragTargetDraw read FDragTrgDrawMode write
+        SetDragTrgDrawMode default SelColorRect;
+    property DraggableSections: Boolean read GetDraggableSections write SetDraggableSections default False; { Published }
+    property SelectionMode: TSTSelModes read FSelectionMode write FSelectionMode default smUsual;
+
+    property DoInplaceEdit: Boolean read FDoInplaceEdit write SetDoInplaceEdit default True;
+
+    property VerticalLines: Boolean read FVerticalLines write SetVerticalLines default False;
+    property BarStyleVerticalLines: Boolean read FBarStyleVerticalLines write SetBarStyleVerticalLines default False;
+    property HorizontalLines: Boolean read FHorizontalLines write SetHorizontalLines default False;
+    property HorzScrollTracking: Boolean read FHorzScrollTracking write FHorzScrollTracking default False;
+    property VertScrollTracking: Boolean read FVertScrollTracking write FVertScrollTracking default False;
+    property HotTrack: Boolean read FHotTrack write FHotTrack default True;
+    property RowSelect: Boolean read FRowSelect write SetRowSelect default True;
+//    property MultiCellSelect: Boolean read FMultiCellSelect write SetMultiCellSelect default True;
+//    property MultiCellSelectStyle: TMultiCellSelectStyle read FMultiCellSelectStyle write SetMultiCellSelectStyle default [mcsControlSelect];
+    property MultiSelect: Boolean read FMultiSelect write SetMultiSelect default True;
+    property MultiSelectLevel: Integer read FMultiSelectLevel write SetMultiSelectLevel default -1; // CNS
+    property LineHeight: Integer read FLineHeight write SetLineHeight nodefault;
+    property AutoLineHeight: Boolean read FAutoLineHeight write SetAutoLineHeight default True;
+    property AutoLineVisibleOnly: Boolean read FAutoLineVisibleOnly write SetAutoLineVisibleOnly default False;
+    property HeaderHotTrack: Boolean read FHeaderHotTrack write SetHeaderHotTrack default True;
+    property HeaderRowCount: Integer read GetHeaderRowCount write SetHeaderRowCount default 1;
+    property HeaderHeight: Integer read GetHeaderHeight write SetHeaderHeight nodefault;
+    property MainTreeColumn: Integer read FMainTreeColumn write SetMainTreeColumn default 0;
+    property OwnerDrawByColumn: Boolean read FOwnerDrawByColumn write FOwnerDrawByColumn default True;
+    property OwnerDrawMask: TLMDString read FOwnerDrawMask write FOwnerDrawMask stored IsOwnerDrawMaskStored;
+    property DragAllowed: Boolean read FDragAllowed write FDragAllowed default False;
+    property SortDir: TSortDirs read FSortDir write FSortDir default sdAscend;
+    property SortMode: TSortModes read FSortMode write SetSortMode default smNone; { Published }
+    property SortSection: Integer read FSortSection write SetSortSection default 0; { Published }
+    property SortType: TSortTypes read FSortType write FSortType default stText;
+    property HideHintOnMove: Boolean read FHideHintOnMove write FHideHintOnMove default True; { Protected }
+    property MoveColumnOnDrag: Boolean read GetMoveColumnOnDrag write SetMoveColumnOnDrag default False; { Published }
+    property HideHorzScrollBar: Boolean read FHideHorzScrollBar write SetHideHorzScrollBar default False; { Published }
+    property HideVertScrollBar: Boolean read FHideVertScrollBar write SetHideVertScrollBar default False; { Published }
+    property HorzScrollBarStyles: TElScrollBarStyles read FHorzScrollBarStyle write SetHorzScrollBarStyle stored True;
+    property VertScrollBarStyles: TElScrollBarStyles read FVertScrollBarStyle write SetVertScrollBarStyle stored True;
+
+    property Background: TBitmap read FBackground write SetBackground;  { Protected }
+    property BackgroundType: TLMDBackgroundType read FBackgroundType write SetBackgroundType default bgtColorFill;  { Protected }
+    property HeaderImages: TCustomImageList read GetHeaderImages write SetHeaderImages; { Protected }
+    property AlphaForHeaderImages: TCustomImageList read GetAlphaHeaderImages write SetAlphaHeaderImages; { Protected }
+    property DragImageMode: TDragImgMode read FDragImageMode write FDragImageMode default dimNever; { Protected }
+    property StoragePath: string read FStoragePath write FStoragePath;
+
+    property Storage: TElIniFile read FStorage write SetStorage;
+
+    property ImageForm: TElImageForm read FImageForm write SetImageForm;
+    property HeaderImageForm: TElImageForm read GetHeaderImageForm write SetHeaderImageForm;
+
+    property ShowCheckBoxes: Boolean read FShowCheckboxes write SetShowCheckboxes default False;
+    property PlusPicture: TBitmap read GetPlusPicture write SetPlusPicture;
+    property MinusPicture: TBitmap read GetMinusPicture write SetMinusPicture;
+    property CustomPlusMinus: Boolean read FCustomPlusMinus write SetCustomPlusMinus default False;
+    property SelectColumn: Integer read FSelectColumn write SetSelectColumn default -1;
+    property AutoExpand: Boolean read FAutoExpand write SetAutoExpand default False;
+    property AutoLookup: Boolean read FAutoLookup write FAutoLookup default False;
+    property DragType: TElDragType read FDragType write SetDragType default dtDelphi;
+    property FullRowSelect: Boolean read FFullRowSelect write FFullRowSelect default True;
+    property AlwaysKeepSelection: Boolean read FAlwaysKeepSelection write FAlwaysKeepSelection default True;
+    property AlwaysKeepFocus: Boolean read FAlwaysKeepFocus write FAlwaysKeepFocus default False;
+    property StickyHeaderSections: Boolean read GetStickyHeaderSections write SetStickyHeaderSections default False;
+    property BarStyle: Boolean read FBarStyle write SetBarStyle default False;
+    property DrawFocusRect: Boolean read FDrawFocusRect write SetDrawFocusRect default True;
+    property DeselectChildrenOnCollapse: Boolean read FDeselectChildrenOnCollapse write FDeselectChildrenOnCollapse default False;
+    property HorzDivLinesColor: TColor read FHorzDivLinesColor write
+        SetHorzDivLinesColor default clBtnFace;
+    property LinesColor: TColor read FLinesColor write SetLinesColor default clBtnFace;
+    property LinesStyle: TPenStyle read FLinesStyle write SetLinesStyle default psDot;
+    property PathSeparator: Char read FPathSeparator write FPathSeparator default '\'; { Protected }
+    property RightAlignedView: Boolean read FRightAlignedView write SetRightAlignedView default False;
+    property Flat: Boolean read FFlat write SetFlat default False; { Protected }
+    property RightAlignedText: Boolean read FRightAlignedText write SetRightAlignedText default False;
+    property FilteredVisibility: Boolean read FFilteredVisibility write SetFilteredVisibility default False;
+    property UnderlineTracked: Boolean read FUnderlineTracked write SetUnderlineTracked default True; { Published }
+    property CustomCheckboxes: Boolean read FCustomCheckboxes write SetCustomCheckboxes default False; { Published }
+    property CheckBoxGlyph: TBitmap read GetCheckBoxGlyph write SetCheckBoxGlyph;
+    property RadioButtonGlyph: TBitmap read GetRadioButtonGlyph write
+        SetRadioButtonGlyph;
+    property ScrollbarOpposite: Boolean read FScrollbarOpposite write SetScrollbarOpposite default False;
+    property ShowRootButtons: Boolean read FShowRootButtons write SetShowRootButtons default True;
+    property ShowEmptyImages: Boolean read FShowEmptyImages write SetShowEmptyImages default False;
+    property ShowEmptyImages2: Boolean read FShowEmptyImages2 write SetShowEmptyImages2 default False;
+
+    property LockHeaderHeight: Boolean read GetLockHeaderHeight write SetLockHeaderHeight default False; { Protected }
+    property AutoResizeColumns: Boolean read FAutoResizeColumns write FAutoResizeColumns default True;  { Protected }
+    property HeaderActiveFilterColor: TColor read GetHeaderActiveFilterColor write SetHeaderActiveFilterColor default clBlack;
+    property HeaderFilterColor: TColor read GetHeaderFilterColor write SetHeaderFilterColor default clBtnText;
+    property HeaderFlat: Boolean read GetHeaderFlat write SetHeaderFlat default False;
+
+    property HeaderWrapCaptions: Boolean read GetHeaderWrapCaptions write SetHeaderWrapCaptions default False;
+
+    property FlatFocusedScrollbars: Boolean read FFlatFocusedScrollbars write SetFlatFocusedScrollbars default True;  { Protected }
+    property HideSelectColor: TColor read FHideSelectColor write SetHideSelectColor default clBtnFace;
+    property FocusedSelectColor: TColor read FFocusedSelectColor write SetFocusedSelectColor default clHighlight;
+    property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write SetFocusedSelectTextColor default clHighlightText;
+    property HideSelectTextColor: TColor read FHideSelectTextColor write SetHideSelectTextColor default clBtnShadow;
+
+    property UseCustomScrollBars: Boolean read FUseCustomScrollBars write SetUseCustomScrollBars default True;
+
+    property RowHotTrack: Boolean read FRowHotTrack write SetRowHotTrack default False;  { Protected }
+    property ActiveBorderType: TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;  { Protected }
+    property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;  { Protected }
+    property ItemIndent: Integer read FItemIndent write SetItemIndent default 17;
+
+    property GradientStartColor: TColor read FGradientStartColor write SetGradientStartColor default clBlack;  { Protected }
+    property GradientEndColor: TColor read FGradientEndColor write SetGradientEndColor  default clBlack;  { Protected }
+    property GradientSteps: Integer read FGradientSteps write SetGradientSteps default 64;  { Protected }
+
+    property Cursor: TCursor read GetCursor write SetCursor default crDefault;
+    property HeaderInvertSortArrows: Boolean read GetHeaderInvertSortArrows write SetHeaderInvertSortArrows default False;  { Protected }
+    property MoveFocusOnCollapse: Boolean read FMoveFocusOnCollapse write SetMoveFocusOnCollapse default False;  { Protected }
+    property ForcedScrollBars: TScrollStyle read FForcedScrollBars write SetForcedScrollBars default ssNone;  { Protected }
+    property PlusMinusTransparent: Boolean read FPlusMinusTransparent write SetPlusMinusTransparent default False;
+    property Hint: TLMDString read GetHint write SetHint;
+    property DragRectAcceptColor: TColor read FDragRectAcceptColor write
+        SetDragRectAcceptColor default clGreen;
+    property DragRectDenyColor: TColor read FDragRectDenyColor write
+        SetDragRectDenyColor default clRed;
+    property DragExpandDelay: Integer read FDragExpandDelay write FDragExpandDelay
+        default 500;
+    property IncrementalSearchTimeout: Integer read FIncrementalSearchTimeout write FIncrementalSearchTimeout default 500;
+    property IncrementalSearch: Boolean read FIncrementalSearch write
+        FIncrementalSearch default False;
+    property IncrementalSearchSelectItem: Boolean read FIncrementalSearchSelectItem write FIncrementalSearchSelectItem default false;
+    property AdjustMultilineHeight: Boolean read FAdjustMultilineHeight write SetAdjustMultilineHeight default True;  { Protected }
+    property ExpandOnDragOver: Boolean read FExpandOnDragOver write FExpandOnDragOver default False;  { Protected }
+    property DragCursor: TCursor read GetDragCursor write SetDragCursor default crDrag;
+
+    property UseSystemHintColors: Boolean read FUseSystemHintColors write FUseSystemHintColors default False;  { Protected }
+    property HeaderColor: TColor read GetHeaderColor write SetHeaderColor default clBtnFace;
+    property ChangeDelay: Integer read FChangeDelay write FChangeDelay default 500;
+    property RightClickSelect: Boolean read FRightClickSelect write
+        FRightClickSelect default True;
+    property StripedOddColor: TColor read FStripedOddColor write SetStripedOddColor stored IsStripedColorStored;
+    property StripedEvenColor: TColor read FStripedEvenColor write SetStripedEvenColor stored IsStripedColorStored;
+    property StripedItems: Boolean read FStripedItems write SetStripedItems default False;
+
+    property OnInplaceEditorNeeded: TInplaceEditorNeededXEvent read
+        FOnInplaceEditorNeeded write FOnInplaceEditorNeeded;
+
+    property QuickEditMode: Boolean read FQuickEditMode write FQuickEditMode
+        default False;
+    property MainTextType: TElFieldType read FMainTextType write FMainTextType
+        default sftText;
+    property HintType: TElHintType read FHintType write FHintType
+        default shtHintOrText;
+    property OnVertScrollHitTest: TElScrollHitTestEvent read FOnVertScrollHitTest
+        write FOnVertScrollHitTest;
+    property OnHorzScrollHitTest: TElScrollHitTestEvent read FOnHorzScrollHitTest
+        write FOnHorzScrollHitTest;
+    property MouseFrameVisible: Boolean read FMouseFrameVisible write
+        FMouseFrameVisible default True;
+    property MouseFrameSelect: Boolean read FMouseFrameSelect write
+        FMouseFrameSelect default True;
+    property VertDivLinesColor: TColor read FVertDivLinesColor write
+        SetVertDivLinesColor default clBtnFace;
+
+    property AdjustInplaceEditorPosition: boolean read FAdjustInplaceEditorPosition write SetAdjustInplaceEditorPosition;
+
+    property OnItemChange: TElXOnItemChangeEvent read FOnItemChange write FOnItemChange;
+    property OnCellChange: TElXOnCellChangeEvent read FOnCellChange write FOnCellChange;
+    property OnItemDraw: TElXOnItemDrawEvent read FOnItemDraw write FOnItemDraw;
+    property OnCellDraw: TElXOnCellDrawEvent read FOnCellDraw write FOnCellDraw;
+    property OnItemChecked: TElXOnItemCheckedEvent read FOnItemChecked write FOnItemChecked;
+    property OnItemCheckStateChanging: TElXOnItemCheckStateChangingEvent read FOnItemCheckStateChanging write FOnItemCheckStateChanging;
+    property OnItemExpand: TElXOnItemExpandEvent read FOnItemExpand write FOnItemExpand;
+    property OnItemCollapse: TElXOnItemExpandEvent read FOnItemCollapse write FOnItemCollapse;
+    property OnItemExpanding: TElXOnItemExpanding read FOnItemExpanding write FOnItemExpanding;
+    property OnItemCollapsing: TElXOnItemExpanding read FOnItemCollapsing write FOnItemCollapsing;
+    property OnScroll: TElXScrollEvent read FOnScroll write FOnScroll;
+    property OnItemDeletion: TElXOnItemExpandEvent read FOnItemDelete write FOnItemDelete;
+    property OnItemCreated: TElXOnItemExpandEvent read FOnItemCreated write FOnItemCreated;
+    property OnCellDeletion: TElXCellEvent read FOnCellDeletion write FOnCellDeletion;
+    property OnChanging: TElXTreeChangingEvent read FOnChanging write FOnChanging;
+    property OnItemFocused: TNotifyEvent read FOnItemFocused write FOnItemFocused;
+    property OnShowLineHint: TElXOnShowHintEvent read FOnShowHint write FOnShowHint;
+    property OnCompareItems: TElXOnCompareItems read FOnCompareItems write FOnCompareItems;
+    property OnItemPicDraw: TElXOnPicDrawEvent read FOnItemPicDraw write FOnItemPicDraw;
+    property OnItemPicDraw2: TElXOnPicDrawEvent read FOnItemPicDraw2 write FOnItemPicDraw2;
+    property OnCellPicDraw: TElXOnCellPicDrawEvent read FOnCellPicDraw write FOnCellPicDraw;
+    property OnHotTrack: TElXHotTrackEvent read FOnHotTrack write FOnHotTrack;
+
+    property OnCanDrag: TElXCanDragEvent read GetCanDrag write SetCanDrag;
+
+    property OnTryEdit: TElXTryEditEvent read FOnTryEdit write FOnTryEdit;
+
+    property OnEndEditItem: TElXOnEndEditEvent read FOnEndEdit write FOnEndEdit;
+
+    property OnItemSave: TElXItemSaveEvent read FOnItemSave write FOnItemSave;
+    property OnItemLoad: TElXItemSaveEvent read FOnItemLoad write FOnItemLoad;
+    property OnItemSelectedChange: TElXItemSelChangeEvent read FOnItemSelectedChange write FOnItemSelectedChange;
+    property OnCellStyleSave: TElXCellStyleSaveEvent read FOnSave write FOnSave;
+    property OnCellStyleLoad: TElXCellStyleSaveEvent read FOnLoad write FOnLoad;
+    property OnSortBegin: TNotifyEvent read FOnSortBegin write FOnSortBegin;
+    property OnSortEnd: TNotifyEvent read FOnSortEnd write FOnSortEnd;
+
+    property OnHeaderResize: TNotifyEvent read FOnHeaderResize write FOnHeaderResize;
+    property OnHeaderLookup: TElHeaderLookupEvent read FOnHeaderLookup write FOnHeaderLookup;
+    property OnHeaderLookupDone: TElHeaderLookupDoneEvent read FOnHeaderLookupDone write FOnHeaderLookupDone;
+    property OnHeaderSectionExpand: TElXHeaderSectionEvent read FOnHeaderSectionExpand write FOnHeaderSectionExpand;
+    property OnHeaderSectionCollapse: TElXHeaderSectionEvent read FOnHeaderSectionCollapse write FOnHeaderSectionCollapse;
+    property OnHeaderSectionAutoSize: TColumnNotifyEvent read FOnSectionAutoSize write FOnSectionAutoSize;
+    property OnHeaderColumnResize: TColumnNotifyEvent read FOnColumnResize write FOnColumnResize;
+    property OnHeaderColumnClick: TColumnNotifyEvent read FOnColumnClick write FOnColumnClick;
+    property OnHeaderColumnMove: TElXColumnMoveEvent read FOnHeaderColumnMove write FOnHeaderColumnMove;
+    property OnHeaderColumnDraw: TElXSectionRedrawEvent read FOnColumnDraw write FOnColumnDraw;
+    property OnHeaderSectionFilterCall: TColumnNotifyEvent read FOnSectionFilterCall write FOnSectionFilterCall;
+    property OnHeaderSectionMeasure: TMeasureSectionEvent read FOnHeaderSectionMeasure write FOnHeaderSectionMeasure;
+    property OnHeaderSectionCellClick: TElXHeaderSectionCellEvent read FOnHeaderSectionCellClick write FOnHeaderSectionCellClick;
+    property OnApplyVisFilter: TElXApplyVisFilterEvent read FOnApplyVisFilter write FOnApplyVisFilter;
+    property OnItemPostDraw: TElXTreeItemPostDrawEvent read FOnItemPostDraw write FOnItemPostDraw;
+    property OnMeasureItemPart: TElXMeasureItemPartEvent read FOnMeasureItemPart write FOnMeasureItemPart;
+
+    property OnHTMLImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnHTMLImageNeededEx: TLMDHTMLImageNeededEvent read FOnImageNeededEx write FOnImageNeededEx;
+    property OnAdjustControlPosition: TLMDHTMLControlPositionNeededEvent read FOnAdjustControlPosition write FOnAdjustControlPosition;
+    property OnControlCreated: TLMDHTMLControlCreatedEvent read FOnControlCreated write FOnControlCreated;
+    property OnTagFound: TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+
+
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnLinkOver : TElHTMLLinkOverEvent read FOnLinkOver write FOnLinkOver;
+    property LinkCursor: TCursor read FLinkCursor write FLinkCursor default crHandPoint;
+
+    property OnClick: TNotifyEvent read FOnClick write FOnClick;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
+    property OnDragDrop: TDragDropEvent read FOnDrop write FOnDrop;
+    property OnDragOver: TDragOverEvent read FOnOver write FOnOver;
+    //property OnEndDrag: TEndDragEvent read FOnDrag write FOnDrag;
+    property OnEnter: TNotifyEvent read FOnEnter write FOnEnter;
+    property OnExit: TNotifyEvent read FOnExit write FOnExit;
+    property OnKeyDown: TKeyEvent read FOnKeyDown write FOnKeyDown;
+    property OnKeyPress: Tkeypressevent read FOnKeyPress write FOnKeyPress;
+    property OnKeyUp: TKeyEvent read FOnKeyUp write FOnKeyUp;
+    property OnMouseDown: TMouseEvent read FOnMouseDown write FOnMouseDown;
+    property OnMouseMove: TMouseMoveEvent read FOnMouseMove write FOnMouseMove;
+    property OnMouseUp: TMouseEvent read FOnMouseUp write FOnMouseUp;
+    property OnStartDrag: TStartDragEvent read FOnStartDrag write FOnStartDrag;
+
+    property OnOleTargetDrag: TTargetDragEvent read FOnOleTargetDrag write FOnOleTargetDrag;
+    property OnOleTargetDrop: TTargetDropEvent read FOnOleTargetDrop write FOnOleTargetDrop;
+    property OnOleDragStart: TElXOleDragStartEvent read FOnOleDragStart write FOnOleDragStart;
+    property OnOleDragFinish: TElXOleDragFinishEvent read FOnOleDragFinish write FOnOleDragFinish;
+
+    property OnHorzScrollDrawPart: TElScrollDrawPartEvent read FOnHorzScrollDrawPart write FOnHorzScrollDrawPart;
+    property OnHorzScrollHintNeeded: TElScrollHintNeededEvent read FOnHorzScrollHintNeeded write FOnHorzScrollHintNeeded;
+    property OnVertScrollDrawPart: TElScrollDrawPartEvent read FOnVertScrollDrawPart write FOnVertScrollDrawPart;
+    property OnVertScrollHintNeeded: TElScrollHintNeededEvent read FOnVertScrollHintNeeded write FOnVertScrollHintNeeded;
+
+    property OnHeaderMouseDown: TMouseEvent read FOnHeaderMouseDown write
+        FOnHeaderMouseDown;
+    property OnAfterSelectionChange: TNotifyEvent read FOnAfterSelectionChange
+        write FOnAfterSelectionChange;
+    property OnItemPreDraw: TElXOnItemExpandEvent read FOnItemPreDraw write
+        FOnItemPreDraw;
+    property OnDragTargetChange: TElXTreeItemDragTargetEvent read
+        FOnDragTargetChange write FOnDragTargetChange;
+    property LineHintTimeout: Integer read FLineHintTimeout write
+        SetLineHintTimeout default 3000;
+    property VerticalLinesLong: Boolean read FVerticalLinesLong write
+        SetVerticalLinesLong default True;
+    property DefaultSectionWidth: Integer read GetDefaultSectionWidth write
+        SetDefaultSectionWidth default DefaultHeaderSectionWidth;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides default [ebsLeft, ebsRight, ebsTop, ebsBottom];
+    property LineHintType: TLineHintType read FLineHintType write FLineHintType
+        default lhtSmart;
+    property OnVirtualPropsNeeded: TElXVirtualPropsNeededEvent read FOnVirtualPropsNeeded write FOnVirtualPropsNeeded;
+    property OnVirtualTextNeeded: TElXVirtualTextNeededEvent read FOnVirtualTextNeeded
+        write FOnVirtualTextNeeded;
+    property OnUserCellTextNeeded: TElXVirtualTextNeededEvent read FOnUserCellTextNeeded
+        write FOnUserCellTextNeeded;
+    property VirtualityLevel: TVirtualityLevel read FVirtualityLevel write
+        SetVirtualityLevel default vlNone;
+    property OnVirtualHintNeeded: TElXVirtualHintNeededEvent read FOnVirtualHintNeeded
+        write FOnVirtualHintNeeded;
+    property OnVirtualValueNeeded: TElXVirtualValueNeededEvent read
+        FOnVirtualValueNeeded write FOnVirtualValueNeeded;
+    property OnVirtualStyleNeeded: TElXVirtualStyleNeededEvent read
+        FOnVirtualStyleNeeded write FOnVirtualStyleNeeded;
+    property CheckBoxSize: Integer read GetCheckBoxSize write SetCheckBoxSize
+        default 15;
+    property DragScrollInterval: Integer read FDragScrollInterval write
+        FDragScrollInterval default 100;
+    property ShowLeafButton: Boolean read FShowLeafButton write SetShowLeafButton;
+    property LeafPicture: TBitmap read GetLeafPicture write SetLeafPicture;
+    property ExplorerEditMode: Boolean read FExplorerEditMode write
+        FExplorerEditMode default False;
+    property IgnoreEnabled: Boolean read FIgnoreEnabled write FIgnoreEnabled default False;
+
+    property InplaceEditorDelay: Integer read FInplaceEditorDelay write
+        FInplaceEditorDelay default 500;
+    property HeaderFont: TFont read FHeaderFont write SetHeaderFont stored IsHeaderFontStored;
+    property HeaderUseTreeFont: Boolean read FHeaderUseTreeFont write
+        SetHeaderUseTreeFont default True;
+    property KeepSelectionWithinLevel: Boolean read FKeepSelectionWithinLevel write
+        FKeepSelectionWithinLevel default False;
+    property AutoCollapse: Boolean read FAutoCollapse write FAutoCollapse default
+        False;
+    property SortUseCase: Boolean read FSortUseCase write SetSortUseCase default
+        True;
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor default clBlack;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor default clBlack;
+    property DblClickMode: TElDblClickMode read FDblClickMode write SetDblClickMode
+        default dcmExpand;
+{$ifdef HOTTRACK_CURSOR}
+    property TrackingCursor: TCursor read FTrackingCursor write FTrackingCursor default crDefault;
+{$endif}
+
+    property HighlightAlphaLevel: Integer read FHighlightAlphaLevel write
+        SetHighlightAlphaLevel default 255;
+
+    property DataCacheSize: Integer read FDataCacheSize write SetDataCacheSize
+        default 200;
+    property IncrementalSearchScope: TElIncSearchScope read FIncrementalSearchScope
+        write FIncrementalSearchScope default issWholeTree;
+    property IncrementalSearchColumn: TElIncSearchColumn read
+        FIncrementalSearchColumn write FIncrementalSearchColumn default iscMainText;
+    property CheckBoxFlat: Boolean read FCheckBoxFlat write SetCheckBoxFlat default
+        False;
+    property HorzArrowsScroll: Boolean read FHorzArrowsScroll write
+        FHorzArrowsScroll default False;
+    property SortColumnColor: TColor read FSortColumnColor write SetSortColumnColor default clNone;
+    property FixedTopRowNum: Integer read FFixedTopRowNum write SetFixedTopRowNum;
+    property FixedBottomRowNum: Integer read FFixedBottomRowNum write SetFixedBottomRowNum;
+    property FixedBottomRowsHeight: Integer read GetFixedBottomRowsHeight;
+    property FixedColNum: Integer read GetFixedColNum write SetFixedColNum;
+    procedure CascadAutoSizeColumn(SectionIndex: Integer; NotAutoSizeOnly, VisOnly: Boolean);
+    property Header: TElXTreeHeader read FHeader;
+    procedure SetNotRaiseForBarStyle(value: boolean);
+  public
+    { Public declarations }
+    constructor Create(AOwner: TComponent); override;
+    constructor CreateClass(AOwner: TComponent; ItemClass: TElXTreeItemClass);
+    procedure DoInCreate(AOwner: TComponent);
+    destructor Destroy; override;
+    property Font stored IsFontStored;
+    procedure Update; override;
+    function SetByFullName(FullName: TLMDString; Separator: TLMDChar; StartItem: TElXTreeItem = nil): Boolean;
+    procedure Assign(Source: TPersistent); override;
+    procedure FullCollapse; virtual;
+    procedure FullExpand; virtual;
+    function CanFocus: Boolean; override;
+    function GetDragImages: TDragImageList; override;
+    function Focused: Boolean;  override;
+    function GetItemRect(ItemIndex: Integer): TRect; virtual;
+    function GetItemAtY(Y: Integer): TElXTreeItem; virtual;
+    function GetItemAt(X, Y: Integer; var ItemPart: TSTXItemPart;
+      var HitColumn: Integer): TElXTreeItem; virtual;
+    procedure MeasureCell(Item: TElXTreeItem; ColumnNum: Integer; MaxWidth :
+        Integer; var Size: TPoint); virtual;
+    function GetNextSelected(Prev: TElXTreeItem): TElXTreeItem; virtual;
+    function GetNextChecked(aStartItem: TElXTreeItem = nil; aIterateBackward: boolean = false; aCheckStartItem: boolean = true;
+               aSubItemsOnly: boolean = false; aVisibleOnly: boolean = false; aCountCollapsed: boolean = false; aMakeFoundVisible : boolean = true; aMakeFoundSelected: boolean = true; aMakeFoundFocused: boolean = true): TElXTreeItem;
+    function GetCheckedCount(aStartItem: TElXTreeItem = nil; aCheckStartItem: boolean = true;
+               aSubItemsOnly: boolean = false; aVisibleOnly: boolean = false; aCountCollapsed: boolean = false): integer;
+    procedure MakeColVisible(aColIndex: integer); virtual;
+
+    property TrackColor: TColor read FTrackColor write SetTrackColor default clHighlight;
+    property LinkColor: TColor read FLinkColor write SetLinkColor default clBlue;  { Published }
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default [fsUnderline];  { Published }
+    procedure AllSelected(SelectedItems: TLMDObjectList); virtual;
+    procedure SelectAll(ASelectWithCells: boolean = false); virtual;
+    procedure InvertSelection; virtual;
+    procedure SelectAllEx(IncludeHidden: Boolean); virtual;
+    procedure InvertSelectionEx(IncludeHidden: Boolean); virtual;
+    procedure DeselectAll(Notification: Boolean = true); virtual;
+    procedure DeselectAllEx(IncludeHidden: Boolean); virtual;
+    procedure SelectRange(FromItem, ToItem: TElXTreeItem); virtual;
+    procedure SelectRange2(FromItem, ToItem: TElXTreeItem; SelectDisabled: Boolean; SelectCollapsedChildren: Boolean); virtual;
+    procedure SelectRange3(FromItem, ToItem: TElXTreeItem; StartCol, EndCol: Integer; SelectDisabled: Boolean; SelectCollapsedChildren, Selected: Boolean); virtual;
+    procedure SelectRangeEx(FromItem, ToItem: TElXTreeItem; IncludeHidden: Boolean); virtual;
+    procedure SelectRangeEx2(FromItem, ToItem: TElXTreeItem; IncludeHidden, SelectDisabled, SelectCollapsedChildren: Boolean); virtual;
+    procedure SelectRangeEx3(FromItem, ToItem: TElXTreeItem; StartCol, EndCol: Integer; IncludeHidden, SelectDisabled, SelectCollapsedChildren, Selected: Boolean); virtual;
+    procedure Sort(recursive: Boolean); virtual;
+
+    procedure Save; virtual;
+    procedure Restore; virtual;
+
+    procedure EnsureVisible(Item: TElXTreeItem);
+    procedure EnsureVisibleBottom(Item: TElXTreeItem);
+    procedure EnsureVisibleEx(Item: TElXTreeItem; Expande: Boolean);
+    procedure EnsureVisibleBottomEx(Item: TElXTreeItem; Expande: Boolean);
+
+    function IsEditing: Boolean;
+    procedure EditItem(Item: TElXTreeItem; SectionNum: Integer); virtual;
+    procedure EndEdit(ByCancel: Boolean);
+
+    procedure SaveStringsToStream(Stream: TStream); virtual;
+    function GetNodeAt(X, Y: Integer): TElXTreeItem;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    function IsInView(Item: TElXTreeItem): Boolean; virtual;
+    function MeasureColumnWidth(ColumnNum: Integer; VisibleOnly: Boolean): Integer;virtual;
+    function IndexInView(Item: TElXTreeItem): Integer;
+    procedure AllSelectedEx(SelectedItems: TLMDObjectList; Order: Boolean);
+    procedure AddSortSection(Index: Integer; ReSort: Boolean);
+    procedure RemoveSortSection(Index: Integer; ReSort: Boolean);
+    procedure ClearSortList(ReSort: Boolean);
+    procedure AutoSizeAllColumns;
+    procedure AutoSizeColumn(SectionIndex: Integer);
+
+    procedure AutoSizeAllColumnsEx(VisibleOnly: Boolean);
+    procedure AutoSizeColumnEx(SectionIndex: Integer; VisibleOnly: Boolean);
+
+    // procedure SetColumnBestWidth(ColumnNum: Integer; VisibleOnly: Boolean)
+
+    function MeasureCellText(Item: TElXTreeItem; ColumnNum: Integer; MaxWidth :
+        Integer; var Size: TPoint): Boolean; virtual;
+    procedure ResetUpdateCounter;
+    procedure TriggerVirtualStyleNeeded(Item: TElXTreeItem; SectionIndex: Integer;
+        Style: TElXCellStyle); virtual;
+    procedure TriggerVirtualTextNeeded(Item: TElXTreeItem; SectionIndex: Integer;
+        var Text: TLMDString); virtual;
+
+    procedure TriggerUserCellTextNeeded(Item: TElXTreeItem; SectionIndex: Integer;
+        var Text: TLMDString); virtual;
+
+    function GetHTMLControlByName(aControlName: TLMDString): TControl;
+
+    property SortSections: TLMDObjectList read FSortSections;
+    property HideFocusRect: Boolean read FHideFocusRect write SetHideFocusRect default False;
+    property GutterWidth: Integer read GetGutterWidth write SetGutterWidth;
+    property GutterText: TLMDString read GetGutterText write SetGutterText;
+    property ColumnSizeUpdate: Boolean read FColumnSizeUpdate write FColumnSizeUpdate;
+    property TopIndex: Integer read FTopIndex write SetTopIndex;
+    property UpdateCount: Integer read FUpdateCount;
+    property MouseOver: Boolean read FMouseOver;
+
+    property BottomIndex: Integer read FBottomIndex;
+    property IsUpdating: Boolean read GetUpdating write SetUpdating;
+    property Items: TElXTreeItems read FItems write SetItems;
+    property ItemFocused: TElXTreeItem read GetFocused write SetFocused;
+    property SelectedCount: Integer read GetSelCount;
+    property FireFocusEvents: Boolean read GetFireFocusEvents write SetFireFocusEvents default True;
+
+    property Selected: TElXTreeItem read GetSelected write SetSelected;
+    property TopItem: TElXTreeitem read GetTopItem write SetTopItem;
+    property DragObject: TDragObject read FDragObject;
+    property View: TElXTreeView read FView;
+    property HorzScrollBarVisible: Boolean read FHorzScrollBarVisible;
+    property VertScrollBarVisible: Boolean read FVertScrollBarVisible;
+
+    property VisibleRowCount: Integer read GetVisibleRowCount;
+
+    property DropTarget: TElXTreeItem read GetDropTarget;
+    property HScrollBar: TElScrollBar read FHScrollBar;  (*<+>*)
+    property VScrollBar: TElScrollBar read FVScrollBar;  (*<+>*)
+    property TrackItem: TElXTreeItem read GetTrackItem;
+
+    property SortSectionToCompare: Integer read FSortSectionToCompare;
+    property CurBackGroundColor: TColor read FCurBackGroundColor {+-+-+-} write FCurBackGroundColor;
+    property HeaderSections: TElXHeaderSections read GetHeaderSections write SetHeaderSections;
+    property BarStyleNotRaise: Boolean read FNotRaiseForBarStyle write SetNotRaiseForBarStyle default false;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+    property UseThemeForSelection: Boolean read FUseThemeForSelection write SetUseThemeForSelection default false;
+  published
+    property LeftPosition: Integer read FLeftPosition write SetLeftPosition default 0;
+    property PlusPosition: TLMDVerticalAlign read GetPlusPosition write SetPlusPosition default vaTop;
+    property BevelKind: TBevelKind read FBevelKindDummy write FBevelKindDummy stored False default bkNone;
+
+    property HeaderPopupMenu: TPopupMenu read GetHeaderPopupMenu write
+        SetHeaderPopupMenu;
+    property DoubleBuffered: Boolean read FDoubleBuffered write SetDoubleBuffered
+        default True;
+    property DoubleBufferedOnResize: Boolean read FDoubleBufferedOnResize write
+        FDoubleBufferedOnResize default True;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clBtnFace;
+  end;
+
+  TElXTree = class(TCustomElXTree)
+  public
+    property UpdateCount;
+    property UseXPThemes;
+  published
+    property ForceAlign;
+    property UseThemeForSelection;
+    property OnCanDrag;
+    property Header;
+    property ActiveBorderType;
+    property DragCursor;
+    property Align;
+    property AlwaysKeepFocus;
+    property AlwaysKeepSelection;
+    property AutoCollapse;
+    property AutoExpand;
+    property AutoLineHeight;
+    property AutoLineVisibleOnly;
+    property AutoLookup;
+    property AutoResizeColumns;
+
+    property Anchors;
+    property Constraints;
+    property Style; //vb
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+    property DefaultSectionWidth;
+
+    property AdjustMultilineHeight;
+    property Background;
+    property BackgroundType;
+
+    property BarStyle;
+    property BarStyleNotRaise;
+    property BarStyleVerticalLines;
+    property BorderStyle;
+    property BorderSides;
+    property ChangeDelay;
+    property ChangeStateImage;
+    property CheckBoxFlat;
+    property CheckBoxGlyph;
+    property CheckBoxSize;
+    property Ctl3D;
+    // here is fine
+    property Color;
+    property Cursor;
+    property CustomCheckboxes;
+    property CustomPlusMinus;
+    property DeselectChildrenOnCollapse;
+    property DblClickMode;
+    property DoInplaceEdit;
+    property DragAllowed;
+
+    property DragExpandDelay;
+    property DraggableSections;
+    property DrawFocusRect;
+    property DragImageMode;
+    property DragRectAcceptColor;
+    property DragRectDenyColor;
+    property DragScrollInterval;
+    property DragTrgDrawMode;
+    property DragType;
+
+    property Enabled;
+    property ExpandOnDragOver;
+    property ExplorerEditMode;
+    property FilteredVisibility;
+    property Flat;
+    property FlatFocusedScrollbars;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property ForcedScrollBars;
+    property Font stored IsFontStored;
+    property FullRowSelect;
+
+    property GradientStartColor;
+    property GradientEndColor;
+    property GradientSteps;
+
+    property HeaderActiveFilterColor;
+    property HeaderColor;
+    property HeaderHeight;
+    property HeaderRowCount;
+    property HeaderHotTrack;
+    property HeaderInvertSortArrows;
+    property HeaderSections;
+    property HeaderFilterColor;
+    property HeaderFlat;
+    property HeaderFont;
+    property HeaderUseTreeFont;
+    property HeaderImages;
+    property AlphaForHeaderImages;
+
+    property HeaderWrapCaptions;
+
+    property HideFocusRect;
+    property HideHintOnTimer;
+    property HideHintOnMove;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HideSelection;
+
+    property HighlightAlphaLevel;
+
+    property HorizontalLines;
+    property HideHorzScrollBar;
+    property HideVertScrollBar;
+    property Hint;
+    property HintType;
+    property HorzArrowsScroll;
+    property HorzDivLinesColor;
+    property HorzScrollBarStyles;
+    property IgnoreEnabled;
+
+    property HeaderImageForm;
+    property ImageForm;
+
+    property Images;
+    property Images2;
+    property AlphaForImages;
+    property AlphaForImages2;
+    property InactiveBorderType;
+    property IncrementalSearch;
+    property IncrementalSearchScope;
+    property IncrementalSearchColumn;
+    property IncrementalSearchTimeout;
+    property IncrementalSearchSelectItem;
+    property InplaceEditorDelay;
+    property ItemIndent;
+    property Items;
+    property KeepSelectionWithinLevel;
+    property LeafPicture;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property LineHeight;
+    property LinesColor;
+    property LinesStyle;
+    property LineHintColor;
+    property LineHintMode default shmLong;
+    property LineHintTimeout;
+    property LineHintType;
+    property LockHeaderHeight;
+    property MainTextType;
+    property MainTreeColumn;
+    property MinusPicture;
+    property MoveColumnOnDrag;
+    property MoveFocusOnCollapse;
+    property MouseFrameSelect;
+    property MouseFrameVisible;
+//    property MultiCellSelect;
+//    property MultiCellSelectStyle;
+    property MultiSelect;
+    property MultiSelectLevel;
+    property OwnerDrawByColumn default True;
+    property OwnerDrawMask;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PathSeparator;
+    property PlusMinusTransparent;
+    property PlusPicture;
+    property PopupMenu;
+    property QuickEditMode;
+
+    property RadioButtonGlyph;
+    property RightAlignedText;
+    property RightAlignedView;
+    property RightClickSelect;
+    property RowCheck;
+    property RowHotTrack;
+    property RowSelect;
+    property ScrollbarOpposite;
+    property HorzScrollTracking;
+    property VertScrollTracking;
+    property SelectColumn;
+    property ShowButtons;
+    property ShowColumns;
+    property ShowCheckBoxes;
+    property ShowEmptyImages;
+    property ShowEmptyImages2;
+    property ShowHint;
+    property ShowImages;
+    property ShowLeafButton;
+    property ShowLines;
+    property ShowRoot;
+    property ShowRootButtons;
+    property SelectionMode;
+    property SortColumnColor;
+    property SortDir;
+    property SortMode;
+    property SortSection;
+    property SortType;
+
+    property Storage;
+    property StoragePath;
+
+    property SortUseCase;
+    property StickyHeaderSections;
+    property StripedOddColor;
+    property StripedEvenColor;
+    property StripedItems;
+
+    property TabOrder;
+    property TabStop;
+    property HotTrack;
+    property TrackColor;
+    property UnderlineTracked;
+    property UseCustomScrollBars;
+
+    property VertDivLinesColor;
+    property VerticalLines;
+    property VerticalLinesLong;
+    property VertScrollBarStyles;
+    property VirtualityLevel;
+    property Visible;
+    property UseSystemHintColors;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+//    property InSizeMove;
+    property TextColor;
+    property BackGroundColor;
+
+    property OnScroll;
+    property OnHeaderColumnClick;
+    property OnHeaderColumnDraw;
+    property OnHeaderColumnResize;
+    property OnHeaderColumnMove;
+    property OnHeaderLookup;
+    property OnHeaderLookupDone;
+    property OnHeaderResize;
+    property OnHeaderSectionExpand;
+    property OnHeaderSectionCollapse;
+    property OnHeaderSectionFilterCall;
+    property OnHeaderSectionAutoSize;
+    property OnHeaderSectionMeasure;
+    property OnHeaderSectionCellClick;
+
+    property OnHorzScrollDrawPart;
+    property OnHorzScrollHintNeeded;
+
+    property OnEditKeyDown;
+    property OnAfterSelectionChange;
+    property OnApplyVisFilter;
+    property OnChanging;
+    property OnDragTargetChange;
+    property OnItemChange;
+    property OnCellChange;
+    property OnItemPreDraw;
+    property OnItemDraw;
+    property OnCellDraw;
+    property OnResize;
+
+    property OnTryEdit;
+    property OnInplaceEditorNeeded;
+    property OnEndEditItem;
+
+    property OnItemChecked;
+    property OnItemCheckStateChanging;
+    property OnItemExpand;
+    property OnItemCollapse;
+    property OnItemExpanding;
+    property OnItemCollapsing;
+    property OnItemDeletion;
+    property OnItemCreated;
+    property OnItemFocused;
+    property OnShowLineHint;
+    property OnCompareItems;
+    property OnItemPicDraw;
+    property OnItemPicDraw2;
+    property OnCellPicDraw;
+    property OnItemPostDraw;
+    property OnHotTrack;
+    property OnMeasureItemPart;
+    property OnSortBegin;
+    property OnSortEnd;
+    property OnItemSave;
+    property OnItemLoad;
+    property OnItemSelectedChange;
+    property OnCellStyleSave;
+    property OnCellStyleLoad;
+    property OnCellDeletion;
+    property OnVertScrollDrawPart;
+    property OnVertScrollHintNeeded;
+
+    property OnHTMLImageNeeded;
+    property OnHTMLImageNeededEx;
+    property OnLinkClick;
+    property OnLinkOver;
+    property LinkCursor;
+    property LinkColor;
+    property LinkStyle;
+
+    property OnUserCellTextNeeded;
+    property OnVirtualPropsNeeded;
+    property OnVirtualTextNeeded;
+    property OnVirtualHintNeeded;
+    property OnVirtualValueNeeded;
+    property OnVirtualStyleNeeded;
+
+    property OnHeaderMouseDown;
+    property OnClick;
+    property OnEnter;
+    property OnExit;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnStartDrag;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+
+    property OnMouseWheel;
+    property OnMouseWheelDown;
+    property OnMouseWheelUp;
+
+    property OnStartDock;
+    property OnEndDock;
+    property OnContextPopup;
+
+    property OnOleTargetDrag;
+    property OnOleTargetDrop;
+    property OnOleDragStart;
+    property OnOleDragFinish;
+
+    property OnAdjustControlPosition;
+    property OnControlCreated;
+    property OnTagFound;
+
+{$ifdef HOTTRACK_CURSOR}
+    property TrackingCursor;
+{$endif}
+    property FixedTopRowNum;
+    property FixedBottomRowNum;
+    property FixedColNum;
+    property GutterWidth;
+    property GutterText;
+  end;
+
+type
+  TElXTreeDragObject = class(TDragControlObject)
+  public
+  procedure Finished(Target: TObject; X, Y: Integer; Accepted: Boolean); override;
+    function GetDragCursor(Accepted: Boolean; X, Y: Integer): TCursor; override;
+  public
+    destructor Destroy; override;
+  end;
+
+const
+  FDivLineWidth = 1;
+  CheckMargin   = 2;
+  CheckBoxSize  = 15;
+
+  // CNS
+  crDragSingleNo    = 20001;
+  crDragSingleMove  = 20002;
+  crDragSingleCopy  = 20003;
+  {
+  crDragMultiNo     = 20004;
+  crDragMultiMove   = 20005;
+  crDragMultiCopy   = 20006;
+  }
+
+function CheckIfItemIsChecked(Item: TElXTreeItem; SearchDetails: TLMDDataTag): Boolean;
+
+const MultiLineFlags: array[Boolean] of Integer = (DT_SINGLELINE, 0);
+      WordWrapFlags: array[Boolean, Boolean] of Integer = ((0, 0), (0, DT_WORDBREAK));
+      MultiLineEllipseFlags: array[Boolean] of Integer = (DT_END_ELLIPSIS, 0);
+
+var
+  LeafBmp: TBitmap;
+  PlusBmp: TBitmap;
+  MinusBmp: TBitmap;
+//  GutterArrowBmp: TBitmap;
+
+implementation
+
+end.

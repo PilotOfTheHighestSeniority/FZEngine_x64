@@ -1,0 +1,285 @@
+﻿Сборка начата 09.12.2015 19:39:12.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\MagicSoftware\FreeMagic\Source\MagicFM.vcxproj" в узле 9 (целевые объекты Build).
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I.\ /IApproximation2D /IApproximation3D /IContainment2D /IContainment3D /ICore /ICore2D /ICore3D /ICurve2D /ICurve3D /IDistance2D /IDistance3D /IImageAnalysis /IInterpolation1D /IInterpolation2D /IInterpolation3D /IIntersection2D /IIntersection3D /INumerics /IProjection /ISurface /ITessellation2D /ITessellation3D /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /Ob1 /D NDEBUG /D WIN32 /D _LIB /D STRICT /D _MBCS /GF /Gm- /EHsc /MD /GS /Gy /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo".\Release/" /Fd".\Release/MagicFM.pdb" /Gd /TP /errorReport:prompt Approximation2D\MgcAppr2DCircleFit.cpp Approximation2D\MgcAppr2DEllipseByArcs.cpp Approximation2D\MgcAppr2DEllipseFit.cpp Approximation2D\MgcAppr2DGaussPointsFit.cpp Approximation2D\MgcAppr2DLineFit.cpp Approximation2D\MgcAppr2DQuadraticFit.cpp Approximation3D\MgcAppr3DEllipsoidFit.cpp Approximation3D\MgcAppr3DGaussPointsFit.cpp Approximation3D\MgcAppr3DLineFit.cpp Approximation3D\MgcAppr3DParaboloidFit.cpp Approximation3D\MgcAppr3DPlaneFit.cpp Approximation3D\MgcAppr3DQuadraticFit.cpp Approximation3D\MgcAppr3DSphereFit.cpp Containment2D\MgcCont2DBox.cpp Containment2D\MgcCont2DCircleScribe.cpp Containment2D\MgcCont2DEllipse.cpp Containment2D\MgcCont2DMinBox.cpp Containment2D\MgcCont2DMinCircle.cpp Containment2D\MgcCont2DPointInPolygon.cpp Containment2D\MgcConvexHull2D.cpp Containment2D\MgcMinAreaEllipseCR.cpp Containment2D\MgcSeparatePointSets2D.cpp Containment3D\MgcCont3DBox.cpp Containment3D\MgcCont3DCapsule.cpp Containment3D\MgcCont3DCircleSphereScribe.cpp Containment3D\MgcCont3DCylinder.cpp Containment3D\MgcCont3DEllipsoid.cpp Containment3D\MgcCont3DLozenge.cpp Containment3D\MgcCont3DMinBox.cpp Containment3D\MgcCont3DMinSphere.cpp Containment3D\MgcCont3DSphere.cpp Containment3D\MgcConvexHull3D.cpp Containment3D\MgcMinVolumeEllipsoidCR.cpp Containment3D\MgcSeparatePointSets3D.cpp Core2D\MgcBox2.cpp Core2D\MgcMatrix2.cpp Core2D\MgcVector2.cpp Core3D\MgcBox3.cpp Core3D\MgcExtraSpin.cpp Core3D\MgcFrustum.cpp Core3D\MgcMatrix3.cpp Core3D\MgcPlane.cpp Core3D\MgcQuaternion.cpp Core3D\MgcTetrahedron.cpp Core3D\MgcTorus.cpp Core3D\MgcVector3.cpp Core3D\MgcXFormInterp.cpp Core\MgcColorRGB.cpp Core\MgcCommand.cpp Core\MgcEdgeMesh.cpp Core\MgcIntervalIntersection.cpp Core\MgcMath.cpp Core\MgcMTEdge.cpp Core\MgcMTMesh.cpp Core\MgcMTTriangle.cpp Core\MgcMTVertex.cpp Core\MgcPolynomial.cpp Core\MgcTriangleMesh.cpp Curve2D\MgcBezierCurve2.cpp Curve2D\MgcCubicPolynomialCurve2.cpp Curve2D\MgcCurve2.cpp Curve2D\MgcMultipleCurve2.cpp Curve2D\MgcNaturalSpline2.cpp Curve2D\MgcPolynomialCurve2.cpp Curve2D\MgcSingleCurve2.cpp Curve2D\MgcTCBSpline2.cpp Curve3D\MgcBezierCurve3.cpp Curve3D\MgcCubicPolynomialCurve3.cpp Curve3D\MgcCurve3.cpp Curve3D\MgcMultipleCurve3.cpp Curve3D\MgcNaturalSpline3.cpp Curve3D\MgcPolynomialCurve3.cpp Curve3D\MgcSingleCurve3.cpp Curve3D\MgcTCBSpline3.cpp Distance2D\MgcDist2DVecElp.cpp Distance2D\MgcDist2DVecQdr.cpp Distance3D\MgcDist3DCirCir.cpp Distance3D\MgcDist3DLinBox.cpp Distance3D\MgcDist3DLinCir.cpp Distance3D\MgcDist3DLinLin.cpp Distance3D\MgcDist3DLinPgm.cpp Distance3D\MgcDist3DLinRct.cpp Distance3D\MgcDist3DLinTri.cpp Distance3D\MgcDist3DPgmPgm.cpp Distance3D\MgcDist3DRctRct.cpp Distance3D\MgcDist3DTriPgm.cpp Distance3D\MgcDist3DTriRct.cpp Distance3D\MgcDist3DTriTri.cpp Distance3D\MgcDist3DVecBox.cpp Distance3D\MgcDist3DVecCir.cpp Distance3D\MgcDist3DVecElp.cpp Distance3D\MgcDist3DVecFrustum.cpp Distance3D\MgcDist3DVecLin.cpp Distance3D\MgcDist3DVecPgm.cpp Distance3D\MgcDist3DVecPln.cpp Distance3D\MgcDist3DVecQdr.cpp Distance3D\MgcDist3DVecRct.cpp Distance3D\MgcDist3DVecTri.cpp Distance3D\MgcEllipsoidGeodesicDist.cpp ImageAnalysis\MgcBinary2D.cpp ImageAnalysis\MgcBinary3D.cpp ImageAnalysis\MgcElement.cpp ImageAnalysis\MgcImageConvert.cpp ImageAnalysis\MgcImages.cpp ImageAnalysis\MgcLattice.cpp Interpolation1D\MgcInterp1DAkima.cpp Interpolation1D\MgcInterp1DAkimaNonuniform.cpp Interpolation1D\MgcInterp1DAkimaUniform.cpp Interpolation1D\MgcInterp1DBSplineUniform.cpp Interpolation1D\MgcInterpBSplineUniform.cpp Interpolation2D\MgcInterp2DAkimaUniform.cpp Interpolation2D\MgcInterp2DBicubic.cpp Interpolation2D\MgcInterp2DBSplineUniform.cpp Interpolation2D\MgcInterp2DLinearNonuniform.cpp Interpolation2D\MgcInterp2DQdrNonuniform.cpp Interpolation2D\MgcInterp2DSphere.cpp Interpolation2D\MgcInterp2DThinPlateSpline.cpp Interpolation2D\MgcInterp2DVectorField.cpp Interpolation3D\MgcInterp3DAkimaUniform.cpp Interpolation3D\MgcInterp3DBSplineUniform.cpp Interpolation3D\MgcInterp3DLinearNonuniform.cpp Interpolation3D\MgcInterp3DThinPlateSpline.cpp Interpolation3D\MgcInterp4DBSplineUniform.cpp Interpolation3D\MgcInterpNDBSplineUniform.cpp Intersection2D\MgcIntr2DBoxBox.cpp Intersection2D\MgcIntr2DCirBox.cpp Intersection2D\MgcIntr2DCirCir.cpp Intersection2D\MgcIntr2DElpElp.cpp Intersection2D\MgcIntr2DLinCir.cpp Intersection2D\MgcIntr2DLinLin.cpp Intersection2D\MgcIntr2DTriTri.cpp Intersection3D\MgcIntr3DBoxBox.cpp Intersection3D\MgcIntr3DBoxFrustum.cpp Intersection3D\MgcIntr3DCapCap.cpp Intersection3D\MgcIntr3DLinBox.cpp Intersection3D\MgcIntr3DLinCap.cpp Intersection3D\MgcIntr3DLinCone.cpp Intersection3D\MgcIntr3DLinCyln.cpp Intersection3D\MgcIntr3DLinElp.cpp Intersection3D\MgcIntr3DLinLoz.cpp Intersection3D\MgcIntr3DLinSphr.cpp Intersection3D\MgcIntr3DLinTorus.cpp Intersection3D\MgcIntr3DLinTri.cpp Intersection3D\MgcIntr3DLozLoz.cpp Intersection3D\MgcIntr3DPlnBox.cpp Intersection3D\MgcIntr3DPlnCap.cpp Intersection3D\MgcIntr3DPlnCyln.cpp Intersection3D\MgcIntr3DPlnElp.cpp Intersection3D\MgcIntr3DPlnLoz.cpp Intersection3D\MgcIntr3DPlnPln.cpp Intersection3D\MgcIntr3DPlnSphr.cpp Intersection3D\MgcIntr3DSphrCone.cpp Intersection3D\MgcIntr3DSphrFrustum.cpp Intersection3D\MgcIntr3DSphrSphr.cpp Intersection3D\MgcIntr3DTetrTetr.cpp Intersection3D\MgcIntr3DTriBox.cpp Intersection3D\MgcIntr3DTriCone.cpp Intersection3D\MgcIntr3DTriSphr.cpp Intersection3D\MgcIntr3DTriTri.cpp Numerics\MgcBisect1.cpp Numerics\MgcBisect2.cpp Numerics\MgcBisect3.cpp Numerics\MgcEigen.cpp Numerics\MgcEuler.cpp Numerics\MgcFastFunction.cpp Numerics\MgcIntegrate.cpp Numerics\MgcLinearSystem.cpp Numerics\MgcMidpoint.cpp Numerics\MgcMinimize1D.cpp Numerics\MgcMinimizeND.cpp Numerics\MgcODE.cpp Numerics\MgcRK4.cpp Numerics\MgcRK4Adapt.cpp Numerics\MgcSpecialFunction.cpp Projection\MgcConvexClipper.cpp Projection\MgcConvexPolyhedron.cpp Projection\MgcPerspProjEllipsoid.cpp Projection\MgcQuadToQuadTransforms.cpp Surface\MgcBezierCylinder2G.cpp Surface\MgcBezierCylinder3G.cpp Surface\MgcBezierCylinderG.cpp Surface\MgcBezierPatchG.cpp Surface\MgcBezierRectangle2G.cpp Surface\MgcBezierRectangle3G.cpp Surface\MgcBezierRectangleG.cpp Surface\MgcBezierTriangle2G.cpp Surface\MgcBezierTriangle3G.cpp Surface\MgcBezierTriangleG.cpp Surface\MgcImplicitSurface.cpp Surface\MgcParametricSurface.cpp Surface\MgcQuadricSurface.cpp Surface\MgcTubeSurfaceG.cpp Tessellation2D\MgcDelaunay2D.cpp Tessellation3D\MgcDelaunay3D.cpp
+         MgcAppr2DCircleFit.cpp
+         MgcAppr2DEllipseByArcs.cpp
+         MgcAppr2DEllipseFit.cpp
+         MgcAppr2DGaussPointsFit.cpp
+         MgcAppr2DLineFit.cpp
+         MgcAppr2DQuadraticFit.cpp
+         MgcAppr3DEllipsoidFit.cpp
+         MgcAppr3DGaussPointsFit.cpp
+         MgcAppr3DLineFit.cpp
+         MgcAppr3DParaboloidFit.cpp
+         MgcAppr3DPlaneFit.cpp
+         MgcAppr3DQuadraticFit.cpp
+         MgcAppr3DSphereFit.cpp
+         MgcCont2DBox.cpp
+         MgcCont2DCircleScribe.cpp
+         MgcCont2DEllipse.cpp
+         MgcCont2DMinBox.cpp
+         MgcCont2DMinCircle.cpp
+         MgcCont2DPointInPolygon.cpp
+         MgcConvexHull2D.cpp
+     1>Containment2D\MgcConvexHull2D.cpp(210): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment2D\MgcConvexHull2D.cpp(246): warning C4267: аргумент: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment2D\MgcConvexHull2D.cpp(249): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment2D\MgcConvexHull2D.cpp(287): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment2D\MgcConvexHull2D.cpp(431): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment2D\MgcConvexHull2D.cpp(516): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment2D\MgcConvexHull2D.cpp(555): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcMinAreaEllipseCR.cpp
+         MgcSeparatePointSets2D.cpp
+         MgcCont3DBox.cpp
+         MgcCont3DCapsule.cpp
+         MgcCont3DCircleSphereScribe.cpp
+         MgcCont3DCylinder.cpp
+         MgcCont3DEllipsoid.cpp
+         MgcCont3DLozenge.cpp
+     1>Containment2D\MgcMinAreaEllipseCR.cpp(233): warning C4267: аргумент: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcCont3DMinBox.cpp
+         MgcCont3DMinSphere.cpp
+         MgcCont3DSphere.cpp
+         MgcConvexHull3D.cpp
+         MgcMinVolumeEllipsoidCR.cpp
+         MgcSeparatePointSets3D.cpp
+         MgcBox2.cpp
+         MgcMatrix2.cpp
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(16): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Containment3D\MgcConvexHull3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(16): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Containment3D\MgcSeparatePointSets3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(21): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Containment3D\MgcSeparatePointSets3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(21): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Containment3D\MgcConvexHull3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(26): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Containment3D\MgcSeparatePointSets3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(26): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Containment3D\MgcConvexHull3D.cpp)
+         MgcVector2.cpp
+     1>Containment3D\MgcConvexHull3D.cpp(214): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment3D\MgcConvexHull3D.cpp(285): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment3D\MgcConvexHull3D.cpp(332): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Containment3D\MgcConvexHull3D.cpp(392): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcBox3.cpp
+         MgcExtraSpin.cpp
+         MgcFrustum.cpp
+         MgcMatrix3.cpp
+         MgcPlane.cpp
+         MgcQuaternion.cpp
+         MgcTetrahedron.cpp
+         MgcTorus.cpp
+         MgcVector3.cpp
+         MgcXFormInterp.cpp
+         MgcColorRGB.cpp
+         MgcCommand.cpp
+         MgcEdgeMesh.cpp
+         MgcIntervalIntersection.cpp
+     1>Core\MgcCommand.cpp(49): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\string.h(119): note:  см. объявление "strcpy"
+     1>Core\MgcCommand.cpp(51): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\string.h(453): note:  см. объявление "strtok"
+     1>Core\MgcCommand.cpp(63): warning C4996: 'strtok': This function or variable may be unsafe. Consider using strtok_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\string.h(453): note:  см. объявление "strtok"
+     1>Core\MgcCommand.cpp(191): warning C4996: 'sscanf': This function or variable may be unsafe. Consider using sscanf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(2254): note:  см. объявление "sscanf"
+     1>Core\MgcCommand.cpp(233): warning C4996: 'sscanf': This function or variable may be unsafe. Consider using sscanf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(2254): note:  см. объявление "sscanf"
+     1>Core\MgcCommand.cpp(275): warning C4996: 'sscanf': This function or variable may be unsafe. Consider using sscanf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(2254): note:  см. объявление "sscanf"
+     1>Core\MgcCommand.cpp(319): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\string.h(119): note:  см. объявление "strcpy"
+     1>Core\MgcCommand.cpp(342): warning C4996: 'strcpy': This function or variable may be unsafe. Consider using strcpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\string.h(119): note:  см. объявление "strcpy"
+         MgcMath.cpp
+         MgcMTEdge.cpp
+     1>Core\MgcEdgeMesh.cpp(194): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcEdgeMesh.cpp(248): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcEdgeMesh.cpp(316): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcEdgeMesh.cpp(359): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcMTMesh.cpp
+         MgcMTTriangle.cpp
+         MgcMTVertex.cpp
+         MgcPolynomial.cpp
+         MgcTriangleMesh.cpp
+         MgcBezierCurve2.cpp
+         MgcCubicPolynomialCurve2.cpp
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(16): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Core\MgcTriangleMesh.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(21): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Core\MgcTriangleMesh.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\core\MgcTriangleMesh.inl(26): warning C4267: return: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Core\MgcTriangleMesh.cpp)
+         MgcCurve2.cpp
+         MgcMultipleCurve2.cpp
+         MgcNaturalSpline2.cpp
+         MgcPolynomialCurve2.cpp
+         MgcSingleCurve2.cpp
+         MgcTCBSpline2.cpp
+         MgcBezierCurve3.cpp
+         MgcCubicPolynomialCurve3.cpp
+         MgcCurve3.cpp
+     1>Core\MgcTriangleMesh.cpp(362): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcMultipleCurve3.cpp
+         MgcNaturalSpline3.cpp
+         MgcPolynomialCurve3.cpp
+         MgcSingleCurve3.cpp
+         MgcTCBSpline3.cpp
+     1>Core\MgcTriangleMesh.cpp(416): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcTriangleMesh.cpp(484): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcTriangleMesh.cpp(579): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcTriangleMesh.cpp(631): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcTriangleMesh.cpp(744): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcTriangleMesh.cpp(745): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Core\MgcTriangleMesh.cpp(746): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcDist2DVecElp.cpp
+         MgcDist2DVecQdr.cpp
+         MgcDist3DCirCir.cpp
+         MgcDist3DLinBox.cpp
+         MgcDist3DLinCir.cpp
+         MgcDist3DLinLin.cpp
+         MgcDist3DLinPgm.cpp
+         MgcDist3DLinRct.cpp
+         MgcDist3DLinTri.cpp
+         MgcDist3DPgmPgm.cpp
+         MgcDist3DRctRct.cpp
+         MgcDist3DTriPgm.cpp
+         MgcDist3DTriRct.cpp
+         MgcDist3DTriTri.cpp
+         MgcDist3DVecBox.cpp
+         MgcDist3DVecCir.cpp
+         MgcDist3DVecElp.cpp
+         MgcDist3DVecFrustum.cpp
+         MgcDist3DVecLin.cpp
+         MgcDist3DVecPgm.cpp
+         MgcDist3DVecPln.cpp
+         MgcDist3DVecQdr.cpp
+         MgcDist3DVecRct.cpp
+         MgcDist3DVecTri.cpp
+         MgcEllipsoidGeodesicDist.cpp
+         MgcBinary2D.cpp
+         MgcBinary3D.cpp
+         MgcElement.cpp
+         MgcImageConvert.cpp
+         MgcImages.cpp
+         MgcLattice.cpp
+         MgcInterp1DAkima.cpp
+         MgcInterp1DAkimaNonuniform.cpp
+     1>ImageAnalysis\MgcLattice.cpp(157): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>ImageAnalysis\MgcLattice.cpp(210): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcInterp1DAkimaUniform.cpp
+     1>ImageAnalysis\MgcBinary2D.cpp(108): warning C4267: +=: преобразование из "size_t" в "int"; возможна потеря данных
+     1>ImageAnalysis\MgcBinary2D.cpp(117): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+         MgcInterp1DBSplineUniform.cpp
+         MgcInterpBSplineUniform.cpp
+         MgcInterp2DAkimaUniform.cpp
+         MgcInterp2DBicubic.cpp
+         MgcInterp2DBSplineUniform.cpp
+         MgcInterp2DLinearNonuniform.cpp
+         MgcInterp2DQdrNonuniform.cpp
+         MgcInterp2DSphere.cpp
+         MgcInterp2DThinPlateSpline.cpp
+         MgcInterp2DVectorField.cpp
+         MgcInterp3DAkimaUniform.cpp
+         MgcInterp3DBSplineUniform.cpp
+         MgcInterp3DLinearNonuniform.cpp
+         MgcInterp3DThinPlateSpline.cpp
+         MgcInterp4DBSplineUniform.cpp
+         MgcInterpNDBSplineUniform.cpp
+         MgcIntr2DBoxBox.cpp
+         MgcIntr2DCirBox.cpp
+         MgcIntr2DCirCir.cpp
+         MgcIntr2DElpElp.cpp
+         MgcIntr2DLinCir.cpp
+         MgcIntr2DLinLin.cpp
+         MgcIntr2DTriTri.cpp
+         MgcIntr3DBoxBox.cpp
+         MgcIntr3DBoxFrustum.cpp
+         MgcIntr3DCapCap.cpp
+         MgcIntr3DLinBox.cpp
+         MgcIntr3DLinCap.cpp
+         MgcIntr3DLinCone.cpp
+         MgcIntr3DLinCyln.cpp
+         MgcIntr3DLinElp.cpp
+         MgcIntr3DLinLoz.cpp
+         MgcIntr3DLinSphr.cpp
+         MgcIntr3DLinTorus.cpp
+         MgcIntr3DLinTri.cpp
+         MgcIntr3DLozLoz.cpp
+         MgcIntr3DPlnBox.cpp
+         MgcIntr3DPlnCap.cpp
+         MgcIntr3DPlnCyln.cpp
+         MgcIntr3DPlnElp.cpp
+         MgcIntr3DPlnLoz.cpp
+         MgcIntr3DPlnPln.cpp
+         MgcIntr3DPlnSphr.cpp
+         MgcIntr3DSphrCone.cpp
+         MgcIntr3DSphrFrustum.cpp
+         MgcIntr3DSphrSphr.cpp
+         MgcIntr3DTetrTetr.cpp
+         MgcIntr3DTriBox.cpp
+         MgcIntr3DTriCone.cpp
+         MgcIntr3DTriSphr.cpp
+         MgcIntr3DTriTri.cpp
+         MgcBisect1.cpp
+         MgcBisect2.cpp
+         MgcBisect3.cpp
+         MgcEigen.cpp
+         MgcEuler.cpp
+         MgcFastFunction.cpp
+         MgcIntegrate.cpp
+         MgcLinearSystem.cpp
+         MgcMidpoint.cpp
+         MgcMinimize1D.cpp
+         MgcMinimizeND.cpp
+         MgcODE.cpp
+         MgcRK4.cpp
+         MgcRK4Adapt.cpp
+         MgcSpecialFunction.cpp
+         MgcConvexClipper.cpp
+         MgcConvexPolyhedron.cpp
+         MgcPerspProjEllipsoid.cpp
+         MgcQuadToQuadTransforms.cpp
+         MgcBezierCylinder2G.cpp
+         MgcBezierCylinder3G.cpp
+         MgcBezierCylinderG.cpp
+         MgcBezierPatchG.cpp
+         MgcBezierRectangle2G.cpp
+         MgcBezierRectangle3G.cpp
+         MgcBezierRectangleG.cpp
+         MgcBezierTriangle2G.cpp
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\projection\MgcConvexPolyhedron.inl(28): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Projection\MgcConvexClipper.cpp)
+     1>Projection\MgcConvexClipper.cpp(136): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(153): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(183): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(205): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(217): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>h:\project.notactual\another\callofpripyat\development\sdk\sources\magicsoftware\freemagic\source\projection\MgcConvexPolyhedron.inl(28): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных (компилируется исходный файл Projection\MgcConvexPolyhedron.cpp)
+     1>Projection\MgcConvexClipper.cpp(404): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(459): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(498): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(507): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(517): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(538): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(539): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(540): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexClipper.cpp(554): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1769): note:  см. объявление "sprintf"
+     1>Projection\MgcConvexClipper.cpp(568): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1769): note:  см. объявление "sprintf"
+     1>Projection\MgcConvexClipper.cpp(578): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1769): note:  см. объявление "sprintf"
+     1>Projection\MgcConvexPolyhedron.cpp(51): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexPolyhedron.cpp(52): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexPolyhedron.cpp(112): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexPolyhedron.cpp(113): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexPolyhedron.cpp(339): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexPolyhedron.cpp(340): warning C4267: инициализация: преобразование из "size_t" в "int"; возможна потеря данных
+     1>Projection\MgcConvexPolyhedron.cpp(821): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1769): note:  см. объявление "sprintf"
+     1>Projection\MgcConvexPolyhedron.cpp(831): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+         C:\Program Files (x86)\Windows Kits\10\Include\10.0.10150.0\ucrt\stdio.h(1769): note:  см. объявление "sprintf"
+         MgcBezierTriangle3G.cpp
+         MgcBezierTriangleG.cpp
+         MgcImplicitSurface.cpp
+         MgcParametricSurface.cpp
+         MgcQuadricSurface.cpp
+         MgcTubeSurfaceG.cpp
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\sdk\sources\MagicSoftware\FreeMagic\Source\MagicFM.vcxproj" завершена (целевые объекты Build) с ошибкой.
+
+Ошибка сборки.
+
+Затраченное время: 00:00:36.56

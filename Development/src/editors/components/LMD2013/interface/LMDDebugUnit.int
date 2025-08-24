@@ -1,0 +1,63 @@
+unit LMDDebugUnit;
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDebugUnit unit (RM)
+----------------------
+
+Specifies routines for debug output
+
+Within IDE, use Event Log for viewing messages (CTRL+ALT+V) Outside IDE use tool
+like Dbgview.exe from sysinternals.com * LMD_DEBUG compilers switch must be enabled
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+{$I lmdcmps.inc}
+interface
+
+procedure LMDDebug(const Msg:string); overload;
+procedure LMDDebug(const Fmt: string; Args: array of const); overload;
+
+function LMDMessageToStr(const WM_Number: Integer): String;
+function LMDWMCommandButtonNotify  (const CN_Number: Integer): String;
+function LMDWMCommandListBoxNotify (const CN_Number: Integer): String;
+function LMDWMCommandComboBoxNotify(const CN_Number: Integer): String;
+function LMDWMCommandEditNotify    (const CN_Number: Integer): String;
+
+function LMDWindowsStyleToString(AStyle: Cardinal): string;
+function LMDWindowExStyleToString(AExStyle: Cardinal): String;
+
+implementation
+
+end.

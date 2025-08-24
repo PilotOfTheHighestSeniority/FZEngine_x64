@@ -1,0 +1,240 @@
+unit ElScrollBox;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElScrollBox unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, StdCtrls, Windows, Controls, Messages, Graphics,
+  Types, Forms, Themes,
+
+  LMDSysIn, LMDProcs, LMDThemes, LMDClass, LMDUtils, LMDGraph,
+  LMDTypes, intfLMDBase,
+ ElStyleMan, ElVCLUtils, ElImgFrm, ElSBCtrl;
+
+type
+  TElScrollBox = class(TScrollBox, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FActiveBorderType: TElFlatBorderType;
+    FBackground: TBitmap;
+    FBorderSides: TLMDBorderSides;
+    FFlat: Boolean;
+    FFlatFocusedScrollBars: Boolean;
+    FInactiveBorderType: TElFlatBorderType;
+
+    FUseBackground: Boolean;
+    FImgForm: TElImageForm;
+    FImgFormChLink: TImgFormChangeLink;
+    FMouseOver: Boolean;
+    FOnMouseEnter: TNotifyEvent;
+    FOnMouseLeave: TNotifyEvent;
+    FPainting: Boolean;
+    FPaintingTo: Boolean;
+    FTransparent: Boolean;
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FRightAlignedView: Boolean;
+
+    {< ELSCROLLBAR}
+    fUseCustomScrollBars : Boolean;
+    fSBCtrl: TElSBController;
+    function GetHorzScrollBar:TElCtrlScrollBarStyles;
+    function GetVertScrollBar:TElCtrlScrollBarStyles;
+    procedure SetHorzScrollBar(const Value:TElCtrlScrollBarStyles);
+    procedure SetVertScrollBar(const Value:TElCtrlScrollBarStyles);
+    procedure SetUseCustomScrollBars(const Value:Boolean);
+    {> ELSCROLLBAR}
+
+    procedure SetRightAlignedView(Value: Boolean);
+    procedure SetActiveBorderType(const Value: TElFlatBorderType);
+    procedure SetBackground(const Value: TBitmap);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure SetFlat(const Value: boolean);
+    procedure SetFlatFocusedScrollBars(const Value: boolean);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure SetInactiveBorderType(const Value: TElFlatBorderType);
+    procedure SetUseBackground(const Value: boolean);
+    procedure BackgroundChanged(Sender: TObject);
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+    procedure DrawBackground(DC: HDC; R: TRect);
+    procedure DrawFlatBorder(DC: HDC);
+    procedure DrawParentControl(DC: HDC);
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMNCCalcSize(var Message : TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure ImageFormChange(Sender : TObject);
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+  protected
+    FPreventStyleChange :Boolean;
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FTransparentXPThemes: Boolean;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+    FThemeGlobalMode: Boolean;
+    FThemeMode : TLMDThemeMode;
+
+    function GetUseXPThemes: Boolean;
+    procedure ReadUseXPThemes(Reader: TReader);
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    procedure SetUseXPThemes(const Value: Boolean);virtual;
+
+    procedure WMStyleChanging(var Message: TWMStyleChanging); message WM_STYLECHANGING;
+    procedure WMStyleChanged(var Message: TWMStyleChanged); message WM_STYLECHANGED;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure CreateWnd; override;
+    procedure DestroyWnd; override;
+    procedure WMNCPaint(var Msg : TMessage); message WM_NCPAINT;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+    procedure CMMouseWheel(var Msg : TWMMouseWheel); message CM_MOUSEWHEEL;
+    procedure DoMouseEnter; dynamic;
+    procedure DoMouseLeave; dynamic;
+    procedure DoPaint(DC : HDC); dynamic;
+    procedure IFMRepaintChildren(var Message: TMessage); message
+        IFM_REPAINTCHILDREN;
+    procedure CreateParams(var Params: TCreateParams); override;
+
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure StyleMgrChange(Sender : TObject);
+    procedure UpdateStyle;
+
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
+    {$endif}
+    procedure DrawThemedBackground(DC : HDC); virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetTransparentXPThemes(Value: Boolean); virtual;
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+    procedure AutoScrollInView(AControl: TControl);override;
+    procedure Loaded; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function getLMDPackage:TLMDPackageID;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+    function IsThemed: Boolean;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property ActiveBorderType: TElFlatBorderType read FActiveBorderType write
+        SetActiveBorderType default fbtSunken;
+    property Background: TBitmap read FBackground write SetBackground;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides
+      default [ebsLeft, ebsTop, ebsRight, ebsBottom];
+    property Flat: Boolean read FFlat write SetFlat default False;
+    property FlatFocusedScrollBars: Boolean read FFlatFocusedScrollBars write
+        SetFlatFocusedScrollBars default False;
+    property ImageForm: TElImageForm read FImgForm write SetImageForm;
+    property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write
+        SetInactiveBorderType default fbtSunkenOuter;
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor default clBlack;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor default clBlack;
+    property UseBackground: Boolean read FUseBackground write SetUseBackground
+        default False;
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property OnMouseEnter: TNotifyEvent read FOnMouseEnter write FOnMouseEnter;
+    property OnMouseLeave: TNotifyEvent read FOnMouseLeave write FOnMouseLeave;
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property TransparentXPThemes: Boolean read FTransparentXPThemes write
+        SetTransparentXPThemes default true;
+
+    {< ELSCROLLBAR}
+    property UseCustomScrollBars : Boolean read fUseCustomScrollBars write SetUseCustomScrollBars
+      default True;
+    property HorzScrollBarStyles: TElCtrlScrollBarStyles read GetHorzScrollBar
+      write SetHorzScrollBar;
+    property VertScrollBarStyles: TElCtrlScrollBarStyles read GetVertScrollBar
+      write SetVertScrollBar;
+    {> ELSCROLLBAR}
+
+    property RightAlignedView: Boolean read FRightAlignedView write
+        SetRightAlignedView default false;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+    property DoubleBuffered;
+    {$IFDEF LMCCOMP14}
+    property OnGesture;
+    property Touch;
+    {$ENDIF}
+  end;
+
+implementation
+
+end.

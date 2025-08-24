@@ -1,0 +1,435 @@
+unit LMDInsPropPage;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsPropPage unit (YB)
+------------------------
+TLMDPropsPage unit
+
+Changes
+-------
+Release 4.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Controls, Grids, Windows, Graphics, Messages, Forms, StdCtrls,
+  SysUtils, Clipbrd, Dialogs, Themes, Math, LMDUnicode, LMDUnicodeControl,
+  LMDTypes, intfLMDBase, LMDInsClass, LMDInsCst;
+
+type
+  ELMDPropsPage       = class(Exception);
+  TLMDCustomPropsPage = class;
+  TLMDPropsPageItems  = class;
+
+  { ********************** TLMDPropsPageInplaceEdit ************************** }
+
+  TLMDPropsPageInplaceEdit = class(TLMDGridBaseInplaceEditList)
+  private
+    FChangingBounds: Boolean;
+    FReadOnlyStyle:  Boolean;
+
+    procedure WMLButtonDblClk(var Message: TWMMouse); message WM_LBUTTONDBLCLK;
+    procedure PickListMeasureItem(Control: TWinControl; Index: Integer;
+                                  var Height: Integer);
+    procedure PickListDrawItem(Control: TWinControl; Index: Integer;
+                               Rect: TRect; State: TOwnerDrawState);
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure DropDown; override;
+    procedure UpdateContents; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure DoEditButtonClick; override;
+    procedure DoGetPickListItems; override;
+    procedure CloseUp(Accept: Boolean); override;
+    procedure DblClick; override;
+    procedure BoundsChanged; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property    ReadOnlyStyle: Boolean read FReadOnlyStyle;
+  end;
+
+  TLMDPropsPageItemExpandable = (ieAuto, ieYes, ieNo);
+
+  { ************************* TLMDPropsPageItem ****************************** }
+
+  TLMDPropsPageItem = class(TLMDObjectList)
+  private
+    FParent           : TLMDPropsPageItem;
+    FOwner            : TLMDCustomPropsPage;
+    FExpandable       : TLMDPropsPageItemExpandable;
+    FCaption          : TLMDString;
+    FExpanded         : Boolean;
+    FDisplayValue     : TLMDString;
+    FEditStyle        : TLMDEditStyle;
+    FRow              : Integer;
+    FReadOnly         : Boolean;
+    FAutoUpdate       : Boolean;
+    FOwnerDrawPickList: Boolean;
+    FIsCategory       : Boolean;
+    FData             : TLMDDataTag;
+    FHighlighted      : Boolean;
+    function  CanExpand: Boolean;
+    function  Ident: Integer;
+    function  IsOnExpandButton(AX: Integer): Boolean;
+    function  GetItems(AIndex: Integer): TLMDPropsPageItem;
+    procedure SetExpandable(const Value: TLMDPropsPageItemExpandable);
+    procedure SetCaption(const Value: TLMDString);
+    function  GetLevel: Integer;
+    procedure SetEditStyle(const Value: TLMDEditStyle);
+    procedure SetReadOnly(const Value: Boolean);
+    procedure SetAutoUpdate(const Value: Boolean);
+    procedure SetOwnerDrawPickList(const Value: Boolean);
+    function  GetActive: Boolean;
+    procedure SetActive(const Value: Boolean);
+    procedure SetIsCategory(const Value: Boolean);
+    function  GetNonCategoryParent: TLMDPropsPageItem;
+    function  GetParentCategory: TLMDPropsPageItem;
+    procedure SetHighlighted(const Value: Boolean);
+  protected
+    function  CreateItem: TObject; override;
+    procedure Change; override;
+    procedure Deleted; override;
+    function  GetDisplayValue: TLMDString; virtual;
+    function  GetEditValue: TLMDString; virtual;
+    procedure SetEditValue(const Value: TLMDString; AForce: Boolean); virtual;
+    procedure EditButtonClick; dynamic;
+    procedure EditDblClick; dynamic;
+    procedure GetEditPickList(APickList: TLMDStrings); virtual;
+    procedure PickListMeasureHeight(const AValue: TLMDString; ACanvas: TCanvas; var AHeight: Integer); virtual;
+    procedure PickListMeasureWidth(const AValue: TLMDString; ACanvas: TCanvas; var AWidth: Integer); virtual;
+    procedure PickListDrawValue(const AValue: TLMDString; ACanvas: TCanvas; const ARect: TRect; ASelected: Boolean); virtual;
+  public
+    constructor Create(AOwner: TLMDCustomPropsPage; AParent: TLMDPropsPageItem); virtual;
+    destructor Destroy; override;
+
+    function  Find(const ACaption: TLMDString): TLMDPropsPageItem;
+    procedure Expand;
+    procedure Collapse;
+    function  DisplayRect(ACaption, AValue: Boolean): TRect;
+    function  Index: Integer;
+    function  IsFirst: Boolean;
+    function  IsLast: Boolean;
+    function  ShowEditor: Boolean;
+    property  Owner: TLMDCustomPropsPage read FOwner;
+    property  Parent: TLMDPropsPageItem read FParent;
+    property  NonCategoryParent: TLMDPropsPageItem read GetNonCategoryParent;
+    property  ParentCategory: TLMDPropsPageItem read GetParentCategory;
+    property  Active: Boolean read GetActive write SetActive;
+    property  Expandable: TLMDPropsPageItemExpandable read FExpandable write SetExpandable;
+    property  Expanded: Boolean read FExpanded;
+    property  Level: Integer read GetLevel;
+    property  Caption: TLMDString read FCaption write SetCaption;
+    property  DisplayValue: TLMDString read GetDisplayValue;
+    property  EditStyle: TLMDEditStyle read FEditStyle write SetEditStyle;
+    property  ReadOnly: Boolean read FReadOnly write SetReadOnly;
+    property  AutoUpdate: Boolean read FAutoUpdate write SetAutoUpdate;
+    property  Highlighted: Boolean read FHighlighted write SetHighlighted;
+    property  IsCategory: Boolean read FIsCategory write SetIsCategory;
+    property  OwnerDrawPickList: Boolean read FOwnerDrawPickList write SetOwnerDrawPickList;
+    property  Data: TLMDDataTag read FData write FData;
+    property  Items[AIndex: Integer]: TLMDPropsPageItem read GetItems; default;
+  end;
+
+  { ************************* TLMDPropsPageItems ***************************** }
+
+  TLMDPropsPageItems = class(TLMDObjectList)
+  private
+    FOwner: TLMDCustomPropsPage;
+
+    function GetItems(AIndex: Integer): TLMDPropsPageItem;
+  protected
+    function  CreateItem: TObject; override;
+    procedure Change; override;
+  public
+    constructor Create(AOwner: TLMDCustomPropsPage);
+
+    function Find(const ACaption: TLMDString): TLMDPropsPageItem;
+    property Owner: TLMDCustomPropsPage read FOwner;
+    property Items[AIndex: Integer]: TLMDPropsPageItem read GetItems; default;
+  end;
+
+  TLMDRestoreItem = record
+    Caption: TLMDString;
+    Items:   Pointer; // PLMDRestoreItems.
+  end;
+
+  PLMDRestoreItems = ^TLMDRestoreItems;
+  TLMDRestoreItems = array of TLMDRestoreItem;
+
+  TLMDPropPageStateObject = class
+  private
+    FActiveItemInfo: TLMDRestoreItems; // TRestoreItem.Items field is not used.
+    FExpandedInfo:   TLMDRestoreItems;
+    
+    procedure FreeExpandInfo(ARItems: PLMDRestoreItems);
+  public
+    constructor Create;
+    destructor Destroy; override;
+  end;
+
+  TLMDPropsPageState = set of (ppsMovingSplitter, ppsScrollingByMouse,
+    ppsChanged, ppsDestroying, ppsUpdatingEditorContent, ppsChangingActiveItem,
+    ppsSettingAutoUpdateItemValue);
+  TLMDPropsPageHitTest = (htOnItem, htOnExpandButton, htOnCaption, htOnValue, htOnSplitter);
+  TLMDPropsPageHitTests = set of TLMDPropsPageHitTest;
+  TLMDPropsPageItemEvent = procedure(Sender: TObject; AItem: TLMDPropsPageItem) of object;
+  TLMDPropsPageSelectionStyle = (ssClassic, ssFlat);
+
+  { ************************* TLMDCustomPropsPage **************************** }
+  TLMDCustomPropsPage = class(TLMDGridBase, ILMDComponent)
+  private
+    FAbout             : TLMDAboutVar;
+    FState             : TLMDPropsPageState;
+    FOldRow            : Integer;
+    FSplitterOffset    : Integer;
+    FEditText          : TLMDString;
+    FEditTextItem      : TLMDPropsPageItem;
+    FItems             : TLMDPropsPageItems;
+    FRows              : array of TLMDPropsPageItem;
+    FUpdateCount       : Integer;
+    FValuesColor       : TColor;
+    FGridPattern       : Graphics.TBitmap;
+    FGridPatternColor  : TColor;
+    FGridPatternBkColor: TColor;
+    FBrush             : HBRUSH;
+    FCellBitmap        : Graphics.TBitmap;
+    FOnExpanded        : TLMDPropsPageItemEvent;
+    FOnCollapsed       : TLMDPropsPageItemEvent;
+    FToolTips          : Boolean;
+    FToolTipWindow     : TLMDHintWindow;
+    LCurrentToolTipPos : TPoint;
+    LCurrentToolTip    : TLMDString;
+    FGridVisible       : Boolean;
+    FGridColor         : TColor;
+    FCursorBitmap      : Graphics.TBitmap;
+    FGutterVisible     : Boolean;
+    FGutterColor       : TColor;
+    FCursorVisible     : Boolean;
+    FSelectionStyle    : TLMDPropsPageSelectionStyle;
+    FFlatSelectionBackgroundColor: TColor;
+    FFlatSelectionColor: TColor;
+    FGutterLineColor   : TColor;
+    FCatergoryBackgroundColor: TColor;
+    FDefaultPropName   : TLMDString;
+    FCategoryFont      : TFont;
+
+    procedure SetEditTextBuf(const AValue: TLMDString;
+                             AItem: TLMDPropsPageItem);
+    function  GetEditTextBuf(AItem: TLMDPropsPageItem): TLMDString;
+    procedure CancelEditTextBuf;
+    procedure FlushEditTextBuf;
+
+    procedure ItemsChange;
+    function  IsOnSplitter(AX: Integer): Boolean;
+    procedure UpdateColWidths;
+    procedure UpdateScrollBar;
+    procedure AdjustTopRow;
+    function  ItemByRow(ARow: Integer): TLMDPropsPageItem;
+    procedure UpdatePattern;
+    procedure IsToolTipMsg(var AMsg: TMsg);
+    procedure UpdateToolTip;
+    procedure ActivateToolTip(const LP: TPoint; const ATip: TLMDString);
+    procedure CancelToolTip;
+    procedure CategoryFontChanged(Sender: TObject);
+    procedure UpdateRowHeight;
+    procedure WMVScroll(var Message: TWMVScroll); message WM_VSCROLL;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    procedure WMSetCursor(var Message: TWMSetCursor); message WM_SETCURSOR;
+    procedure WMEraseBkgnd(var Message: TWmEraseBkgnd); message WM_ERASEBKGND;
+    procedure CMDesignHitTest(var Msg: TCMDesignHitTest); message CM_DESIGNHITTEST;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMExit(var Message: TMessage); message CM_EXIT;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure CMCancelMode(var Message: TCMCancelMode); message CM_CANCELMODE;
+    function  GetActiveItem: TLMDPropsPageItem;
+    function  GetSplitter: Integer;
+    procedure SetSplitter(const Value: Integer);
+    procedure SetValuesColor(const Value: TColor);
+    procedure SetToolTips(const Value: Boolean);
+    procedure SetGridVisible(const Value: Boolean);
+    procedure SetGridColor(const Value: TColor);
+    procedure SetGutterVisible(const Value: Boolean);
+    procedure SetGutterColor(const Value: TColor);
+    procedure SetCursorVisible(const Value: Boolean);
+    procedure SetSelectionStyle(const Value: TLMDPropsPageSelectionStyle);
+    procedure SetFlatSelectionBackgroundColor(const Value: TColor);
+    procedure SetFlatSelectionColor(const Value: TColor);
+    procedure SetGutterLineColor(const Value: TColor);
+    procedure SetCatergoryBackgroundColor(const Value: TColor);
+    procedure SetCategoryFont(const Value: TFont);
+  protected
+    { ILMDComponent }
+    function getLMDPackage: TLMDPackageID;
+  protected
+    procedure DrawCell(ACol, ARow: Longint; ARect: TRect;
+                       AState: TGridDrawState); override;
+    procedure DrawGutter(ACanvas: TCanvas; ARect: TRect; AGutterLeft: Integer;
+                         AIsFirst: Boolean; AFirstParentGutterLeft: Integer;
+                         AIsLast: Boolean; ALastParentGutterLeft: Integer);
+    procedure DoDrawCell(ACanvas: TCanvas; AWidth, AHeight: Integer;
+                         AItem: TLMDPropsPageItem; ACol, ARow: Longint;
+                         AState: TGridDrawState); virtual;
+    function  CanEditShow: Boolean; override;
+    function  SelectCell(ACol, ARow: Longint): Boolean; override;
+    function  CreateEditor: TInplaceEdit; override;
+    procedure Paint; override;
+    function  DoMouseWheelDown(Shift: TShiftState; MousePos: TPoint): Boolean; override;
+    function  DoMouseWheelUp(Shift: TShiftState; MousePos: TPoint): Boolean; override;
+    function  GetEditStyle(ACol, ARow: Longint): TLMDEditStyle; override;
+    function  CanEditModify: Boolean; override;
+    function  GetEditText(ACol, ARow: Longint): {$IFDEF _LMD_UNICODEIMPL}TLMDString{$ELSE}string{$ENDIF}; override;
+    procedure SetEditText(ACol, ARow: Longint; const Value: {$IFDEF _LMD_UNICODEIMPL}TLMDString{$ELSE}string{$ENDIF}); override;
+    procedure CreateHandle; override;
+    procedure DblClick; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+                        X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
+                      X, Y: Integer); override;
+    procedure TopLeftChanged; override;
+    procedure SizeChanged(OldColCount, OldRowCount: Longint); override;
+    procedure DoExit; override;
+    procedure BeginDestruction;
+    function  CreateItem(AParent: TLMDPropsPageItem): TLMDPropsPageItem; virtual;
+    procedure ItemDestroying(AItem: TLMDPropsPageItem); virtual;
+    procedure ItemExpanded(AItem: TLMDPropsPageItem); virtual;
+    procedure ItemCollapsed(AItem: TLMDPropsPageItem); virtual;
+    function  GetItemCaptionColor(AItem: TLMDPropsPageItem): TColor; virtual;
+    property  Items: TLMDPropsPageItems read FItems;
+    property  ActiveItem: TLMDPropsPageItem read GetActiveItem;
+    property  Splitter: Integer read GetSplitter write SetSplitter;
+    property  ValuesColor: TColor read FValuesColor write SetValuesColor default clNavy;
+    property  Color default clBtnFace;
+    property  ToolTips: Boolean read FToolTips write SetToolTips default True;
+    property  GridColor: TColor read FGridColor write SetGridColor default clBtnShadow;
+    property  GridVisible: Boolean read FGridVisible write SetGridVisible default True;
+    property  GutterVisible: Boolean read FGutterVisible write SetGutterVisible default False;
+    property  GutterColor: TColor read FGutterColor write SetGutterColor default clCream;
+    property  GutterLineColor: TColor read FGutterLineColor write SetGutterLineColor default clBtnShadow;
+    property  CursorVisible: Boolean read FCursorVisible write SetCursorVisible default False;
+    property  SelectionStyle: TLMDPropsPageSelectionStyle read FSelectionStyle write SetSelectionStyle default ssClassic;
+    property  FlatSelectionBackgroundColor: TColor read FFlatSelectionBackgroundColor write SetFlatSelectionBackgroundColor default clHighlight;
+    property  FlatSelectionColor: TColor read FFlatSelectionColor write SetFlatSelectionColor default clHighlightText;
+    property  CategoryBackgroundColor: TColor read FCatergoryBackgroundColor write SetCatergoryBackgroundColor default clHighlight;
+    property  CategoryFont: TFont read FCategoryFont write SetCategoryFont;
+    property  DefaultPropName: TLMDString read FDefaultPropName write FDefaultPropName;
+    property  OnExpanded: TLMDPropsPageItemEvent read FOnExpanded write FOnExpanded;
+    property  OnCollapsed: TLMDPropsPageItemEvent read FOnCollapsed write FOnCollapsed;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    function  CanCopyToClipboard: Boolean;
+    function  CanCutToClipboard: Boolean;
+    function  CanPasteFromClipboard: Boolean;
+    procedure CutToClipboard;
+    procedure CopyToClipboard;
+    procedure PasteFromClipboard;
+    function  SaveState: TLMDPropPageStateObject;
+    procedure RestoreState(AStateObject: TLMDPropPageStateObject; AFreeStateObject: Boolean = True);
+    function  ItemAtPos(AX, AY: Integer): TLMDPropsPageItem;
+    function  GetHitTestInfoAt(AX, AY: Integer): TLMDPropsPageHitTests;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+  end;
+
+  TLMDPropsPage = class(TLMDCustomPropsPage)
+  public
+    property Items;
+    property ActiveItem;
+  published
+    property Splitter;
+    property ValuesColor;
+    property ToolTips;
+    property GridColor;
+    property GridVisible;
+    property GutterVisible;
+    property GutterColor;
+    property GutterLineColor;
+    property CursorVisible;
+    property SelectionStyle;
+    property FlatSelectionBackgroundColor;
+    property FlatSelectionColor;
+    property CategoryBackgroundColor;
+    property CategoryFont;
+    property DefaultPropName;
+    property OnExpanded;
+    property OnCollapsed;
+    property Align;
+    property Anchors;
+    property BiDiMode;
+    property BorderStyle;
+    property Color;
+    property Constraints;
+    property Ctl3D;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentBiDiMode;
+    property ParentColor;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property Visible;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnMouseWheelDown;
+    property OnMouseWheelUp;
+    property OnStartDock;
+    property OnStartDrag;
+  end;
+
+implementation
+
+end.

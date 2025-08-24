@@ -1,0 +1,581 @@
+unit LMDLogMessage;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDLogMessage unit (AH, AIH)
+----------------------------
+Log system that can help monitoring actions of application without debugger.
+
+Changes
+-------
+Release 1.0 (1st quarter 2008)
+ - Standalone release
+
+[+] Added SendHDC, SendCanvas
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Graphics, SysUtils, Messages, Classes, Controls, TypInfo,
+  LMDZLib, LMDDebugUnit, LMDFiles, LMDTypes, LMDIniCtrl,
+  LMDObjectList, LMDUnicode, LMDStrings, LMDSysIn, LMDThreads,
+  LMDXML, LMDProcs;
+
+const
+  CHeaderMarker: array[0..5] of byte = ($4C, $4D, $44, $4C, $4F, $47); // *.lgl file marker
+  LMDLogMarker: Integer = $4C444D4C; // Magic number 'LMDL';
+
+type
+  TLMDLogMessageType = (mtControlMessage, mtDataMessage, mtFlowMessage, mtWatchMessage);
+  TLMDLogMessageSubType = TGUID;
+
+const
+  mstNumber: TLMDLogMessageSubType  = '{38BFADBE-25FD-4C31-A66A-781B178D6B31}';
+  mstDateTime: TLMDLogMessageSubType = '{C8EEDFE6-9039-4B0D-B8D0-0C0673DD2E50}';
+  mstObject: TLMDLogMessageSubType = '{54E2DF1F-483D-47A4-900C-5CDCCDF22CFE}';
+  mstString: TLMDLogMessageSubType = '{D3F85E8A-2834-45CF-B42C-15DB0EFE6027}';
+  mstSourceCode: TLMDLogMessageSubType = '{B652C0A8-7CA9-454E-AA1D-7F09C2753AFA}';
+  mstKeyValue: TLMDLogMessageSubType = '{9591208D-3845-4FDC-A8CF-C3DF19EA0C55}';
+  mstImage: TLMDLogMessageSubType = '{605F11D0-78A3-45F0-9191-246EDE4EEB03}';
+  mstWarning: TLMDLogMessageSubType = '{938E87D7-3153-4E05-912F-C520CF530E1F}';
+  mstError: TLMDLogMessageSubType = '{4EA3B269-CE71-4870-9655-5323C5DB268B}';
+  mstFatal: TLMDLogMessageSubType = '{3AC317D6-B681-4D75-A24A-3FD018644FE5}';
+  mstInformation: TLMDLogMessageSubType = '{14CAB6FB-CB46-45A5-B496-163E4D04EDBB}';
+  mstException: TLMDLogMessageSubType = '{E06293C0-BDB7-4C50-9BBD-4D2493D9B701}';
+  mstBinary: TLMDLogMessageSubType = '{A3F92619-A9DA-4338-A1DB-021CD20272F8}';
+  mstCommand: TLMDLogMessageSubType = '{30E820E9-3BD8-4DD1-8827-E4B7D4625B77}';
+  mstFlowControl: TLMDLogMessageSubType = '{8CF8427B-53AB-4E1A-B779-47AE75F3D1D0}';
+  mstProfiling: TLMDLogMessageSubType = '{C65733BB-9876-44EB-B3AF-3D3268553614}';
+  mstCurrency: TLMDLogMessageSubType = '{F15E7922-15F4-42D7-A451-8930EA0C8C06}';
+  mstMessage: TLMDLogMessageSubType = '{329BD257-6E0A-4A35-80E7-15BFF39AEBD3}';
+  mstComment: TLMDLogMessageSubType = '{58AFCC1F-6A85-4C63-B2BF-1A9CDA5E2D23}';
+  mstPoint: TLMDLogMessageSubType = '{6680CD2D-7A3D-4AF7-8019-2455637F271C}';
+  mstRect: TLMDLogMessageSubType = '{7C350102-E06B-4826-AC01-44C4DBECF383}';
+  mstPointer: TLMDLogMessageSubType = '{779AED7F-8670-412D-A47A-3C798327B0F7}';
+  mstBoolean: TLMDLogMessageSubType = '{46A47F8B-8BBB-405D-AEE3-30672305D11A}';
+  mstCounter: TLMDLogMessageSubType = '{1300E811-9D9D-4978-BF26-4807F8231870}';
+  mstIncCounter: TLMDLogMessageSubType = '{D7B7FDBB-2E44-48D1-8E32-FF51795472AC}';
+  mstDecCounter: TLMDLogMessageSubType = '{2B62C864-9C88-4601-A6AA-1362BDFF7458}';
+  mstTable: TLMDLogMessageSubType = '{E9362750-96B6-45F2-9969-E8E8EFC27F30}';
+  mstDataSetStructure: TLMDLogMessageSubType = '{540BEBC8-DE34-4C5D-8386-655B2BB4CBBA}';
+  mstImageList: TLMDLogMessageSubType = '{A5E94D37-2650-4773-8BEA-720525B854DA}';
+  mstComponentAsText: TLMDLogMessageSubType = '{DA6C4580-50F7-4773-80A4-100AA2BBC395}';
+  mstEnum: TLMDLogMessageSubType = '{A0F60AF4-5E7A-43DC-A664-31B9BD8953FE}';
+  mstSet: TLMDLogMessageSubType = '{91A2353F-5FA7-46DC-90CF-4378DC1958C8}';
+  mstHTML: TLMDLogMessageSubType = '{FDC8A95E-1244-43D3-8697-5BE113157660}';
+  mstStringList: TLMDLogMessageSubType = '{B5580B8E-94A4-4196-9C5F-BE2F33BB648F}';
+  mstStackTrace: TLMDLogMessageSubType = '{BDDBAA4C-D39E-4DE6-AB8A-7A7CA9695D70}';
+  mstNone: TLMDLogMessageSubType = '{00000000-0000-0000-0000-000000000000}';
+
+const
+  SID_LMDLogTransport = '{F4F68406-A3CE-4783-A8BE-4293DC9FB72B}';
+  SID_LMDGeneralLogLink = '{D974AF86-C7E2-49B5-B88F-1D0253320DB3}';
+  SID_LMDImplementing = '{08FBDF7E-3ABB-4731-9B84-5D4F806DD019}';
+  SID_LMDStreamed = '{CFDA3B56-D4D8-4174-A9BF-8D863DE0308B}';
+
+  IID_LMDLogTransport: TGUID = '{F4F68406-A3CE-4783-A8BE-4293DC9FB72B}';
+  IID_LMDImplementing: TGUID = '{08FBDF7E-3ABB-4731-9B84-5D4F806DD019}';
+  IID_LMDStreamed: TGUID = '{CFDA3B56-D4D8-4174-A9BF-8D863DE0308B}';
+  IID_LMDGeneralLogLink: TGUID = '{D974AF86-C7E2-49B5-B88F-1D0253320DB3}';
+
+type
+  // Forward class declaration
+  TLMDLogLevel = class;
+  {$M+}
+  TLMDLogMessage = class;
+  {$M-}
+  TLMDLogManager = class;
+
+  // Events
+  TLMDLogMessageNotify = procedure(Sender: TObject; ALogMessage: TLMDLogMessage) of object;
+  TLMDLogCollectorProgress = procedure(Sender: TObject; ACount, ACurrent: Integer) of object;
+  TLMDFilterLogMessageEvent = procedure(Sender: TObject; const AMessage: TLMDLogMessage; var AFiltered: Boolean) of object;
+
+  ILMDStreamed = interface(IInterface)
+  [SID_LMDStreamed]
+    procedure SaveToStream(AStream: TStream);
+    procedure LoadFromStream(AStream: TStream);
+  end;
+
+  {$HINTS OFF}
+  ILMDLogTransport = interface(IInterface)
+  [SID_LMDGeneralLogLink]
+    procedure SetActive(const AValue: Boolean);
+    function GetActive: Boolean;
+    function GetParameters: WideString;
+    procedure SetParameters(const AValue: WideString);
+    function GetType: WideString;
+    function SendMsg(AMessage: TLMDLogMessage): boolean;
+    property Active: Boolean read GetActive write SetActive;
+    property Parameters: WideString read GetParameters write SetParameters;
+  end;
+  {$HINTS ON}
+
+  // Exception class
+  ELMDLogException = class(Exception);
+
+  // Represents Log Level and methods for comparing to other
+  // levels                                                    
+  TLMDLogLevel = class(TObject)
+  private
+    FValue: Cardinal;
+    FName: TLMDString;
+  public
+    constructor Create(ALevelValue: Longword; ALevelName: TLMDString);
+    // Return True if current LogLevel.Value <= ALevel.Value
+    function IsAllow(ALevel: TLMDLogLevel): boolean;
+    // Returns True if Levels are equal
+    function IsEqual(ALevel: TLMDLogLevel): boolean;
+    // Returns True if Self.Value is greater than ALevel.Value
+    function IsGreater(ALevel: TLMDLogLevel): boolean;
+    // Returns True if Self.Value is lesser than ALevel.Value
+    function IsLesser(Alevel: TLMDLogLevel): boolean;
+    // Returns weight of level
+    property Value: Cardinal read FValue;
+    // Returns name of level
+    property Name: TLMDString read FName;
+  end;
+
+  // Helper class for message subtypes
+  TLMDLogMessageSubtypeClass = class(TObject)
+  private
+    FGUID: TGUID;
+    function GetAsString: String;
+    procedure SetAsString(const Value: String);
+  public
+    // Returns True if GUID of subtype is equal to AGUID
+    function Equal(const AGUID: TGUID): Boolean;
+    // Saves message subtype into stream
+    procedure SaveToStream(const AStream: TStream);
+    // Loads message subtype from stream
+    procedure LoadFromStream(const AStream: TStream);
+    // Returns message subtype as GUID
+    property AsGUID: TGUID read FGUID write FGUID;
+    // Returns message subtype as String
+    property AsString: String read GetAsString write SetAsString;
+  end;
+
+  TLMDLogMessage = class(TInterfacedPersistent, ILMDStreamed)
+  private
+    FThreadId: Cardinal;
+    FProcessId: Cardinal;
+    FUserName: TLMDString;
+    FAppName: TLMDString;
+    FComputerName: TLMDString;
+
+    FLogLevel: Cardinal;
+    FSessionName: TLMDString;
+    FMessageTitle: TLMDString;
+    FDateTimeSent: TDateTime;
+    FDateTimeReceived: TDateTime;
+    FStorage: TMemoryStream;
+    FMessageType: TLMDLogMessageType;
+    FMessageSubType: TLMDLogMessageSubtypeClass;
+    FBackgroundColor: TColor;
+    function GetMessageName: TLMDString;
+    function GetMessageValue: TLMDString;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure SaveToStream(AStream: TStream);
+    procedure LoadFromStream(AStream: TStream);
+
+    property Storage: TMemoryStream read FStorage;
+    property MessageName: TLMDString read GetMessageName;
+    property MessageValue: TLMDString read GetMessageValue;
+
+  published
+    property LogLevel: Cardinal read FLogLevel;
+    property MessageSubType: TLMDLogMessageSubtypeClass read FMessageSubType write FMessageSubType;
+    property MessageType: TLMDLogMessageType read FMessageType write FMessageType;
+    property SessionName: TLMDString read FSessionName;
+    property ComputerName: TLMDString read FComputerName;
+    property UserName: TLMDString read FUserName;
+    property AppName: TLMDString read FAppName write FAppName;
+    property ProcessId: Cardinal read FProcessId write FProcessId;
+    property ThreadId: Cardinal read FThreadId write FThreadId;
+    property DateTimeSent: TDateTime read FDateTimeSent;
+    property DateTimeReceived: TDateTime read FDateTimeReceived write FDateTimeReceived;
+    property Title: TLMDString read FMessageTitle write FMessageTitle;
+    property BackgroundColor: TColor read FBackgroundColor write FBackgroundColor;
+  end;
+
+  TLMDLogCustomSession = class(TPersistent)
+  protected
+    FProcessId: Cardinal;
+    FComputerName: TLMDString;
+    FUserName: TLMDString;
+    FAppName: TLMDString;
+
+    FLogManager: TLMDLogManager;
+    FDefaultLogLevel: TLMDLogLevel;
+    FAllowLogLevel: TLMDLogLevel;
+    FSessionName: TLMDString;
+    FOnFilterMessage: TLMDFilterLogMessageEvent;
+    FFiltered: Boolean;
+    FCurrentBackgroundColor: TColor;
+    FTransport: ILMDLogTransport;
+
+    procedure TriggerFilterMessage(ALogMsg: TLMDLogMessage; var ARejected: Boolean); virtual;
+    procedure CreateMessage(var LLogMsg: TLMDLogMessage); virtual;
+    procedure DestroyMessage(var LLogMsg: TLMDLogMessage); virtual;
+    procedure TransferMessage(ALogMsg: TLMDLogMessage);
+    procedure SetCurrentBackgroundColor(const AColor: TColor); virtual;
+  public
+    constructor Create(AOwner: TLMDLogManager; const AName: TLMDString; ATransport: ILMDLogTransport); virtual;
+    destructor Destroy; override;
+
+    // NB. This method should return _unique_ name for Session type. Must be overrided in ancestors
+    class function GetName: WideString; virtual; // abstract
+
+    // Raw messages
+    procedure SendCustomStream(ALogLevel: TLMDLogLevel; AName, AValue: TLMDString; AStream: TStream; AType: TLMDLogMessageType; ASubType: TLMDLogMessageSubType); overload;
+    procedure SendCustomStream(AName, AValue: TLMDString; AStream: TStream; AType: TLMDLogMessageType; ASubType: TLMDLogMessageSubType); overload;
+    procedure SendCustomString(ALogLevel: TLMDLogLevel; AName, AValue: TLMDString; AType: TLMDLogMessageType; ASubType: TLMDLogMessageSubType); overload;
+    procedure SendCustomString(AName, AValue: TLMDString; AType: TLMDLogMessageType; ASubType: TLMDLogMessageSubType); overload;
+    procedure SendCustomFile(ALogLevel: TLMDLogLevel; AName, AValue: TLMDString; const AFileName: TLMDString; AType: TLMDLogMessageType; ASubType: TLMDLogMessageSubType); overload;
+    procedure SendCustomFile(AName, AValue: TLMDString; const AFileName: TLMDString; AType: TLMDLogMessageType; ASubType: TLMDLogMessageSubType); overload;
+
+    // Log level
+    property DefaultLogLevel: TLMDLogLevel read FDefaultLogLevel write FDefaultLogLevel;
+    property AllowLogLevel: TLMDLogLevel read FAllowLogLevel write FAllowLogLevel;
+
+    property Name: TLMDString read FSessionName;
+    property BackgroundColor: TColor read FCurrentBackgroundColor write SetCurrentBackgroundColor;
+    property Filtered: Boolean read FFiltered write FFiltered;
+    property OnFilterMessage: TLMDFilterLogMessageEvent read FOnFilterMessage write FOnFilterMessage;
+  end;
+
+  TLMDLogSession = class(TLMDLogCustomSession)
+  public
+    class function GetName: WideString; override;
+
+    // Control messages
+    procedure ClearLog;
+    procedure ClearWatch;
+    procedure ClearCallStack;
+    procedure SendSeparator;
+
+    // Flowcontrol messages
+    procedure TouchCounter(AName: TLMDString);
+    procedure ReleaseCounter(AName: TLMDString);
+    procedure EnterProcess(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure EnterProcess(AName: TLMDString); overload;
+    procedure EnterThread(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure EnterThread(AName: TLMDString); overload;
+    procedure EnterMethod(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure EnterMethod(AName: TLMDString); overload;
+    procedure LeaveProcess(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure LeaveProcess(AName: TLMDString); overload;
+    procedure LeaveThread(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure LeaveThread(AName: TLMDString); overload;
+    procedure LeaveMethod(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure LeaveMethod(AName: TLMDString); overload;
+
+    // add by khamov
+    procedure CreateCounter(AName: TLMDString); overload;
+    procedure CreateCounter(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure DeleteCounter(AName: TLMDString); overload;
+    procedure DeleteCounter(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+
+    procedure IncCounter(AName: TLMDString; ADelta: Integer = 1); overload;
+    procedure IncCounter(ALogLevel: TLMDLogLevel; AName: TLMDString; ADelta: Integer = 1); overload;
+
+    procedure DecCounter(AName: TLMDString; ADelta: Integer = 1); overload;
+    procedure DecCounter(ALogLevel: TLMDLogLevel; AName: TLMDString; ADelta: Integer = 1); overload;
+
+    // Data messages
+    // Graphics
+    procedure SendBitmap(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TBitmap); overload;
+    procedure SendBitmap(AName: TLMDString; AValue: TBitmap); overload;
+    procedure SendIcon(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AValue: TIcon); overload;
+    procedure SendIcon(const AName: TLMDString; AValue: TIcon); overload;
+    procedure SendMetafile(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AValue: TMetafile); overload;
+    procedure SendMetafile(const AName: TLMDString; AValue: TMetafile); overload;
+    procedure SendPoint(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AValue: TPoint); overload;
+    procedure SendPoint(const AName: TLMDString; AValue: TPoint); overload;
+    procedure SendRect(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TRect); overload;
+    procedure SendRect(AName: TLMDString; AValue: TRect); overload;
+    procedure SendHDC(ALogLevel: TLMDLogLevel; AName: TLMDString; const AHDC: HDC; const ARect: TRect); overload;
+    procedure SendHDC(AName: TLMDString; const AHDC: HDC; const ARect: TRect); overload;
+    procedure SendCanvas(ALogLevel: TLMDLogLevel; AName: TLMDString; const ACanvas: TCanvas; const ARect: TRect); overload;
+    procedure SendCanvas(AName: TLMDString; const ACanvas: TCanvas; const ARect: TRect); overload;
+
+    // Misc
+    procedure SendHtml(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const AValue: TLMDString); overload;
+    procedure SendHtml(const AName: TLMDString; const AValue: TLMDString); overload;
+    procedure SendSql(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const AValue: TLMDString); overload;
+    procedure SendSql(const AName: TLMDString; const AValue: TLMDString); overload;
+
+    // General types
+    procedure SendString(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TLMDString); overload;
+    procedure SendString(AName: TLMDString; AValue: TLMDString); overload;
+    procedure SendFormatString(ALogLevel: TLMDLogLevel; AName: TLMDString; AFormat: TLMDString; AValues: array of const); overload;
+    procedure SendFormatString(AName: TLMDString; AFormat: TLMDString; AValues: array of const); overload;
+    procedure SendSourceCode(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TLMDString; const ASyntaxScheme: TLMDString); overload;
+    procedure SendSourceCode(AName: TLMDString; AValue: TLMDString; const ASyntaxScheme: TLMDString); overload;
+    procedure SendDate(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TDateTime); overload;
+    procedure SendDate(AName: TLMDString; AValue: TDateTime); overload;
+    procedure SendTime(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TDateTime); overload;
+    procedure SendTime(AName: TLMDString; AValue: TDateTime); overload;
+    procedure SendDateTime(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TDateTime); overload;
+    procedure SendDateTime(AName: TLMDString; AValue: TDateTime); overload;
+    procedure SendInteger(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Integer); overload;
+    procedure SendInteger(AName: TLMDString; AValue: Integer); overload;
+    procedure SendCurrency(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Currency); overload;
+    procedure SendCurrency(AName: TLMDString; AValue: Currency); overload;
+    procedure SendFloat(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Extended); overload;
+    procedure SendFloat(AName: TLMDString; AValue: Extended); overload;
+    procedure SendHResult(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: HResult); overload;
+    procedure SendHResult(AName: TLMDString; AValue: HResult); overload;
+    procedure SendBoolean(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Boolean); overload;
+    procedure SendBoolean(AName: TLMDString; AValue: Boolean); overload;
+    procedure SendEnum(ALogLevel: TLMDLogLevel; const AName: TLMDString; ATypeInfo: PTypeInfo; const AValue: Integer); overload;
+    procedure SendEnum(const AName: TLMDString; ATypeInfo: PTypeInfo; const AValue: Integer); overload;
+    procedure SendSet(ALogLevel: TLMDLogLevel; const AName: TLMDString; ATypeInfo: PTypeInfo; const AValue: Integer); overload;
+    procedure SendSet(const AName: TLMDString; ATypeInfo: PTypeInfo; const AValue: Integer); overload;
+
+    procedure SendLastOSError(ALogLevel: TLMDLogLevel; AName: TLMDString; ALastError: Integer); overload;
+    procedure SendLastOSError(AName: TLMDString; ALastError: Integer); overload;
+    procedure SendLastOSError(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure SendLastOSError(AName: TLMDString); overload;
+    procedure SendPointer(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Pointer); overload;
+    procedure SendPointer(AName: TLMDString; AValue: Pointer); overload;
+    procedure SendBinaryData(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Pointer; ASize: Integer); overload;
+    procedure SendBinaryData(AName: TLMDString; AValue: Pointer; ASize: Integer); overload;
+    procedure SendScreenShot(ALogLevel: TLMDLogLevel; AName: TLMDString; AWindow: THandle = 0); overload;
+    procedure SendScreenShot(AName: TLMDString; AWindow: THandle = 0); overload;
+    procedure SendDesktopScreenshot(ALogLevel: TLMDLogLevel); overload;
+    procedure SendDesktopScreenshot; overload;
+    procedure SendSystemInformation(ALogLevel: TLMDLogLevel); overload;
+    procedure SendSystemInformation; overload;
+    procedure SendWindowMessage(ALogLevel: TLMDLogLevel; AMessage: Cardinal; AWParam: WPARAM; ALParam: LPARAM); overload;
+    procedure SendWindowMessage(AMessage: Cardinal; AWParam: WPARAM; ALParam: LPARAM); overload;
+    procedure SendWindowMessage(ALogLevel: TLMDLogLevel; AMessage: Cardinal); overload;
+    procedure SendWindowMessage(AMessage: Cardinal); overload;
+    procedure SendObject(ALogLevel: TLMDLogLevel; AName: TLMDString; AInstance: TObject); overload;
+    procedure SendObject(AName: TLMDString; AInstance: TObject); overload;
+    procedure SendComment(AValue: TLMDString); overload;
+    procedure SendComment(ALogLevel: TLMDLogLevel; AValue: TLMDString); overload;
+    procedure SendImageList(ALogLevel: TLMDLogLevel; AName: TLMDString; AImageList: TImageList); overload;
+    procedure SendImageList(AName: TLMDString; AImageList: TImageList); overload;
+    procedure SendImageList(ALogLevel: TLMDLogLevel; AName: TLMDString; AImageList: TImageList; const AFromIndex, AToIndex: Integer); overload;
+    procedure SendImageList(AName: TLMDString; AImageList: TImageList; const AFromIndex, AToIndex: Integer); overload;
+    procedure SendComponentAsText(AName: TLMDString; AComponent: TComponent); overload;
+    procedure SendComponentAsText(ALogLevel: TLMDLogLevel; AName: TLMDString; AComponent: TComponent); overload;
+    procedure SendStringList(const AName: TLMDString; AValue: TStrings); overload;
+    procedure SendStringList(ALogLevel: TLMDLogLevel; const AName: TLMDString; AValue: TStrings); overload;
+
+    // Send*Stream methods
+    procedure SendHtmlStream(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AStream: TStream); overload;
+    procedure SendHtmlStream(const AName: TLMDString; AStream: TStream); overload;
+    procedure SendBitmapStream(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AStream: TStream); overload;
+    procedure SendBitmapStream(const AName: TLMDString; AStream: TStream); overload;
+    procedure SendIconStream(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AStream: TStream); overload;
+    procedure SendIconStream(const AName: TLMDString; AStream: TStream); overload;
+    procedure SendMetafileStream(const ALogLevel: TLMDLogLevel; const AName: TLMDString; AStream: TStream); overload;
+    procedure SendMetafileStream(const AName: TLMDString; AStream: TStream); overload;
+    procedure SendSourceCodeStream(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const ASyntaxScheme: TLMDString; AStream: TStream); overload;
+    procedure SendSourceCodeStream(const AName: TLMDString; const ASyntaxScheme: TLMDString; AStream: TStream); overload;
+
+    // Send*File methods
+    procedure SendHtmlFile(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendHtmlFile(const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendBitmapFile(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendBitmapFile(const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendIconFile(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendIconFile(const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendMetafileFile(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendMetafileFile(const AName: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendSourceCodeFile(const ALogLevel: TLMDLogLevel; const AName: TLMDString; const ASyntaxScheme: TLMDString; const AFileName: TLMDString); overload;
+    procedure SendSourceCodeFile(const AName: TLMDString; const ASyntaxScheme: TLMDString; const AFileName: TLMDString); overload;
+
+    procedure SendIf(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue: TLMDString); overload;
+    procedure SendIf(AName: TLMDString; AExpr: boolean; AIfTrue: TLMDString); overload;
+    procedure SendIf(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue: Integer); overload;
+    procedure SendIf(AName: TLMDString; AExpr: boolean; AIfTrue: Integer); overload;
+    procedure SendIf(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue: Real); overload;
+    procedure SendIf(AName: TLMDString; AExpr: boolean; AIfTrue: Real); overload;
+    procedure SendIf(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue: TObject); overload;
+    procedure SendIf(AName: TLMDString; AExpr: boolean; AIfTrue: TObject); overload;
+    procedure SendIf(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue: Boolean); overload;
+    procedure SendIf(AName: TLMDString; AExpr: boolean; AIfTrue: Boolean); overload;
+    procedure SendIfThen(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: TLMDString); overload;
+    procedure SendIfThen(AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: TLMDString); overload;
+    procedure SendIfThen(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: Integer); overload;
+    procedure SendIfThen(AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: Integer); overload;
+    procedure SendIfThen(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: Real); overload;
+    procedure SendIfThen(AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: Real); overload;
+    procedure SendIfThen(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: TObject); overload;
+    procedure SendIfThen(AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: TObject); overload;
+    procedure SendIfThen(ALogLevel: TLMDLogLevel; AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: Boolean); overload;
+    procedure SendIfThen(AName: TLMDString; AExpr: boolean; AIfTrue, AIfFalse: Boolean); overload;
+    procedure SendAssigned(AName: TLMDString; APointer: Pointer); overload;
+    procedure SendAssigned(ALogLevel: TLMDLogLevel; AName: TLMDString; APointer: Pointer); overload;
+    procedure SendProperty(ALogLevel: TLMDLogLevel; AName: TLMDString; AObject: TObject; APropName: TLMDString); overload;
+    procedure SendProperty(AName: TLMDString; AObject: TObject; APropName: TLMDString); overload;
+    procedure SendHeapStatus(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure SendHeapStatus(AName: TLMDString); overload;
+    procedure SendWindowInfo(ALogLevel: TLMDLogLevel; AName: TLMDString; AHandle: THandle); overload;
+    procedure SendWindowInfo(AName: TLMDString; AHandle: THandle); overload;
+
+    // Errors
+    procedure SendWarning(AWarning: TLMDString); overload;
+    procedure SendException(AException: Exception); overload;
+    procedure SendError(AError: TLMDString); overload;
+    procedure SendFatal(AError: TLMDString); overload;
+
+    // Watch messages
+    procedure WatchBoolean(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Boolean); overload;
+    procedure WatchBoolean(AName: TLMDString; AValue: Boolean); overload;
+    procedure WatchString(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TLMDString); overload;
+    procedure WatchString(AName: TLMDString; AValue: TLMDString); overload;
+    procedure WatchFormatString(ALogLevel: TLMDLogLevel; AName: TLMDString; AFormat: TLMDString; AValues: array of const); overload;
+    procedure WatchFormatString(AName: TLMDString; AFormat: TLMDString; AValues: array of const); overload;
+    procedure WatchInteger(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Integer); overload;
+    procedure WatchInteger(AName: TLMDString; AValue: Integer); overload;
+    procedure WatchFloat(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Extended); overload;
+    procedure WatchFloat(AName: TLMDString; AValue: Extended); overload;
+    procedure WatchDate(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TDateTime); overload;
+    procedure WatchDate(AName: TLMDString; AValue: TDateTime); overload;
+    procedure WatchTime(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TDateTime); overload;
+    procedure WatchTime(AName: TLMDString; AValue: TDateTime); overload;
+    procedure WatchDateTime(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: TDateTime); overload;
+    procedure WatchDateTime(AName: TLMDString; AValue: TDateTime); overload;
+    procedure WatchCurrency(ALogLevel: TLMDLogLevel; AName: TLMDString; AValue: Currency); overload;
+    procedure WatchCurrency(AName: TLMDString; AValue: Currency); overload;
+
+    // Profiling messages
+    procedure TimeMark(ALogLevel: TLMDLogLevel; AName: TLMDString); overload;
+    procedure TimeMark(AName: TLMDString); overload;
+  end;
+
+  TLMDLogSessionClass = class of TLMDLogCustomSession;
+
+  TLMDLogCustomTransport = class(TInterfacedObject, ILMDLogTransport)
+  protected
+    FActive: Boolean;
+    FBuffer: TLMDThreadBuffer;
+    FSendThread: TThread;
+    function CreateSendThread: TThread; virtual; abstract;
+    function GetParameters: WideString; virtual; abstract;
+    procedure SetParameters(const Value: WideString); virtual; abstract;
+    procedure SetActive(const AValue: Boolean); virtual;
+    function GetActive: Boolean; virtual;
+    function GetType: WideString;
+    function GetMessagesBufferSize: Integer; virtual;
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    class function GetName: WideString; virtual; // abstract
+    function SendMsg(AMessage: TLMDLogMessage): Boolean; virtual;
+    property Active: Boolean read GetActive write SetActive;
+    property Parameters: WideString read GetParameters write SetParameters;
+  end;
+
+  // Metaclass for transport
+  TLMDLogTransportClass = class of TLMDLogCustomTransport;
+
+  TLMDLogManager = class(TPersistent)
+  private
+    FSessionList: TLMDObjectList;
+    FTransportList: TLMDObjectList;
+
+    FSessionClasses: TLMDObjectList;
+    FTransportClasses: TLMDObjectList;
+
+    FLogLevelList: TLMDObjectList;
+
+    function GetSession(const AName: TLMDString): TLMDLogCustomSession;
+    function GetSessionIndex(const AName: TLMDString): Integer;
+    function GetSessionClass(const ASessionClassType: TLMDString): TLMDLogSessionClass;
+    function GetTransportClass(const ATransportName: TLMDString): TLMDLogTransportClass;
+    procedure ParseConnectString(const ASessionConnectString: TLMDString;
+                                 var ASessionName, ASessionType, ATransportType: TLMDString;
+                                 var ATransportParams: TLMDMemoryStrings);
+    function GetRootSession: TLMDLogSession;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function SaveConfig(AFileName: TLMDString): Boolean;
+    function LoadConfig(AFileName: TLMDString): Boolean;
+
+    procedure RegisterTransportClass(ATransportClass: TLMDLogTransportClass);
+    procedure RegisterSessionClass(ASessionClass: TLMDLogSessionClass);
+    procedure RegisterLogLevel(ALogLevel: TLMDLogLevel);
+
+    // Log level service methods
+    function GetLogLevelNameByValue(const AValue: Cardinal): TLMDString;
+    function GetLogLevelValueByName(const AName: TLMDString): Cardinal;
+
+    function AddSession(const ASessionConnectString: TLMDString): TLMDLogCustomSession;
+    procedure DeleteSession(const AName: TLMDString);
+    property RootSession: TLMDLogSession read GetRootSession;
+    property Session[const AName: TLMDString]: TLMDLogCustomSession read GetSession;
+  end;
+
+  TLMDLogCustomSendThread = class(TThread)
+  protected
+    FBuffer: TLMDThreadBuffer;
+    procedure Execute; override;
+    function DoMessage(AMessage: TLMDLogMessage): Boolean; virtual; abstract;
+  public
+    constructor Create(ACreateSuspended: Boolean; AOwner: TLMDLogCustomTransport);
+  end;
+
+var
+  // Log levels
+  LogTrace:TLMDLogLevel;
+  LogDebug:TLMDLogLevel;
+  LogInformation:TLMDLogLevel;
+  LogWarning:TLMDLogLevel;
+  LogError:TLMDLogLevel;
+  LogFatal:TLMDLogLevel;
+  LogAll:TLMDLogLevel;
+  LogOff:TLMDLogLevel;
+
+  // Global instances
+  LMDLogManager: TLMDLogManager;
+  LMDLog: TLMDLogSession;
+
+const
+  // !!! Do not localize !!!
+  CMSeparator = '|';
+  CPSeparator = ';';
+  CRootConnectString = 'Root' + CMSeparator + 'lmd_general_session' + CMSeparator +
+                       'lmd_wmcopydata_log' + CMSeparator + 'WindowClass=TLMDLogHelperWindow' +
+                       CPSeparator + 'WindowName=LMDLogHelper';
+
+implementation
+
+end.

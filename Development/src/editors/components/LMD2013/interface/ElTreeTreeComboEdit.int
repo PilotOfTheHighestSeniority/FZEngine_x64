@@ -1,0 +1,137 @@
+unit ElTreeTreeComboEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreeTreeComboEdit unit
+------------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+ 08 February, 2008 (EK)
+ - Validation support added;
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  Controls,
+  Forms,
+  Graphics,
+  SysUtils,
+  Classes,
+  ImgList,
+  Types,
+
+  LMDProcs,
+  LMDVldBase,
+
+  ElStyleMan,
+  ElTree,
+  ElHeader,
+  ElTreeCombo,
+  ElTreeInplaceEditors;
+
+type
+
+  TElTreeInplaceTreeComboEdit = class(TElTreeInplaceEditor)
+  private
+    FTreeFont: TFont;
+    SaveWndProc: TWndMethod;
+    SaveTreeWndProc : TWndMethod;
+    procedure EditorWndProc(var Message : TMessage);
+    procedure TreeWndProc(var Message : TMessage);
+    procedure SetItems_FTree(Value: TElTreeItems);
+    function GetItems_FTree: TElTreeItems;
+    procedure SetFont_FTree(Value: TFont);
+    function GetShowImages: Boolean;
+    procedure SetShowImages(Value: Boolean);
+    function GetImages_FTree: TCustomImageList;
+    procedure SetImages_FTree(Value: TCustomImageList);
+    function GetTreeImages2: TCustomImageList;
+    procedure SetTreeImages2(Value: TCustomImageList);
+    procedure SetShowGripper(Value: Boolean);
+    function GetShowGripper: Boolean;
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    procedure AdjustBounds; override;
+    function GetEditor: TElTreeCombo;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted : boolean); override;
+    function GetVisible: Boolean; override;
+    procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+        boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+    procedure SetEditorParent; override;
+    procedure TreeFontChange(Sender: TObject);
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid: boolean); override;
+    property Editor: TElTreeCombo read GetEditor;
+  published
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property Items: TElTreeItems read GetItems_FTree write SetItems_FTree;
+//    property Items: TElTreeItems read FTreeItems write FTreeItems;
+    property Font;
+    property TreeFont: TFont read FTreeFont write SetFont_FTree;
+    property ShowImages: Boolean read GetShowImages write SetShowImages;
+    property Images: TCustomImageList read GetImages_FTree write SetImages_FTree;
+    property Images2: TCustomImageList read GetTreeImages2 write SetTreeImages2;
+    property ShowGripper: Boolean read GetShowGripper write SetShowGripper default false;
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+implementation
+
+end.

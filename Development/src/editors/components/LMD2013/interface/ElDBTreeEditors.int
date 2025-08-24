@@ -1,0 +1,779 @@
+unit ElDBTreeEditors;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDBTreeEditors unit
+--------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+12 February, 2008 (EK)
+ - Validation support added;
+
+###############################################################################}
+
+interface
+
+uses
+  LMDTypes, Windows, Messages, StdCtrls, Controls, Forms, Dialogs, Graphics, SysUtils, Classes,
+  db,
+  dbctrls,
+
+  Types,
+
+  ElStyleMan,
+  ElTree,
+  ElHeader,
+
+  ElEdits,
+  ElDBSpin,
+  ElDBCurrEdit,
+  LMDUnicodeStrings,
+  {$ifndef NO_CALC_IN_CURREDIT}
+  ElCalc,
+  {$endif}
+  ElDBXTree,
+  ElDBTree,
+  ElDBCtrls,
+  ElDBDTPick,
+  ElCombos,
+  ElTreeCombo,
+  ElDBWideLookupComboGrid,
+  ElDBBoxes,
+  ElCurrEdit,
+  ElDBWideLookupControls,
+  LMDElDBConst, LMDUnicode,
+  LMDThemes,
+  Themes,
+  Math,
+  ElDBLookupCtrls,
+//  ElFrmPers,
+  ElVCLUtils,
+  LMDGraph,
+  LMDUtils,
+  ElDTPick,
+  LMDProcs,
+  LMDVldBase;
+
+type
+
+  THackTreeCombo = class (TCustomElTreeCombo)
+  end;
+
+  THackEditorCombo = class (TCustomElComboBox)
+  end;
+
+  THackElTree = class (TElDBTree)
+    property ExplorerEditMode;
+  end;
+
+  THackElDBEdit = class (TElDBEdit)
+  end;
+
+  {$IFDEF LMD_UNICODE}
+  THackElWideDBEdit = class (TElWideDBEdit)
+  end;
+  {$ENDIF}
+
+  THackDBInplaceCurrencyEdit = class (TElDBCurrencyEdit)
+  end;
+
+  THackControl = class(TControl)
+  end;
+
+  THackDBComboBox = class(TElDBComboBox)
+  protected
+    procedure ComboWndProc(var Message: TMessage; ComboWnd: THandle; ComboProc: Pointer); override;
+  end;
+
+  TElDBTreeLookupComboGridEdit = class(TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    FOldVal: variant;
+//    FIgnoreFocus: Boolean;
+    SaveWndProc: TWndMethod;
+    FWidth: integer;
+  {$ifdef LMD_UNICODE}
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+  {$endif}
+    procedure EditorWndProc(var Message : TMessage);
+    procedure SetShowGripper(Value: Boolean);
+    function GetShowGripper: Boolean;
+    function GetListFieldName: string;
+    procedure SetListFieldName(const Value: string);
+    procedure SetNullValueKey(Value : TShortCut);
+    function GetNullValueKey:TShortCut;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    function GetEditor: TElWideDBLookupComboGrid;
+    procedure SetEditorParent; override;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted : boolean); override;
+    function GetVisible: Boolean; override;
+    procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+        boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+ public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+
+    procedure StartOperation; override;
+    procedure CompleteOperation(Accepted: boolean); override;
+
+    property Editor: TElWideDBLookupComboGrid read GetEditor;
+  published
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property Font: TFont read FFont write SetFont stored True;
+    property ShowGripper: Boolean read GetShowGripper write SetShowGripper default false;
+    property ListField: string read GetListFieldName write SetListFieldName;
+  property NullValueKey:TShortCut read GetNullValueKey write SetNullValueKey default 0;
+  {$ifdef LMD_UNICODE}
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+  {$endif}
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+  TElDBTreeLookupComboBoxEdit = class(TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    FOldVal: variant;
+    SaveWndProc: TWndMethod;
+  {$ifdef LMD_UNICODE}
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+  {$endif}
+    procedure EditorWndProc(var Message : TMessage);
+{$IFDEF LMD_UNICODE}
+    procedure SetShowGripper(Value: Boolean);
+    function GetShowGripper: Boolean;
+    procedure SetNullValueKey(Value : TShortCut);
+    function GetNullValueKey:TShortCut;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+{$endif}
+  protected
+    FInitiallyDropped : boolean;
+
+{$IFDEF LMD_UNICODE}
+    function GetEditor: TElWideDBLookupComboBox;
+{$else}
+    function GetEditor: TElDBLookupComboBox;
+{$endif}
+    procedure SetEditorParent; override;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted : boolean); override;
+    function GetVisible: Boolean; override;
+    procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+        boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+    {$IFDEF LMD_UNICODE}
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    {$endif}
+ public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+
+    procedure StartOperation; override;
+    procedure CompleteOperation(Accepted: boolean); override;
+
+{$IFDEF LMD_UNICODE}
+    property Editor: TElWideDBLookupComboBox read GetEditor;
+{$else}
+    property Editor: TElDBLookupComboBox read GetEditor;
+{$endif}
+  published
+{$IFDEF LMD_UNICODE}
+  property NullValueKey:TShortCut read GetNullValueKey write SetNullValueKey default 0;
+  {$endif}
+    property InitiallyDropped : boolean read FInitiallyDropped write FInitiallyDropped default false;
+    property Font: TFont read FFont write SetFont stored True;
+{$IFDEF LMD_UNICODE}
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property ShowGripper: Boolean read GetShowGripper write SetShowGripper default false;
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+{$endif}
+  end;
+
+  {$IFDEF LMD_UNICODE}
+  TElDBTreeWideStringEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    SaveWndProc: TWndMethod;
+    procedure EditorWndProc(var Message: TMessage);
+    function GetUnicodeMode : TElDBUnicodeMode;
+    procedure SetUnicodeMode(Value: TElDBUnicodeMode);
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    function GetEditor: TElWideDBEdit;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+    property Editor: TElWideDBEdit read GetEditor;
+  published
+    property Font: TFont read FFont write SetFont stored True;
+    property UnicodeMode: TElDBUnicodeMode read GetUnicodeMode write SetUnicodeMode default umFieldType;
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+  {$ENDIF}
+
+  TElDBTreeSpinEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted1: Boolean;
+    SaveWndProc: TWndMethod;
+    procedure EditorWndProc(var Message: TMessage);
+    procedure SetMaxValue(Value: Integer);
+    function GetMaxValue: Integer;
+    procedure SetMinValue(Value: Integer);
+    function GetMinValue: Integer;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    function GetEditor: TElDBSpinEdit;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+    property Editor: TElDBSpinEdit read GetEditor;
+  published
+    property Font: TFont read FFont write SetFont stored True;
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property MaxValue: Integer read GetMaxValue write SetMaxValue default 10000000;
+    property MinValue: Integer read GetMinValue write SetMinValue default -10000000;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+  TElDBTreeFloatSpinEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted1: Boolean;
+    SaveWndProc: TWndMethod;
+    function IsStoreMax: boolean;
+    function IsStoreMin: boolean;
+    procedure EditorWndProc(var Message: TMessage);
+    procedure SetMaxValue(Value: Double);
+    function GetMaxValue: Double;
+    procedure SetMinValue(Value: Double);
+    function GetMinValue: Double;
+    procedure SetDigits(Value: Integer);
+    function GetDigits: Integer;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    function GetEditor: TElDBFloatSpinEdit;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+    property Editor: TElDBFloatSpinEdit read GetEditor;
+  published
+    property Font: TFont read FFont write SetFont stored True;
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property MaxValue: Double read GetMaxValue write SetMaxValue stored IsStoreMax;
+    property MinValue: Double read GetMinValue write SetMinValue stored IsStoreMin;
+    property Digits: Integer read GetDigits write SetDigits default 3;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+  {$ifdef LMD_UNICODE}
+  TElWideDBTEdit = class(TElWideDBEdit)
+  protected
+    procedure DataChange(Sender: TObject);override;
+  end;
+  {$endif}
+
+  TElDBTreeEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    SaveWndProc: TWndMethod;
+    procedure EditorWndProc(var Message: TMessage);
+  {$ifdef LMD_UNICODE}
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+  {$endif}
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+  {$ifdef LMD_UNICODE}
+    function GetEditor: TElWideDBEdit;
+  {$else}
+    function GetEditor: TElDBEdit;
+  {$endif}
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+  {$ifdef LMD_UNICODE}
+    property Editor: TElWideDBEdit read GetEditor;
+  {$else}
+    property Editor: TElDBEdit read GetEditor;
+  {$endif}
+  published
+    property Font: TFont read FFont write SetFont stored True;
+  {$ifdef LMD_UNICODE}
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+  {$endif}
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+  TElDBTreeMemoEdit = class;
+
+  TDBMemoForm = class(TForm)
+  private
+    FTreeMemoEdit: TElDBTreeMemoEdit;
+    procedure WMMouseActivate(var Msg: TWMMouseActivate); message WM_MOUSEACTIVATE;
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure WMNCHitTest(var Msg : TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMEnterSizeMove(var Message: TMessage); message WM_ENTERSIZEMOVE;
+    procedure WMExitSizeMove(var Message: TMessage); message WM_EXITSIZEMOVE;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMGetMinMaxInfo(var Message: TWMGetMinMaxInfo); message WM_GETMINMAXINFO;
+  public
+    constructor CreateNew(AOwner : TComponent; Dummy : integer =
+        0);  override;
+  end;
+
+{$IFDEF LMD_UNICODE}
+  TElInpDBMemo = class(TElWideDBMemo)
+{$else}
+  TElInpDBMemo = class(TElDBMemo)
+{$endif}
+  private
+    FTreeMemoEdit: TElDBTreeMemoEdit;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+  protected
+{$IFDEF LMD_UNICODE}
+    procedure Paint; override;
+{$endif}
+  end;
+
+  TElDBTreeMemoEdit = class(TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    FShowGripper: Boolean;
+    FForm : TDBMemoForm;
+    FIgnoreFocus: Boolean;
+    procedure SetHeight(value: Integer);
+    function GetHeight: Integer;
+{$IFDEF LMD_UNICODE}
+    function GetUnicodeMode : TElDBUnicodeMode;
+    procedure SetUnicodeMode(Value: TElDBUnicodeMode);
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+{$endif}
+    procedure SetShowGripper(Value: Boolean);
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+{$IFDEF LMD_UNICODE}
+    function GetEditor: TElWideDBMemo;
+{$else}
+    function GetEditor: TElDBMemo;
+{$endif}
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    {$IFDEF LMD_UNICODE}
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    {$endif}
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+{$IFDEF LMD_UNICODE}
+    property Editor: TElWideDBMemo read GetEditor;
+{$else}
+    property Editor: TElDBMemo read GetEditor;
+{$endif}
+    published
+    property Font: TFont read FFont write SetFont stored True;
+    property Height: integer read GetHeight write SetHeight stored True default 89;
+{$IFDEF LMD_UNICODE}
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property UnicodeMode: TElDBUnicodeMode read GetUnicodeMode write SetUnicodeMode default umFieldType;
+{$endif}
+    property ShowGripper: Boolean read FShowGripper write SetShowGripper default false;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+  TElDBTreeCheckBoxEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    SaveWndProc: TWndMethod;
+    procedure EditorWndProc(var Message: TMessage);
+  protected
+    function GetEditor: TElDBCheckBox;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+    property Editor: TElDBCheckBox read GetEditor;
+  published
+    property Font: TFont read FFont write SetFont stored True;
+  end;
+
+  TElDBTreeDateTimePickerEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    SaveWndProc: TWndMethod;
+    procedure EditorWndProc(var Message: TMessage);
+    procedure SetShowPopupCalendar(Value: Boolean);
+    function GetShowPopupCalendar: Boolean;
+    procedure SetShowCalendarClock(Value: Boolean);
+    function GetShowCalendarClock: Boolean;
+    procedure SetFormat(Value: TElDatePickerFormat);
+    function GetFormat: TElDatePickerFormat;
+  protected
+    FIgnoreKillFocus  : boolean;
+    function GetEditor: TElDBDateTimePicker;
+    procedure CalDropDown(Sender : TObject);
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+
+    property Editor: TElDBDateTimePicker read GetEditor;
+  published
+    property Font: TFont read FFont write SetFont stored True;
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property ShowPopupCalendar: Boolean read GetShowPopupCalendar write SetShowPopupCalendar default false;
+    property Format : TElDatePickerFormat read GetFormat write SetFormat default edfShortDateLongTime;
+    property CalendarShowClock: Boolean read GetShowCalendarClock write SetShowCalendarClock default false;
+  end;
+
+  TElDBTreeCurrencyEdit = class (TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    FCalcDlgButtonVisible: Boolean;
+    FOldVal: variant;
+    SaveIntWndProc1: TWndMethod;
+    SaveIntWndProc2: TWndMethod;
+    SaveWndProc: TWndMethod;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+    procedure EditorWndProc(var Message: TMessage);
+    procedure IntEditorWndProc1(var Message: TMessage);
+    procedure IntEditorWndProc2(var Message: TMessage);
+    procedure SetNegativeSignColor(Value: TColor);
+    function GetNegativeSignColor: TColor;
+    procedure SetSign(Value: Boolean);
+    function GetSign: Boolean;
+    procedure SetEnableSign(Value: Boolean);
+    function GetEnableSign: Boolean;
+    procedure SetNegativeValueTextColor(Value: TColor);
+    function GetNegativeValueTextColor: TColor;
+    procedure SetDecimalPlaces(Value: Byte);
+    function GetDecimalPlaces: Byte;
+    procedure SetUseSystemDecimalPlaces(Value: Boolean);
+    function GetUseSystemDecimalPlaces: Boolean;
+    procedure SetCurrencySymbol(Value: TLMDString);
+    function GetCurrencySymbol: TLMDString ;
+    procedure SetCurrencySymbolPosition(Value: TElCurrencySymbolPosition);
+    function GetCurrencySymbolPosition: TElCurrencySymbolPosition;
+    procedure SetUseSystemCurrencySymbol(Value: Boolean);
+    function GetUseSystemCurrencySymbol: Boolean;
+    procedure SetUseThousandSeparator(Value: Boolean);
+    function GetUseThousandSeparator: Boolean;
+  protected
+    FIgnoreKillFocus : boolean;
+    function GetEditor: TElDBCurrencyEdit;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted: boolean); override;
+    function GetVisible: Boolean; override;
+    procedure RealWndProc(var Message: TMessage);
+    procedure SetEditorParent; override;
+    procedure TriggerAfterOperation(var Accepted: boolean; var
+            DefaultConversion: boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion: boolean); override;
+    procedure OnCalcDlg(Sender : TObject);
+    procedure OnCalcDlgClose(Sender : TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure CompleteOperation(Accepted: boolean); override;
+    procedure StartOperation; override;
+    property Editor: TElDBCurrencyEdit read GetEditor;
+  published
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property Font: TFont read FFont write SetFont stored True;
+    property Sign: Boolean read GetSign write SetSign default false;
+    property EnableSign: Boolean read GetEnableSign write SetEnableSign default false;
+    property NegativeSignColor: TColor read GetNegativeSignColor write
+      SetNegativeSignColor default clNone;
+    property NegativeValueTextColor: TColor read GetNegativeValueTextColor write
+      SetNegativeValueTextColor default clNone;
+    property DecimalPlaces: Byte read GetDecimalPlaces write SetDecimalPlaces default 2;
+    property UseSystemDecimalPlaces: Boolean read GetUseSystemDecimalPlaces write
+      SetUseSystemDecimalPlaces default true;
+    property CurrencySymbol: TLMDString read GetCurrencySymbol write
+    SetCurrencySymbol;
+    property CurrencySymbolPosition: TElCurrencySymbolPosition read
+      GetCurrencySymbolPosition write SetCurrencySymbolPosition default ecsPosRight;
+    property UseSystemCurrencySymbol: Boolean read GetUseSystemCurrencySymbol write
+      SetUseSystemCurrencySymbol default false;
+    {$ifndef NO_CALC_IN_CURREDIT}
+    property CalcDlgButtonVisible: Boolean read FCalcDlgButtonVisible write FCalcDlgButtonVisible default false;
+    {$endif}
+    property UseThousandSeparator: Boolean read GetUseThousandSeparator write SetUseThousandSeparator default false;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+  TElDBTreeComboBoxEdit = class(TElDBTreeInplaceEditor)
+  private
+    FAccepted: Boolean;
+    SaveWndProc: TWndMethod;
+    FOldVal: variant;
+    procedure EditorWndProc(var Message : TMessage);
+    function GetItems: TLMDStrings;
+    procedure SetItems(Value: TLMDStrings);
+  {$ifdef LMD_UNICODE}
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+    procedure SetShowGripper(Value: Boolean);
+    function GetShowGripper: Boolean;
+  {$endif}
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    FInitiallyDropped : boolean;
+    function GetEditor: TElDBComboBox;
+    procedure SetEditorParent; override;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted : boolean); override;
+    function GetVisible: Boolean; override;
+    procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+        boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid: boolean); override;
+    procedure StartOperation; override;
+    procedure CompleteOperation(Accepted: boolean); override;
+
+    property Editor: TElDBComboBox read GetEditor;
+  published
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property InitiallyDropped : boolean read FInitiallyDropped write FInitiallyDropped default false;
+    property Font: TFont read FFont write SetFont stored True;
+    {$IFDEF LMD_UNICODE}
+    property Items: TLMDWideStrings read GetItems write SetItems stored True;
+    property ShowGripper: Boolean read GetShowGripper write SetShowGripper default false;
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+    {$ELSE}
+    property Items: TLMDStrings read GetItems write SetItems stored True;
+    {$ENDIF}
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,67 @@
+unit LMDFiles;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDFiles unit (YB)
+---------------------------
+String routines
+
+Changes
+-------
+Release 8.0 (December 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Windows, SysUtils, Types, LMDRTLConst, LMDTypes, LMDProcs;
+
+type
+  TLMDFileStream = class(THandleStream)
+  public
+    constructor Create(const FileName: TLMDString; Mode: Word); overload;
+    constructor Create(const FileName: TLMDString; Mode: Word; Rights: Cardinal); overload;
+    destructor Destroy; override;
+  end;
+
+function LMDFileOpen(const FileName: TLMDString; Mode: LongWord): THandle;
+function LMDFileCreate(const FileName: TLMDString): THandle;
+function LMDReadBOMEx(const AStream: TStream; var ABomLen: Integer; ARestorePos: Boolean = False): TLMDBOM;
+function LMDReadBOM(const AStream: TStream; ARestorePos: Boolean = False): TLMDBOM;
+procedure LMDWriteBOM(const AStream: TStream; const ABOM: TLMDBOM);
+function LMDFileAge(const FileName: TLMDString): Integer;
+function LMDFileExists(const FileName: TLMDString): Boolean;
+
+implementation
+
+end.

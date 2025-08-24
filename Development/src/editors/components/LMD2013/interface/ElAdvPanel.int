@@ -1,0 +1,441 @@
+unit ElAdvPanel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElAdvPanel unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  Windows,
+  Graphics,
+  Controls,
+  StdCtrls,
+  Menus,
+  ExtCtrls,
+  Buttons,
+  Math,
+  Forms,
+  ImgList,
+  Types,
+  Messages,
+  Themes,
+
+  ElPanel,
+  ElPopBtn,
+  ElVCLUtils,
+  ElHTMLPanel,
+  ElImgFrm,
+  ElStyleMan,
+  ElCheckCtl,
+
+  LMDProcs,
+  LMDDebugUnit,
+  LMDThemes,
+  LMDClass,
+  LMDElConst,
+  LMDTypes,
+  LMDGlyphs,
+  LMDPNGImage,
+  LMDPNGImageList,
+  LMDGraphUtils,
+  LMDGraph;
+
+type
+  TElMinButtonPosition = (mbpLeft, mbpRight);
+  TElBeforeMinimizeRestoreEvent = procedure(Sender : TObject; var Accept : boolean) of object;
+  TElRestoreHeightEvent = procedure(Sender : TObject; var AHeight : integer) of object;
+
+  TCustomElAdvancedPanel = class;
+  TElAdvCaptionButton = class;
+  TElAdvCaptionPanel = class;
+
+  // TElCloseQueryEvent = procedure(Sender : TObject; var CanClose : boolean) of object;
+
+  TElPanelCaptionSettings = class(TPersistent)
+  private
+    FVisible: Boolean;
+    FHeight: Integer;
+    FShowCloseButton: Boolean;
+    FOwner: TCustomElAdvancedPanel;
+    FShowMinButton: Boolean;
+    FMinButtonPos : TElMinButtonPosition;
+    FButtonWidth: Integer;
+    FAlignment: TAlignment;
+    FLayout: TTextLayout;
+    FButtonColor: TColor;
+    FShowCheckBox: boolean;
+    FCheckBoxChecked: Boolean;
+    function GetGradientEndColor: TColor;
+    function GetGradientStartColor: TColor;
+    function GetGradientSteps: Integer;
+    procedure SetGradientEndColor(const Value: TColor);
+    procedure SetGradientStartColor(const Value: TColor);
+    procedure SetGradientSteps(const Value: Integer);
+    function GetBackgroundType: TLMDBackgroundType;
+    procedure SetBackgroundType(const Value: TLMDBackgroundType);
+    procedure SetText(Value: TLMDString);
+    procedure SetVisible(Value: Boolean);
+    procedure SetHeight(Value: Integer);
+    procedure SetShowCloseButton(Value: Boolean);
+    procedure SetShowMinButton(Value: Boolean);
+    procedure SetMinButtonPos(Value: TElMinButtonPosition);
+    function GetText: TLMDString;
+    procedure SetButtonWidth(Value: Integer);
+    procedure SetAlignment(Value: TAlignment);
+    procedure SetLayout(newValue: TTextLayout);
+    function GetFont: TFont;
+    procedure SetFont(Value: TFont);
+    function GetParentFont: Boolean;
+    procedure SetParentFont(Value: Boolean);
+    function GetColor: TColor;
+    procedure SetColor(Value: TColor);
+    procedure SetButtonColor(Value: TColor);
+    function GetImageForm: TElImageForm;
+    procedure SetImageForm(Value: TElImageForm);
+    procedure SetShowCheckBox(Value: boolean);
+    procedure SetCheckBoxChecked(Value: boolean);
+    function GetCheckBoxChecked: boolean;
+    function GetGlyph: TBitmap;
+    procedure SetGlyph(const Value: TBitmap);
+    function GetBackground: TBitmap;
+    procedure SetBackground(const Value: TBitmap);
+    function GetCloseButtonTransparent: Boolean;
+    function GetMinButtonTransparent: Boolean;
+    procedure SetCloseButtonTransparent(const Value: Boolean);
+    procedure SetMinButtonTransparent(const Value: Boolean);
+    function GetCloseButtonPngGlyph: TLMDPngObject;
+    function GetMinButtonPngGlyph: TLMDPngObject;
+    procedure SetCloseButtonPngGlyph(const Value: TLMDPngObject);
+    procedure SetMinButtonPngGlyph(const Value: TLMDPngObject);
+  protected
+    FInvertMinButtonArrows: Boolean;
+    FAutoSize: Boolean;
+    FFlat: Boolean;
+    FFlatAlways: Boolean;
+    function GetMinButtonGlyph: TBitmap;
+    procedure SetMinButtonGlyph(Value: TBitmap);
+    function GetCloseButtonGlyph: TBitmap;
+    procedure SetCloseButtonGlyph(Value: TBitmap);
+    procedure SetInvertMinButtonArrows(Value: Boolean);
+    procedure SetAutoSize(Value: Boolean);
+    procedure FontChanged;
+    procedure AdjustHeight;
+    procedure SetFlat(Value: Boolean);
+    procedure SetFlatAlways(Value: Boolean);
+  public
+    constructor Create(Owner : TCustomElAdvancedPanel);
+    procedure LoadDefaultMinButton;
+    procedure Assign(Source : TPersistent); override;
+  published
+    property Glyph: TBitmap read GetGlyph write SetGlyph;
+    property Background: TBitmap read GetBackground write SetBackground;
+    property BackgroundType: TLMDBackgroundType read GetBackgroundType write SetBackgroundType default bgtColorFill;
+    property Text: TLMDString read GetText write SetText;
+    property Visible: Boolean read FVisible write SetVisible default true;
+    property Height: Integer read FHeight write SetHeight default 19;
+    property ShowCloseButton: Boolean read FShowCloseButton write SetShowCloseButton nodefault;
+    property ShowMinButton: Boolean read FShowMinButton write SetShowMinButton default true;
+    property MinButtonPosition: TElMinButtonPosition read FMinButtonPos write SetMinButtonPos default mbpRight;
+    property FlatButtons: Boolean read FFlat write SetFlat stored False default true;
+    property ButtonWidth: Integer read FButtonWidth write SetButtonWidth default 15;
+    property Alignment: TAlignment read FAlignment write SetAlignment default taLeftJustify;
+    property Layout: TTextLayout read FLayout write SetLayout default tlTop;
+    property Font: TFont read GetFont write SetFont;
+    property ParentFont: Boolean read GetParentFont write SetParentFont default true;
+    property Color: TColor read GetColor write SetColor default clBtnFace;
+    property ButtonColor: TColor read FButtonColor write SetButtonColor default clBtnFace;
+    property ImageForm: TElImageForm read GetImageForm write SetImageForm;
+    property MinButtonGlyph: TBitmap read GetMinButtonGlyph write SetMinButtonGlyph;
+    property CloseButtonGlyph: TBitmap read GetCloseButtonGlyph write SetCloseButtonGlyph;
+    property MinButtonPngGlyph: TLMDPngObject read GetMinButtonPngGlyph write SetMinButtonPngGlyph;
+    property CloseButtonPngGlyph: TLMDPngObject read GetCloseButtonPngGlyph write SetCloseButtonPngGlyph;
+    property GradientStartColor : TColor read GetGradientStartColor write SetGradientStartColor default clBlack;
+    property GradientEndColor : TColor read GetGradientEndColor write SetGradientEndColor default clBlack;
+    property GradientSteps : Integer read GetGradientSteps write SetGradientSteps default 16;
+    property InvertMinButtonArrows: Boolean read FInvertMinButtonArrows write SetInvertMinButtonArrows default false;
+    property AutoSize: Boolean read FAutoSize write SetAutoSize default false;
+    property ShowCheckBox: boolean read FShowCheckBox write SetShowCheckBox default false;
+    property CheckBoxChecked: Boolean read GetCheckBoxChecked write SetCheckBoxChecked default false;
+    property Flat: Boolean read FFlat write SetFlat default true;
+    property FlatAlways: Boolean read FFlatAlways write SetFlatAlways default false;
+    property MinButtonTransparent: Boolean read GetMinButtonTransparent write SetMinButtonTransparent default False;
+    property CloseButtonTransparent: Boolean read GetCloseButtonTransparent write SetCloseButtonTransparent default False;
+  end;
+
+  TCustomElAdvancedPanel = class(TCustomElHTMLPanel)
+  protected
+    FMinButtonGlyph: TBitmap;
+    FImages     : TCustomImageList;
+    FSaveHeight : Integer;
+    FMinimized: Boolean;
+    FCaptionPanel: TElHTMLPanel;
+    FCaptionSettings: TElPanelCaptionSettings;
+    FMinButton: TElGraphicButton;
+    FCloseButton: TElGraphicButton;
+    FCheckBox: TElCheckBox;
+    FOnBeforeMinimize: TElBeforeMinimizeRestoreEvent;
+    FOnMinimize: TNotifyEvent;
+    FOnBeforeRestore: TElBeforeMinimizeRestoreEvent;
+    FOnRestore: TNotifyEvent;
+    FOnRestoreHeight: TElRestoreHeightEvent;
+    FOnClose: TNotifyEvent;
+    FOnCloseQuery: TCloseQueryEvent;
+    FOnCheckBoxClick: TNotifyEvent;
+    procedure SetLinkPopupMenu(newValue : TPopupMenu); override;
+    procedure SetLinkColor(newValue : TColor); override;
+    procedure SetLinkStyle(newValue : TFontStyles); override;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    function TriggerBeforeMinimizeEvent : boolean; virtual;
+    procedure TriggerMinimizeEvent; virtual;
+    function TriggerBeforeRestoreEvent : boolean; virtual;
+    procedure TriggerRestoreHeightEvent; virtual;
+    procedure TriggerRestoreEvent; virtual;
+    procedure AdjustButtonSize; virtual;
+    procedure OnCaptionSize(Sender : TObject);
+    procedure OnMinButtonClick(Sender : TObject);
+    procedure OnCloseButtonClick(Sender : TObject);
+    procedure TriggerCloseEvent; virtual;
+    procedure AdjustClientRect(var Rect: TRect); override;
+    procedure CreateWnd; override;
+    procedure SetCaptionSettings(Value: TElPanelCaptionSettings);
+    procedure WMNCHitTest(var Msg : TWMNCHitTest); message WM_NCHITTEST;
+    procedure LinkClickEventTransfer(Sender : TObject; HRef : TLMDString);
+    procedure SetImageForm(newValue : TElImageForm); override;
+    procedure DoThemeChanged; override;
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetThemeMode(const Value: TLMDThemeMode);override;
+    procedure AdjustInnerSize(var R : TRect); virtual;
+    function GetBevelAdjustment: Integer;
+    function GetBorderAdjustment: Integer; virtual;
+    procedure UpdateMinButtonImages;
+    procedure Loaded; override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadExpHeight(Reader : TReader);
+    procedure WriteExpHeight(Writer : TWriter);
+    procedure SetTransparentXPThemes(Value: Boolean); override;
+    function CreateButton: TElAdvCaptionButton; virtual;
+    function CreateCheckbox: TElCheckBox; virtual;
+    procedure SetMinimized(Value: Boolean); virtual;
+    function CreatePanel: TElAdvCaptionPanel; virtual;
+//    function GetThemePartID: Integer; virtual;
+    procedure UpdateInterior; override;
+    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
+    //vb oct 2005
+    procedure CMEnter(var Message: TCMEnter); message CM_ENTER;
+    procedure CMTabStopChanged(var Message: TMessage); message CM_TABSTOPCHANGED;
+
+    procedure DoClick(Sender : TObject); virtual;
+    procedure DoCheckBoxClick(Sender: TObject); virtual;
+    function GetShowFocus: Boolean;
+    procedure SetShowFocus(Value: Boolean);
+    procedure DoDblClick(Sender : TObject); virtual;
+    procedure TriggerCloseQueryEvent(var CanClose : boolean); virtual;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    property Minimized: Boolean read FMinimized write SetMinimized default false;
+    property CaptionSettings: TElPanelCaptionSettings read FCaptionSettings write SetCaptionSettings;
+    property OnBeforeMinimize: TElBeforeMinimizeRestoreEvent read FOnBeforeMinimize write FOnBeforeMinimize;
+    property OnMinimize: TNotifyEvent read FOnMinimize write FOnMinimize;
+    property OnBeforeRestore: TElBeforeMinimizeRestoreEvent read FOnBeforeRestore write FOnBeforeRestore;
+    property OnRestoreHeight: TElRestoreHeightEvent read FOnRestoreHeight write FOnRestoreHeight;
+    property OnRestore: TNotifyEvent read FOnRestore write FOnRestore;
+    property OnClose: TNotifyEvent read FOnClose write FOnClose;
+    property OnCloseQuery: TCloseQueryEvent read FOnCloseQuery write FOnCloseQuery;
+    property OnCheckBoxClick: TNotifyEvent read FOnCheckBoxClick write FOnCheckBoxClick;
+    property ShowFocus: Boolean read GetShowFocus write SetShowFocus default true;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure ChangeScale(M, D: Integer); override;
+    function GetCaptionHeight: Integer; virtual;
+    function GetButtonWidth: Integer; virtual;
+
+    property CaptionPanel : TElHTMLPanel read FCaptionPanel;
+  end;
+
+  TElAdvancedPanel = class(TCustomElAdvancedPanel)
+  published
+    property OnImageNeeded;
+    property OnLinkClick;
+    property OnTagFound;
+    property Cursor;
+    property LinkColor;
+    property LinkPopupMenu;
+    property LinkStyle;
+
+    property Background;
+    property BackgroundType;
+    property GradientEndColor;
+    property GradientStartColor;
+    property GradientSteps;
+    property Alignment;
+    property Layout;
+    property ImageForm;
+    property TopGrabHandle;
+    property RightGrabHandle;
+    property LeftGrabHandle;
+    property BottomGrabHandle;
+
+    property Resizable;
+    property Movable;
+    property OnMove;
+
+    property Align nodefault;
+    property BevelInner nodefault;
+    property BevelOuter nodefault;
+    property BevelSpaceColor nodefault;
+    property BevelWidth;
+    property BorderSides;
+    property BorderStyle;
+    property BorderWidth;
+    property Color;
+
+    property DragCursor;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+
+    property Locked;
+    property MouseCapture;
+
+    property ParentColor;
+
+    property ParentCtl3D;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property ShowFocus;
+    property TabStop;
+    property Transparent;
+    property TransparentXPThemes;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    property Visible;
+    property SizeGrip;
+
+    property Caption;
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+
+    property Anchors;
+    property Constraints;
+
+    property DockSite;
+    property DockOrientation;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+
+    property Minimized;
+    property CaptionSettings;
+    property OnMinimize;
+    property OnBeforeMinimize;
+    property OnBeforeRestore;
+    property OnRestore;
+    property OnRestoreHeight;
+    property OnClose;
+    property OnCloseQuery;
+
+    property OnCheckBoxClick;
+  end;
+
+  TElAdvCaptionPanel = class(TElHTMLPanel)
+  private
+    FDummyInt: integer;
+    FDummyBool: boolean;
+    //vb oct 2005 added to fix backward tab
+    FShiftState: TShiftState;
+    DoResize: boolean;
+    FGlyphButton: TLMDButtonGlyph;
+    procedure WMNCHitTest(var Msg : TWMNCHitTest); message WM_NCHITTEST;
+    function GetGlyph: TBitmap;
+    procedure SetGlyph(const Value: TBitmap);
+  protected
+    procedure TriggerPaintEvent; override;
+    procedure CreateWnd; override;
+    procedure AdjustClientRect(var Rect: TRect); override;
+    procedure SetImageForm(newValue : TElImageForm); override;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure KeyUp(var Key: Word; Shift: TShiftState); override;
+    procedure WMKillFocus(var Message: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
+    destructor Destroy; override;
+  published
+    property Glyph: TBitmap read GetGlyph write SetGlyph;
+    property TabStop: boolean read FDummyBool write FDummyBool;
+    property TabOrder: integer read FDummyInt write FDummyInt;
+  end;
+
+  TElAdvCaptionButton = class(TElGraphicButton)
+  public
+    constructor Create(AOwner : TComponent); override;
+  end;
+
+  THackCheckBox = class(TElCheckBox)
+  end;
+
+implementation
+
+end.

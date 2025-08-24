@@ -1,0 +1,121 @@
+unit LMDHashTable;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDSedUtils unit (VT)
+---------------------
+This unit contains the utilities for LMD-Tools Syntax Edit packages.
+
+Changes
+-------
+Release 8.0 (May 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, LMDProcs, LMDTypes, LMDStrings;
+
+type
+  TLMDHashTable            = class;
+  TLMDHashTableTraits      = class;
+  TLMDHashTableTraitsClass = class of TLMDHashTableTraits;
+
+  {*************************** TLMDHashTableTraits ****************************}
+
+  TLMDHashUpdateAction = (uaDelete, uaNothing);
+
+  TLMDHashTableTraits = class
+  public
+    class function BeforeAdd(AItem: TObject;
+                             ATable: TLMDHashTable): Boolean; virtual;
+    class function MakeHashI(AItem: TObject): Integer; virtual;
+    class function MakeHashK(const AKey): Integer; virtual;
+    class function Compare(const AKey; AItem: TObject): Boolean; virtual;
+    class function OnUpdate(AItem: TObject): TLMDHashUpdateAction; virtual;
+  end;
+
+  {**************************** TLMDHashTableColl *****************************}
+
+  TLMDHashTableColl = class
+  public
+    Item: TObject;
+    Next: TObject;
+  end;
+
+  {****************************** TLMDHashTable *******************************}
+
+  TLMDHashTableItemProc   = procedure(AItem: TObject) of object;
+  TLMDHashTableItemProcEx = procedure(AItem: TObject;
+                                      AUserData: TLMDDataTag) of object;
+
+  TLMDHashTable = class
+  private
+    FTraits:     TLMDHashTableTraitsClass;
+    FOwnItems:   Boolean;
+    FItems:      array of TObject;
+    FIndexMask:  Integer;
+    FCount:      Integer;
+
+    procedure Grow(AOldLength: Integer);
+    procedure Rehash(AOldLength: Integer);
+    procedure InsertItem(AItem: TObject);
+    function  CreateColl(AItem, ANext: TObject): TLMDHashTableColl;
+    function  DecodeEntry(ACur: TObject; out AItem, ANext: TObject;
+                          out AIsCol: Boolean): Boolean;
+  public
+    constructor Create(ATraits: TLMDHashTableTraitsClass;
+                       AOwnItems: Boolean = False);
+    destructor Destroy; override;
+
+    class function IntHash(AKey: Integer): Integer;
+    class function PtrHash(AKey: Pointer): Integer;
+    class function StrHash(const AKey: TLMDString): Integer;
+
+    procedure Clear;
+    function  Add(AItem: TObject): Boolean;
+    function  Remove(const AKey): Boolean;
+    function  Find(const AKey): TObject;
+    procedure GetAll(AResult: TList); overload;
+    procedure GetAll(AProc: TLMDHashTableItemProc); overload;
+    procedure GetAll(AProc: TLMDHashTableItemProcEx;
+                     AUserData: TLMDDataTag); overload;
+
+    procedure Update;
+
+    property Count: Integer read FCount;
+  end;
+
+implementation
+
+end.

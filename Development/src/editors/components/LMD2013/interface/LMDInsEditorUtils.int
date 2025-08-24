@@ -1,0 +1,68 @@
+unit LMDInsEditorUtils;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDInsEditorUtils unit (YB)
+--------------------------
+Unit contains base abstract class for utilites used by advanced built-in
+property editors (and by non-modal editor dialogs).
+
+Changes
+-------
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Controls, LMDTypes, LMDStrings,
+  LMDInsCst, LMDInsClass;
+
+type
+  TLMDEditorUtils = class
+  private
+    FRefCounter: Integer;
+    FIsReset:    Boolean;
+  public
+    function  AddRef: TLMDEditorUtils;
+    procedure Release(AReset: Boolean = False);
+    property  IsReset: Boolean read FIsReset;
+
+    procedure GetObjects(AResult: TList); virtual; abstract;
+    procedure SetObjects(AObjects: TList); overload; virtual; abstract;
+    procedure SetObjects(AObjects: array of TPersistent); overload;
+    procedure MarkModified; overload; virtual; abstract;
+    function  GetUniqueCompName(AComp: TComponent): TLMDString; virtual;
+  end;
+
+implementation
+
+end.

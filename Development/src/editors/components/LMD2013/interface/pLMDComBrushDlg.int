@@ -1,0 +1,37 @@
+unit pLMDComBrushDlg;
+{$I lmdcmps.inc}
+
+interface
+
+uses
+  Classes, Graphics, Forms, Controls, Dialogs,
+  Buttons, StdCtrls, ExtCtrls, pLMDColorBox;
+
+type
+  TLMDComBrushEditorDlg = class(TForm)
+    Bevel1: TBevel;
+    Label5: TLabel;
+    Label1: TLabel;
+    cmb: TComboBox;
+    LMDDrawEdge1: TBevel;
+    test: TShape;
+    btnOK: TButton;
+    btnCancel: TButton;
+    cmbc: TLMDColorBox;
+    btnColor: TSpeedButton;
+    dlgColor: TColorDialog;
+    procedure FormCreate(Sender: TObject);
+    procedure cmbcChange(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure FormActivate(Sender: TObject);
+    procedure cmbChange(Sender: TObject);
+    procedure btnColorClick(Sender: TObject);
+  private
+    FShow:Boolean;
+  public
+    Procedure SetLabels;
+  end;
+
+implementation
+
+end.

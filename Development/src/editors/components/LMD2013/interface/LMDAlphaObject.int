@@ -1,0 +1,108 @@
+unit LMDAlphaObject;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDAlphaObject unit (JH)
+------------------------
+Special object for supporting alpha blending
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs, Imglist,
+  LMDBaseController, LMDBmp, LMDCont, LMDCustomImageList, LMDObject, LMDGraph, 
+  LMDFillObject;
+
+type
+
+  //ensure that component containg this object has got an extra Notification procedure which
+  //clears this objects ImageList if it is removed!!
+
+  TLMDAlphaObject = class(TLMDObject)
+  private
+    FImageList   : TCustomImageList;
+    FStrength    : Single;
+    FImageIndex,
+    FListIndex   : Integer;
+    FTransparent : Boolean;
+    FFillObject  : TLMDFillObject;
+    FChangeLink  : TChangeLink;
+
+    procedure SetInteger (index, aValue : Integer);
+    procedure SetBoolean (index:Integer;aValue : Boolean);
+    procedure SetSingle (aValue : Single);
+    procedure SetFillObject (aValue : TLMDFillObject);
+    procedure SetImageList (aValue : TCustomImageList);
+
+    procedure GetIMLChange (Sender : TObject);
+    function IMLEmpty : Boolean;
+  protected
+    procedure GetChange (Sender : TObject); override;
+    procedure DefineProperties(Filer:TFiler); override;
+    procedure ReadIdent(Reader:TReader);
+    procedure WriteIdent(Writer:TWriter);
+    function CheckCont:Boolean;
+    function HasControl:Boolean;
+    function HasNonDefaultStrength: Boolean; //new July 02, JH    
+    property Transparent : Boolean index 0 read FTransparent write SetBoolean default false;
+  public
+    constructor Create(AOwner:TPersistent=nil); override;
+    destructor Destroy; override;
+    procedure Assign (Source : TPersistent); override;
+    function GetSetStr : String; override;
+
+    function Enabled : Boolean;
+    function GetPalette : HPalette;
+
+//    procedure RectAlphaBlend (Target : TBitmap);
+    procedure AlphaBlend (Target : TBitmap);
+    procedure ControlBlend (OriginalBack : TBitmap; ControlsRect : TRect;
+                            DestinationRect : TRect; Target : TCanvas; Src : TRect);
+  published
+    property ImageList : TCustomImageList read FImageList write SetImageList stored HasControl;
+    property ImageIndex : Integer index 0 read FImageIndex write SetInteger default 0;
+    property ListIndex : Integer index 1 read FListIndex write SetInteger default 0;
+    property Strength : Single read FStrength write SetSingle stored HasNonDefaultStrength;
+    property FillObject : TLMDFillObject read FFillObject write SetFillObject;
+  end;
+
+//procedure rudimentAlphaBlend (target, source1, source2 : TBitmap; FStrength : Byte; trans : boolean);
+
+implementation
+
+end.

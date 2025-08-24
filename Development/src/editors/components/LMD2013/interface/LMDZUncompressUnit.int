@@ -1,0 +1,268 @@
+unit LMDZUncompressUnit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDZUnCompressUnit unit - ZLib interface (AH)
+---------------------------------------------
+Decompress routines.
+Used with EldoS permission.
+
+Changes
+-------
+Release 8.0 (July 2006)
+ - Initial Release
+
+###############################################################################}
+(*
+
+  Pascal port:
+
+            EldoS SecureBlackbox Library
+
+      Copyright (c) 2002-2007 EldoS Corporation
+           http://www.secureblackbox.com
+
+  Oiriginal source code:
+
+  Copyright (C) 1995-2005 Jean-loup Gailly and Mark Adler
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+  Jean-loup Gailly        Mark Adler
+  jloup@gzip.org          madler@alumni.caltech.edu
+
+
+  The data format used by the zlib library is described by RFCs (Request for
+  Comments) 1950 to 1952 in the files http://www.ietf.org/rfc/rfc1950.txt
+  (zlib format), rfc1951.txt (deflate format) and rfc1952.txt (gzip format).
+*)
+
+interface
+
+uses
+  windows,
+ // we DON'T use SysUtils in Delphi.NET
+  SysUtils,
+
+  LMDTypes,
+  LMDProcs,
+  LMDZCommonUnit;
+
+const
+
+ {  Maximum size of dynamic tree.  The maximum found in a long but non-
+    exhaustive search was 1004 huft structures (850 for length/literals
+    and 154 for distances, the latter actually the result of an
+    exhaustive search).  The actual maximum is not known, but the
+    value below is more than safe. }
+ MANY=1440;
+ DEF_WBITS=MAX_WBITS;
+// If BMAX needs to be larger than 16, then h and x[] should be uLong.
+ BMAX=15; { maximum bit length of any code }
+
+type
+
+//  code_s = packed record
+  code = packed  record
+    op: byte;   //      /* operation, extra bits, table bits */
+    bits: byte; //      /* bits in this part of the code */
+    val: word;  //      /* offset in table or code value */
+
+  end;
+
+  TArrShr = array[0..320] of Smallint;
+  PArrShr = ^TArrShr;
+  TArrShr288 = array[0..288] of Smallint;
+  PArrShr288 = ^TArrShr;
+
+  PCode = ^code;
+  TArrCds = array[0..ENOUGH] of code;
+  PArrCds = ^TArrCds;
+  TArrCds31 = array[0..31] of code;
+  PArrCds31 = ^TArrCds31;
+  TArrCds511 = array[0..511] of code;
+  PArrCds511 = ^TArrCds511;
+  //  PPArrCds = ^PArrCds;
+
+ inflate_mode =  (
+    HEAD,       // i: waiting for magic header */
+    DICTID,     // i: waiting for dictionary check value */
+    DICT,       // waiting for inflateSetDictionary() call */
+    TYPEB,       // (גלוסעמ TYPE) i: waiting for type bits, including last-flag bit */
+    TYPEDO,     // i: same, but skip check to exit inflate on new block */
+    STORED,     // i: waiting for stored size (length and complement) */
+    SCOPY,     // i/o: waiting for input or output to copy stored block */ COPY
+    TABLE,      // i: waiting for dynamic block table lengths */
+    LENLENS,    // i: waiting for code length code lengths */
+    CODELENS,   // i: waiting for length/lit and distance code lengths */
+    LEN,        // i: waiting for length/lit code */
+    LENEXT,     // i: waiting for length extra bits */
+    DIST,       // i: waiting for distance code */
+    DISTEXT,    // i: waiting for distance extra bits */
+    MATCH,      // o: waiting for output space to copy string */
+    LIT,        // o: waiting for output space to write literal */
+    CHECK,      // i: waiting for 32-bit check value */
+    DONE,       // finished check, done -- remain here until reset */
+    BAD,        // got a data error -- remain here until reset */
+    MEM,        // got an inflate() memory error -- remain here until reset */
+    SYNC        // looking for synchronization bytes to restart inflate() */
+      );     // got an error--stay here
+
+// inflate private state
+ inflate_state = ^inflate_state_s;
+ inflate_state_s = record
+ mode :inflate_mode;   // current inflate mode
+   last : integer;      //* true if processing last block */
+   wrap : integer;      //* bit 0 true for zlib, bit 1 true for gzip */
+   havedict : integer;  //* true if dictionary provided */
+   flags : integer;     //* gzip header method and flags (0 if zlib) */
+   dmax : cardinal;     //* zlib header max distance
+   check : ulg;        //* protected copy of check value */
+   total : ulg;        //* protected copy of output count */
+    //* sliding window */
+   wbits : uInt;       // log base 2 of requested window size */
+   wsize : uInt;       //* window size or zero if not using window */
+   whave : uInt;       //* valid bytes in the window */
+   Write : uInt;       //* window write index */
+   //* bit accumulator */
+   hold : uLg;         //* input bit accumulator */
+   bits : uInt;        //* number of bits in "in" */
+   //* for string and stored block copying */
+   Length : uInt;     //* literal or length of data to copy */
+   offset : uInt;     //* distance back to copy string from */
+   //* for table and code decoding */
+   extra : uInt;     //* extra bits needed */
+   window : PAnsiChar;  //* allocated sliding window, if needed */
+   //        /* fixed and dynamic code tables */
+ //  lencode : ^code;  //  /* starting table for length/literal codes */
+   lencode : PArrCds511;  //  /* starting table for length/literal codes */
+   distcode : PArrCds31; //  /* starting table for distance codes */
+   lenbits : uInt;  //* index bits for lencode */
+   distbits : uInt; //         /* index bits for distcode */
+         //* dynamic table building */
+   ncode : uInt; //            /* number of code length code lengths */
+   nlen : uInt; //              /* number of length code lengths */
+   ndist : uInt; //            /* number of distance code lengths */
+   have : uInt;  //            /* number of code lengths in lens[] */
+ //  Newt : ^code;             /* next available space in codes[] */
+   next : PCode; // next available space in codes[]
+   lens : TArrShr;
+   work : TArrShr288;
+   codes: TArrCds;  //       /* space for code tables */
+ end;
+ //function inflateEnd(var z :TZStreamRec):integer;
+function inflateReset(var z :TZStreamRec):integer; function inflateInit_(var z :TZStreamRec;
+  const version: AnsiString; stream_size: integer): integer; function inflateInit2_(var z :TZStreamRec;w :integer;
+  const version: AnsiString; stream_size: integer): integer; function inflateEnd(var z :TZStreamRec):Integer; {   inflate decompresses as much data as possible, and stops when the input
+  buffer becomes empty or the output buffer becomes full. It may some
+  introduce some output latency (reading input without producing any output)
+  except when forced to flush.
+
+  The detailed semantics are as follows. inflate performs one or both of the
+  following actions:
+
+  - Decompress more input starting at next_in and update next_in and avail_in
+    accordingly. If not all input can be processed (because there is not
+    enough room in the output buffer), next_in is updated and processing
+    will resume at this point for the next call of inflate().
+
+  - Provide more output starting at next_out and update next_out and avail_out
+    accordingly.  inflate() provides as much output as possible, until there
+    is no more input data or no more space in the output buffer (see below
+    about the flush parameter).
+
+  Before the call of inflate(), the application should ensure that at least
+  one of the actions is possible, by providing more input and/or consuming
+  more output, and updating the next_* and avail_* values accordingly.
+  The application can consume the uncompressed output when it wants, for
+  example when the output buffer is full (avail_out == 0), or after each
+  call of inflate(). If inflate returns Z_OK and with zero avail_out, it
+  must be called again after making room in the output buffer because there
+  might be more output pending.
+
+    If the parameter flush is set to Z_SYNC_FLUSH, inflate flushes as much
+  output as possible to the output buffer. The flushing behavior of inflate is
+  not specified for values of the flush parameter other than Z_SYNC_FLUSH
+  and Z_FINISH, but the current implementation actually flushes as much output
+  as possible anyway.
+
+    inflate() should normally be called until it returns Z_STREAM_END or an
+  error. However if all decompression is to be performed in a single step
+  (a single call of inflate), the parameter flush should be set to
+  Z_FINISH. In this case all pending input is processed and all pending
+  output is flushed; avail_out must be large enough to hold all the
+  uncompressed data. (The size of the uncompressed data may have been saved
+  by the compressor for this purpose.) The next operation on this stream must
+  be inflateEnd to deallocate the decompression state. The use of Z_FINISH
+  is never required, but can be used to inform inflate that a faster routine
+  may be used for the single inflate() call.
+
+     If a preset dictionary is needed at this point (see inflateSetDictionary
+  below), inflate sets strm-adler to the adler32 checksum of the
+  dictionary chosen by the compressor and returns Z_NEED_DICT; otherwise
+  it sets strm->adler to the adler32 checksum of all output produced
+  so far (that is, total_out bytes) and returns Z_OK, Z_STREAM_END or
+  an error code as described below. At the end of the stream, inflate()
+  checks that its computed adler32 checksum is equal to that saved by the
+  compressor and returns Z_STREAM_END only if the checksum is correct.
+
+    inflate() returns Z_OK if some progress has been made (more input processed
+  or more output produced), Z_STREAM_END if the end of the compressed data has
+  been reached and all uncompressed output has been produced, Z_NEED_DICT if a
+  preset dictionary is needed at this point, Z_DATA_ERROR if the input data was
+  corrupted (input stream not conforming to the zlib format or incorrect
+  adler32 checksum), Z_STREAM_ERROR if the stream structure was inconsistent
+  (for example if next_in or next_out was NULL), Z_MEM_ERROR if there was not
+  enough memory, Z_BUF_ERROR if no progress is possible or if there was not
+  enough room in the output buffer when Z_FINISH is used. In the Z_DATA_ERROR
+  case, the application may then call inflateSync to look for a good
+  compression block.}
+function inflate(var z :TZStreamRec;f :integer):integer; function uncompress(var dest :ArrayPtr;var destLen :Cardinal; source :Bytef;sourceLen :uLong):integer; //function inflateSetDictionary(var strm: TZStreamRec; dictionary: PChar; dictLength :uInt):integer;
+//procedure DecompressBuf(const InBuf: Pointer; InBytes: Integer;
+// OutEstimate: Integer; out OutBuf: Pointer; out OutBytes: Integer);
+
+implementation
+
+end.

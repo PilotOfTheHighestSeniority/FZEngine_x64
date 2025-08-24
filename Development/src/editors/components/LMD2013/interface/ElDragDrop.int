@@ -1,0 +1,306 @@
+unit ElDragDrop;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDragDrop unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+{ OLE drag source and target }
+
+interface
+
+uses
+  Windows,
+  SysUtils,
+  Messages,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  StdCtrls,
+  ExtCtrls,
+  Clipbrd,
+  ActiveX,
+  LMDTypes,
+  Types,
+  ElComponent,
+  LMDUtils,
+  Themes,LMDThemes,
+  {$IFDEF LMD_UNICODE}
+  LMDUnicodeStrings,
+  {$endif}
+  ElXPThemedControl,
+  ElHook,
+  ElVCLUtils;
+
+type
+  {$HPPEMIT 'DECLARE_DINTERFACE_TYPE(IDropTarget)'}
+  {$HPPEMIT 'DECLARE_DINTERFACE_TYPE(IDropSource)'}
+  {$HPPEMIT 'DECLARE_DINTERFACE_TYPE(IEnumFORMATETC)'}
+
+  TDragType = (dtCopy, dtMove, dtLink, dtNone);
+  TDragTypes = set of TDragType;
+  TDragResult = (drDropCopy, drDropMove, drDropLink, drCancel, drOutMemory, drUnknown);
+
+  TDragContent = (edcText, edcBitmap, edcMetafile, edcFileList, edcOther);
+
+  TOleDragObject = class;
+
+  TTargetDragEvent = procedure(Sender : TObject; State : TDragState;
+    Source : TOleDragObject; Shift : TShiftState; X, Y : integer;
+    var DragType : TDragType) of object;
+  TTargetDropEvent = procedure(Sender : TObject; Source : TOleDragObject;
+    Shift : TShiftState; X, Y : integer; var DragType : TDragType) of object;
+  TSourceDragEvent = procedure(Sender : TObject; DragType : TDragType;
+    shift : TShiftState; var ContinueDrop : Boolean) of object;
+  TSourceDropEvent = procedure(Sender : TObject; DragResult : TDragResult) of object;
+  TOleStartDragEvent = procedure(Sender : TObject; var DragData: Pointer;
+    var DragDataType : integer; var DragDataSize : integer) of object;
+
+  TElDragDrop = class;
+
+  pFormatList = ^TFormatList;
+  TFormatList = array[0..255] of TFormatEtc;
+  TEnumFormatEtc = class(TInterfacedObject, IEnumFormatEtc)
+  private
+    fFormatList : pFormatList;
+    fFormatCount : Integer;
+    fIndex : Integer;
+  public
+    constructor Create(FormatList : pFormatList; FormatCount, Index : Integer);
+    { IEnumFormatEtc }
+    function Next(Celt : LongInt; out Elt; pCeltFetched : pLongInt) : HRESULT; stdcall;
+    function Skip(Celt : LongInt) : HRESULT; stdcall;
+    function Reset : HRESULT; stdcall;
+    function Clone(out Enum : IEnumFormatEtc) : HRESULT; stdcall;
+    destructor Destroy; override;
+  end;
+
+  TOleDragObject = class(TDragObject)
+  private
+    dataObj: IDataObject;
+    Fkeys: longint;
+    FDown: boolean;
+    FString: string;
+    FList: TStringlist;
+    {$IFDEF LMD_UNICODE}
+    FWideList: TLMDWideStringList;
+    FWideString: string;
+    {$endif}
+  protected
+    {$IFDEF LMD_UNICODE}
+    function GetWideFileList : TLMDWideStringList;
+    function GetWideString : WideString;
+    {$endif}
+    function GetFileList : TStringList;
+    function GetString : string;
+      //function GetMetafile : TMetafile;
+    function GetBitmap : TBitmap;
+    function GetDragContent : TDragContent;
+    property Keys : longint read Fkeys;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    function GetFormatData(Format : integer): Pointer;
+    function HasDataFormat(Format : integer) : boolean;
+    function DataObject : IDataObject;
+
+    property Content : TDragContent read GetDragContent;
+    property FileList : TStringList read GetFileList;
+{$IFDEF LMD_UNICODE}
+    property WideFileList : TLMDWideStringList read GetWideFileList;
+    property WideStringData: WideString read GetWideString;
+{$endif}
+    property StringData : string read GetString;
+    property Bitmap : TBitmap read GetBitmap;
+      //property Metafile : TMetafile read GetMetafile;  { Public }
+  end;
+
+  IElDropSource = class(TInterfacedObject, IDropSource, IDataObject)
+  private
+    FOwner : TElDragDrop;
+  protected
+    // IDropSource Implementation
+    function QueryContinueDrag(FEscapePressed : Bool; GrfKeyState : LongInt) : HRESULT; stdcall;
+    function GiveFeedback(dwEffect : LongInt) : HRESULT; stdcall;
+
+    function dAdvise(const FormatEtc : TFormatEtc; advf : LongInt;
+                     const advsink : IAdviseSink; out dwConnection : LongInt) : HRESULT; stdcall;
+    function dUnadvise(dwConnection : LongInt) : HRESULT; stdcall;
+    function EnumdAdvise(out EnumAdvise : IEnumStatData) : HRESULT; stdcall;
+    function GetData(const FormatEtcIn : TFormatEtc; out Medium : TStgMedium) : HRESULT;stdcall;
+    function GetDataHere(const FormatEtcIn : TFormatEtc; out Medium : TStgMedium) : HRESULT; stdcall;
+    function QueryGetData(const FormatEtc : TFormatEtc) : HRESULT;stdcall;
+    function GetCanonicalFormatEtc(const FormatEtc : TFormatEtc; out FormatEtcOut : TFormatEtc) : HRESULT; stdcall;
+    function SetData(const FormatEtc : TFormatEtc; var Medium : TStgMedium; fRelease : Bool) : HRESULT; stdcall;
+    function EnumFormatEtc(dwDirection : LongInt; out EnumFormatEtc : IEnumFormatEtc) : HRESULT; stdcall;
+    constructor Create(aOwner : TElDragDrop);
+  public
+    destructor Destroy; override;
+  end;
+
+  IElDropTarget = class(TInterfacedObject, IDropTarget)
+  private
+    FOwner   : TElDragDrop;
+    FdragObj : TOleDragObject;
+  public
+    function DragEnter(const dataObj : IDataObject; grfKeyState : Longint; pt : TPoint; var dwEffect : Longint) : HResult; stdcall;
+    function DragOver(grfKeyState : Longint; pt : TPoint; var dwEffect : Longint) : HResult; stdcall;
+    function DragLeave : HResult; stdcall;
+    function Drop(const dataObj : IDataObject; grfKeyState : Longint; pt : TPoint; var dwEffect : Longint) : HResult; stdcall;
+    constructor Create(aOwner : TElDragDrop);
+    destructor Destroy; override;
+  end;
+
+  TElDropTarget = class(TElComponent, IUnknown, IDropTarget)
+  private
+    FRefCount : Integer;
+    FTarget : TWinControl;
+    FDragObj : ToleDragObject;
+    FOnTargetDrop : TTargetDropEvent;
+    FOnTargetDrag : TTargetDragEvent;
+    FDataFormats : TStrings;
+    FHook: TElHook;
+    procedure SetTarget(newValue : TWinControl);
+    procedure AfterMessage(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+    procedure BeforeMessage(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+  protected
+    function QueryInterface(const IID : TGUID; out Obj) : HResult;override;stdcall;
+    function _AddRef : Integer; stdcall;
+    function _Release : Integer; stdcall;
+    function DragEnter(const dataObj : IDataObject; grfKeyState : Longint; pt : TPoint; var dwEffect : Longint) : HResult; stdcall;
+    function DragOver(grfKeyState : Longint; pt : TPoint; var dwEffect : Longint) : HResult; stdcall;
+    function DragLeave : HResult; stdcall;
+    function Drop(const dataObj : IDataObject; grfKeyState : Longint; pt : TPoint; var dwEffect : Longint) : HResult; stdcall;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    property DataFormats : TStrings read FDataFormats;
+    function HasDataFormat(Format : integer) : boolean;
+  published
+    property OnTargetDrag : TTargetDragEvent read FOnTargetDrag write FOnTargetDrag;
+    property OnTargetDrop : TTargetDropEvent read FOnTargetDrop write FOnTargetDrop;
+    property Target : TWinControl read FTarget write SetTarget; { Published }
+  end;
+
+  TElDragDrop = class(TElXPThemedControl)
+  private
+    FOldCursor : TCursor;
+    FPressed : boolean;
+    FOnTargetDrop : TTargetDropEvent;
+    FOnTargetDrag : TTargetDragEvent;
+    FOnPaint : TNotifyEvent;
+    FIsDropSource : Boolean;
+    FIsDropTarget : Boolean;
+    FPicture : TPicture;
+    FAutoSize : Boolean;
+    FContentLength : Integer;
+    { Private declarations }
+    FContent : Pointer;
+    FContentType : Integer;
+    FOnOleStartDrag : TOleStartDragEvent;
+    FOnSourceDrag : TSourceDragEvent;
+    FOnSourceDrop : TSourceDropEvent;
+    FElDropTarget : IDropTarget;
+    FElDropSource : IDropSource;
+    FDragTypes : TDragTypes;
+    FDataFormats : TStrings;
+
+    procedure SetContentType(newValue : Integer);
+    procedure SetContentLength(newValue : Integer);
+    procedure SetPicture(newValue : TPicture);
+    procedure SetIsDropTarget(newValue : Boolean);
+    procedure WMMouseMove(var Msg : TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMLButtonDown(var Msg : TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Msg : TWMLButtonUp); message WM_LBUTTONUP;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+  protected
+    { Protected declarations }
+    { Event triggers: }
+    procedure SetAutoSize(newValue : Boolean);override;
+    procedure TriggerSourceDropEvent(DragResult : TDragResult); virtual;
+    procedure TriggerOleStartDragEvent(var DragData : pointer; var DragDataType : integer; var DragDataSize : integer); virtual;
+    procedure TriggerSourceDragEvent(DragType : TDragType; Shift : TShiftState; var ContinueDrop : Boolean); virtual;
+    procedure Paint; override;
+    procedure OnPictureChange(Sender : TObject); virtual;
+    procedure TriggerPaintEvent; virtual;
+    procedure TriggerTargetDragEvent(State : TDragState; Source : TOleDragObject; Shift : TShiftState;
+      X, Y : integer; var DragType : TDragType); virtual;
+    procedure TriggerTargetDropEvent(Shift : TShiftState; Source : TOleDragObject;
+      X, Y : integer; var DragType : TDragType); virtual;
+    procedure WMCreate(var Message: TWMCreate); message WM_CREATE;
+    function GetThemedElement: TThemedElement; override;
+  public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+
+    property Content:Pointer read FContent; { Public }
+    property ContentType : Integer read FContentType write SetContentType; { Public }
+    property ContentLength : Integer read FContentLength write SetContentLength; { Public }
+    property DataFormats : TStrings read FDataFormats;
+
+    property Canvas;
+    property UseXPThemes;
+  published
+    { Published properties and events }
+    property DragCursor;
+    property Visible;
+    property Enabled;
+    property DragTypes : TDragTypes read FDragTypes write FDragTypes default [dtCopy, dtLink];
+    property OnOleStartDrag : TOleStartDragEvent read FOnOleStartDrag write FOnOleStartDrag;
+    property OnOleSourceDrag : TSourceDragEvent read FOnSourceDrag write FOnSourceDrag;
+    property OnSourceDrop : TSourceDropEvent read FOnSourceDrop write FOnSourceDrop;
+
+    property Picture : TPicture read FPicture write SetPicture; { Published }
+    property AutoSize : Boolean read FAutoSize write SetAutoSize default false; { Published }
+    property IsDropSource : Boolean read FIsDropSource write FIsDropSource default False; { Published }
+    property IsDropTarget : Boolean read FIsDropTarget write SetIsDropTarget default False; { Published }
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property OnPaint : TNotifyEvent read FOnPaint write FOnPaint;
+    property OnTargetDrag : TTargetDragEvent read FOnTargetDrag write FOnTargetDrag;
+    property OnTargetDrop : TTargetDropEvent read FOnTargetDrop write FOnTargetDrop;
+  end; { TDragDrop }
+
+implementation
+
+end.

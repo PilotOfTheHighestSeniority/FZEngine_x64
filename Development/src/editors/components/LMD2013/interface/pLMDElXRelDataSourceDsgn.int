@@ -1,0 +1,238 @@
+unit pLMDElXRelDataSourceDsgn;
+{$I lmdcmps.inc}
+{
+  ##############################################################################
+  # Author:             LMD Innovative (EK, AH)
+  # Created:            05/05/2005
+  # Description:
+  # State:              release
+  # Comments:
+  #---------------------------------- CHANGES ----------------------------------
+  # Author:
+  # Date:
+  # Description:
+  # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  # Author:
+  # Date:
+  # Description:
+  ##############################################################################
+}
+
+interface
+
+uses
+  Windows, Messages, SysUtils,  Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, ExtCtrls, ElPgCtl, ElXPThemedControl, StdCtrls, ElCLabel,
+  ElLabel, ElEdits, ElBtnEdit, ElCombos, ElBtnCtl, ElCheckCtl, ElPanel,
+  ElGroupBox, ElCheckItemGrp, ElListBox, ElSpin, ElPopBtn, ElDBTree,
+  ImgList, ElImgLst, pLMDElXRelationsDsgn,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  ElDBXTree,
+  LMDUtils,
+  DB,
+  LMDElDBConst,
+  TypInfo{$IFNDEF LMDCOMP9},JPEG{$ENDIF};
+
+type
+
+  TELRelDataSourceEditor = class(TComponentEditor)
+    procedure ExecuteVerb(Index : Integer); override;
+    function GetVerb(Index : Integer) : string; override;
+    function GetVerbCount : Integer; override;
+  end;
+
+  TElRelDataSourceDsgn = class(TForm)
+    Bevel1: TBevel;
+    Panel1: TPanel;
+    Panel2: TPanel;
+    ElPageControl1: TElPageControl;
+    ElTabSheet1: TElTabSheet;
+    ElTabSheet2: TElTabSheet;
+    Bevel2: TBevel;
+    Button1: TElPopupButton;
+    Button2: TElPopupButton;
+    Button3: TElPopupButton;
+    Image1: TImage;
+    ElTabSheet3: TElTabSheet;
+    Image2: TImage;
+    SimpleRootCB: TElComboBox;
+    SimpleRootFieldCB: TElComboBox;
+    SimpleDetailDataSetCB: TElComboBox;
+    SimpleDetailDisplayCB: TElComboBox;
+    SimpleMasterFieldCB: TElComboBox;
+    SimpleDetailFieldCB: TElComboBox;
+    ElCheckBox1: TElCheckBox;
+    ElEdit1: TElEdit;
+    ElCheckBox2: TElCheckBox;
+    ElEdit2: TElEdit;
+    ElCheckBox3: TElCheckBox;
+    SimpleDetailRelDisplayCB: TElComboBox;
+    SimpleDetailRelFieldCB: TElComboBox;
+    SimpleDetailRelCB: TElComboBox;
+    ElEdit3: TElEdit;
+    SimpleMasterRelFieldCB: TElComboBox;
+    SimpleMasterRelCB: TElComboBox;
+    SimpleMasterDataSetCB: TElComboBox;
+    ElTabSheet4: TElTabSheet;
+    ElTabSheet5: TElTabSheet;
+    ElTabSheet6: TElTabSheet;
+    ElLabel16: TElLabel;
+    ElLabel17: TElLabel;
+    ElRadioGroup1: TElRadioGroup;
+    ElRadioGroup2: TElRadioGroup;
+    ElCheckBox4: TElCheckBox;
+    ElLabel18: TElLabel;
+    ElEdit4: TElEdit;
+    ElLabel19: TElLabel;
+    RootCB: TElComboBox;
+    RootFieldCB: TElComboBox;
+    ElCheckBox5: TElCheckBox;
+    ElEdit5: TElEdit;
+    ElLabel22: TElLabel;
+    ElCheckBox6: TElCheckBox;
+    ElLabel23: TElLabel;
+    ElEdit6: TElEdit;
+    ElCheckBox9: TElCheckBox;
+    ElTabSheet7: TElTabSheet;
+    ElPopupButton1: TElPopupButton;
+    ElPopupButton2: TElPopupButton;
+    ElPopupButton3: TElPopupButton;
+    ElPopupButton4: TElPopupButton;
+    Shape4: TShape;
+    Shape5: TShape;
+    Shape6: TShape;
+    ElLabel7: TElLabel;
+    ElLabel30: TElLabel;
+    ElLabel3: TElLabel;
+    ElLabel21: TElLabel;
+    ElLabel2: TElLabel;
+    Shape1: TShape;
+    Shape2: TShape;
+    Shape3: TShape;
+    ElLabel8: TElLabel;
+    ElLabel6: TElLabel;
+    ElLabel5: TElLabel;
+    ElLabel4: TElLabel;
+    ElLabel15: TElLabel;
+    ElLabel1: TElLabel;
+    ElLabel31: TElLabel;
+    Image4: TImage;
+    Shape7: TShape;
+    Shape8: TShape;
+    Shape9: TShape;
+    ElLabel32: TElLabel;
+    Image5: TImage;
+    ElLabel14: TElLabel;
+    ElLabel13: TElLabel;
+    ElLabel12: TElLabel;
+    ElLabel11: TElLabel;
+    ElLabel10: TElLabel;
+    ElLabel9: TElLabel;
+    Image3: TImage;
+    Image6: TImage;
+    ElImageList1: TElImageList;
+    ActiveCB: TElCheckBox;
+    ElLabel25: TElLabel;
+    CaptionEdit: TElEdit;
+    ShowcaptionCB: TElCheckBox;
+    MasterDataSetCB: TElComboBox;
+    ElLabel20: TElLabel;
+    ElLabel24: TElLabel;
+    MasterFieldCB: TElComboBox;
+    DetailDataSetCB: TElComboBox;
+    ElLabel26: TElLabel;
+    ElLabel27: TElLabel;
+    ElLabel28: TElLabel;
+    DetailFieldCB: TElComboBox;
+    DetailDisplayCB: TElComboBox;
+    DenyDisplCB: TElCheckBox;
+    ElLabel29: TElLabel;
+    ActiveLevelEdit: TElSpinEdit;
+    ElListBox1: TListBox;
+    procedure Button1Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+    procedure Button3Click(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure ElRadioGroup1Click(Sender: TObject);
+    procedure ElCheckBox5Click(Sender: TObject);
+    procedure ElCheckBox6Click(Sender: TObject);
+    procedure ElPopupButton2Click(Sender: TObject);
+    procedure ElPopupButton1Click(Sender: TObject);
+    procedure ElPageControl1Change(Sender: TObject);
+    procedure ElPopupButton3Click(Sender: TObject);
+    procedure ElPopupButton4Click(Sender: TObject);
+    procedure ActiveCBClick(Sender: TObject);
+    procedure CaptionEditChange(Sender: TObject);
+    procedure ShowcaptionCBClick(Sender: TObject);
+    procedure MasterDataSetCBChange(Sender: TObject);
+    procedure MasterFieldCBChange(Sender: TObject);
+    procedure DetailDataSetCBChange(Sender: TObject);
+    procedure DetailFieldCBChange(Sender: TObject);
+    procedure DetailDisplayCBChange(Sender: TObject);
+    procedure DenyDisplCBClick(Sender: TObject);
+    procedure ActiveLevelEditChange(Sender: TObject);
+    procedure ElListBox1Click(Sender: TObject);
+    procedure ElRadioGroup2Click(Sender: TObject);
+    procedure ElEdit4Change(Sender: TObject);
+    procedure ElCheckBox4Click(Sender: TObject);
+    procedure RootCBChange(Sender: TObject);
+    procedure RootFieldCBChange(Sender: TObject);
+    procedure ElEdit6Change(Sender: TObject);
+    procedure ElCheckBox9Click(Sender: TObject);
+    procedure ElCheckBox1Click(Sender: TObject);
+    procedure ElEdit1Change(Sender: TObject);
+    procedure SimpleRootCBChange(Sender: TObject);
+    procedure SimpleRootFieldCBChange(Sender: TObject);
+    procedure ElEdit5Change(Sender: TObject);
+    procedure SimpleMasterDataSetCBChange(Sender: TObject);
+    procedure SimpleDetailDataSetCBChange(Sender: TObject);
+    procedure SimpleMasterFieldCBChange(Sender: TObject);
+    procedure SimpleDetailFieldCBChange(Sender: TObject);
+    procedure SimpleDetailDisplayCBChange(Sender: TObject);
+    procedure ElEdit2Change(Sender: TObject);
+    procedure ElCheckBox2Click(Sender: TObject);
+    procedure SimpleMasterRelCBChange(Sender: TObject);
+    procedure SimpleDetailRelCBChange(Sender: TObject);
+    procedure SimpleMasterRelFieldCBChange(Sender: TObject);
+    procedure SimpleDetailRelFieldCBChange(Sender: TObject);
+    procedure SimpleDetailRelDisplayCBChange(Sender: TObject);
+    procedure ElEdit3Change(Sender: TObject);
+    procedure ElCheckBox3Click(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+    AComp : TComponent;
+    DElRelDataSource : TELXRelDataSource;
+    DRelationsItem : TELXRelationsItem;
+   FDesigner : IDesigner;
+   procedure ColorTabs;
+    procedure GetData;
+    procedure SetEnabledForControl(val: Boolean);
+    procedure Initialize;
+    procedure InitializeStep;
+    procedure SetDBStr(const S: string);
+    procedure CheckFieldType;
+    procedure FinalizeStep;
+  end;
+
+var
+  ElRelDataSourceDsgn: TElRelDataSourceDsgn;
+  Step, StepCount, SelfRef : Integer;
+  Descr : array [1..7] of {$ifdef lmdcomp12}string{$else}shortstring{$endif} = (
+          'Set property for root level',
+          'Set property for first level',
+          'Set property for it level. If you wont add next level - press "Next" button, if your tree is completed - press "Close" button.',
+          'Select mode for design. In expert mode you can set all property on one list, in simple mode you can set property step-by-step.',
+          'Select tree type.',
+          'Set property for root level.',
+          'Set property for relations.');
+  Color1: array [0..3] of TColor = (TColor($00ccd7c4), TColor($00bdcaca), TColor($00bcb1c7), TColor($00d0bab7));
+  Color2: array [0..3] of TColor = (TColor($00cdd5ca), TColor($00cbd7d8), TColor($00c9c5cb), TColor($00cbc1bc));
+
+const
+  SNoSelfRefrence = 'Change to master\detail tree type because different sets are used.';
+
+implementation
+
+end.

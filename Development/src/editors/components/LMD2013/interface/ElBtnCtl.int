@@ -1,0 +1,161 @@
+unit ElBtnCtl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElBtnCtl unit
+-------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+
+  Controls,
+  Messages,
+  Windows,
+  TypInfo,
+  Graphics,
+  Menus,
+  Types,
+  Themes,
+  Forms,
+  ActnList,
+  Classes,
+
+  ElVCLUtils,
+  ElXPThemedControl,
+
+  LMDSysIn,
+  LMDGraph,
+  LMDTypes,
+  LMDUtils;
+
+type
+  TElButtonControl = class(TElXPThemedControl)
+  private
+    function IsCaptionStored: Boolean;
+    procedure CMDialogChar(var Message : TCMDialogChar); message CM_DIALOGCHAR;
+  protected
+    FTransparent  : boolean;
+    FTextDrawType : TLMDTextDrawType;
+    F2000DrawFocus: boolean;
+    F2000DrawAccel: boolean;
+
+    procedure WMMove(var Msg : TWMMove); message WM_MOVE;
+
+    procedure SetTextDrawType(newValue : TLMDTextDrawType);
+  protected
+    ClicksDisabled : boolean;
+    FCaption: TLMDString;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FMoneyFlat: Boolean;
+    FMoneyFlatActiveColor: TColor;
+    FMoneyFlatInactiveColor: TColor;
+    FMoneyFlatDownColor: TColor;
+    {$ifdef LMD_UNICODE}
+    function IsHintStored: Boolean;
+    {$endif}
+    function GetChecked : Boolean; virtual; abstract;
+    procedure SetChecked(newValue : Boolean); virtual; abstract;
+    procedure WndProc(var Message : TMessage); override;
+    procedure SetTransparent(newValue : Boolean); virtual;
+
+    function GetActionLinkClass : TControlActionLinkClass; override;
+    procedure ActionChange(Sender : TObject; CheckDefaults : Boolean); override;
+
+    property Checked : Boolean read GetChecked write SetChecked default false; { Protected }
+    property TextDrawType : TLMDTextDrawType read FTextDrawType write SetTextDrawType default tdtNormal; { Published }
+    procedure CreateParams(var Params : TCreateParams); override;
+    procedure SetCaption(Value: TLMDString);
+
+    function GetThemedElement: TThemedElement; override;
+    function GetUIStateDrawFocus: Boolean;
+    function GetUIStateDrawAccel: Boolean;
+    procedure WMUpdateUIState(var Message: TMessage); message WM_UPDATEUISTATE;
+    procedure WMChangeUIState(var Message: TMessage); message WM_CHANGEUISTATE;
+    procedure SetMoneyFlat(Value: Boolean);
+    procedure SetMoneyFlatActiveColor(Value: TColor);
+    procedure SetMoneyFlatInactiveColor(Value: TColor);
+    procedure SetMoneyFlatDownColor(Value: TColor);
+    function GetMoneyFlat: Boolean;
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+
+    procedure CMHintShow(var Message:TMessage); message CM_HINTSHOW;
+    {$endif}
+    procedure Notification(AComponent: TComponent; operation: TOperation); override;
+
+  public
+    constructor Create(Owner : TComponent); override;
+    destructor Destroy; override;
+    property Color nodefault;
+    property Caption: TLMDString read FCaption write SetCaption stored IsCaptionStored;
+    property MoneyFlat: Boolean read GetMoneyFlat write SetMoneyFlat default false;
+    property MoneyFlatActiveColor: TColor read FMoneyFlatActiveColor write
+        SetMoneyFlatActiveColor stored GetMoneyFlat;
+    property MoneyFlatInactiveColor: TColor read FMoneyFlatInactiveColor write
+        SetMoneyFlatInactiveColor stored GetMoneyFlat;
+    property MoneyFlatDownColor: TColor read FMoneyFlatDownColor write
+        SetMoneyFlatDownColor stored GetMoneyFlat;
+    property UIStateDrawFocus: Boolean read GetUIStateDrawFocus;
+    property UIStateDrawAccel: Boolean read GetUIStateDrawAccel;
+    property Transparent : boolean read FTransparent write SetTransparent default false;
+  published
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint stored IsHintStored;
+    {$endif}
+    property DoubleBuffered;
+  end;
+
+  TElButtonActionLink = class(TWinControlActionLink)
+  protected
+    FClient : TElButtonControl;
+    procedure SetCaption(const Value: string); override;
+    procedure AssignClient(AClient : TObject); override;
+    function IsCheckedLinked : Boolean; override;
+    function IsImageIndexLinked : Boolean; override;
+    procedure SetChecked(Value : Boolean); override;
+    procedure SetHint(const Value: string); override;
+    function IsCaptionLinked: Boolean; override;
+    function IsHintLinked: Boolean; override;
+  end;
+
+implementation
+
+end.

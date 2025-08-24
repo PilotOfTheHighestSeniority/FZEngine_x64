@@ -1,0 +1,610 @@
+unit LMDMlGen;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDMlGen unit (MC, AH)
+----------------------
+Markup Language Generator, used with permission of author - Mikhail Chernyshev
+
+Changes
+-------
+Release 8.0 (2007)
+ - Initial Release
+
+###############################################################################}
+
+{*******************************************************}
+{                                                       }
+{  Markup Language Generator (MlGen)                    }
+{                                                       }
+{  Full Version 2.0.4                                   }
+{                                                       }
+{  Copyright (c) 1999-2009 Mikhail Chernyshev           }
+{                                                       }
+{*******************************************************}
+
+{$ifdef ELMLGEN_ACTIVEX}
+{$R LMDMLGen.dcr}
+{$endif}
+{$define INC_SyntaxCheck}
+
+(* Language description
+
+Template parameters.
+<params>
+  <param name="Param_Name" value="ParamValue"/>
+  <param name="Param_Name">ParamValue</param>
+  <param name="Param_Name" value="ParamVa">lue</param>
+  <translation name="Translation_Table_Name" default="template|macro|all">
+    <replace string="string1" with="string2"/>
+    <replace string="string1">string2</replace>
+    <replace string="string1" with="stri">ng2</replace>
+  </translation name="Translation_Table_Name">
+</params>
+
+Loops.
+<repeat name="loop name">
+</repeat name="loop name">
+
+Macros. Tag is completely replaced.
+<macro name="macro name"/>
+
+Conditions. Either first or second part of the comlex tag is executed.
+<if name="condition name">
+<else name="condition name"/>
+</if name="condition name">
+
+Comments:
+<comment name="any_name">
+</comment name="any_name">
+or
+<comment name="any_name"/>
+
+If the line doesn't contain anything except spaces and macros which turns into empty space,
+empty line will not be generated.
+
+*)
+
+interface
+
+uses
+  SysUtils,
+  {$ifdef ELMLGEN_ACTIVEX}Windows, Messages, Forms, Controls, Graphics, {$endif}
+  LMDTypes, LMDCustomComponent, Classes;
+
+type
+  TLMDMlStringsRec = record
+    ValueName: string;
+    Value: string;
+    UserObject: TObject;
+  end;
+
+  TLMDMlArrayOfStringsRec = array of TLMDMlStringsRec;
+
+  TLMDTranslationTable = class;
+  TLMDStringParameters = class;
+  TLMDBaseMLGen = class;
+
+  TLMDMlPageEvent = procedure (Sender: TObject; PageNumb : integer) of object;
+  TLMDMlIfFoundEvent = procedure (Sender: TObject; IfName : string; TagParameters
+          : TLMDStringParameters; var ResultValue : boolean) of object;
+  TLMDMlLoopIterateEvent = procedure (Sender: TObject; LoopNumb : integer;
+          LoopName : string; TagParameters : TLMDStringParameters; var LoopDone :
+          boolean) of object;
+  TLMDMlMacroFoundEvent = procedure (Sender: TObject; MacroName : string;
+          TagParameters : TLMDStringParameters; var MacroResult : string; var
+          UseTranslationTable : boolean) of object;
+
+  TLMDMlCodeFoundEvent = procedure (Sender: TObject; CodeName: string;
+                        TagParameters: TLMDStringParameters;
+                        ClosedTag: Boolean; Code: TStringList; var CodeResult: string;
+                        var UseTranslationTable: boolean) of object;
+
+  TLMDMlWriteStringEvent = procedure (Sender: TObject; Value : string) of object;
+  TLMDMlTagFoundEvent = procedure (Sender: TObject; Tag : string; const TagClosed
+          : boolean; TagParameters : TLMDStringParameters) of object;
+  TLMDMlIsTagEvent = procedure (Sender: TObject; TagName : string; var IsTag :
+          boolean) of object;
+  TLMDMlIsTagValidEvent = procedure (Sender: TObject; aName : string;
+          TagParameters : TLMDStringParameters; var Result : boolean) of object;
+  TLMDMLTemplateNeededEvent = procedure (Sender: TObject; TemplateName : string;
+          TagParameters : TLMDStringParameters; var Result : string) of object;
+  TLMDMlObjectNotifyEvent = procedure (Sender: TObject; Value : TObject) of object;
+
+  TLMDMLGenSession = class(TPersistent)
+  private
+    FBlockName: string;
+    FBlocks: TLMDStringParameters;
+    FChildSession: TLMDMLGenSession;
+    FCommentName: string;
+    FCodeName: string;
+    FCodeBegin: Integer;
+    FCodeParams: TLMDStringParameters;
+    FIfNames: array of string;
+    {{
+    Position to Loops begin
+    }
+    FLoopBeginPos: array of integer;
+    {{
+    Position to Loops begin
+    }
+    FLoopBeginPosRzrv: array of integer;
+    {{
+    If string isn't empty, it means, that we skip all until loop end
+    }
+    FLoopBreak: string;
+    {{
+    Loops counters
+    }
+    FLoopCounters: array of integer;
+    {{
+    Loops counters
+    }
+    FLoopCountersCurrentPage: array of integer;
+    {{
+    Loops counters
+    }
+    FLoopCountersRzrv: array of integer;
+    FLoopNames: array of string;
+    FLoopNamesRzrv: array of string;
+    {{
+    Position of Loop begin in text
+    }
+    FLoopParamsBeginPos: array of integer;
+    FName: string;
+    FOwner: TLMDBaseMLGen;
+    FParentSession: TLMDMLGenSession;
+    FSessionExecuting: Boolean;
+    {{
+    For case when we have two 'if' with same name
+    }
+    FSkipIfsDownToIndex: Integer;
+    FSource: string;
+    FSrcPos: Integer;
+    FTagParameters: TLMDStringParameters;
+    FTemplate: TStrings;
+    procedure CheckEndPos;
+    function DoBlockBegin: Boolean;
+    function DoBlockEnd: Boolean;
+    function DoCodeBegin(APreparePass: Boolean = False): Boolean;
+    procedure DoCodeEnd(APreparePass: Boolean = False);
+    function DoCommentBegin: Boolean;
+    function DoCommentEnd: Boolean;
+    {{
+    Returns true if found tag is the ending of the
+    last IF being handled.
+    }
+    function DoIfDone: Boolean;
+    function DoIfElse(const LastResult : boolean): Boolean;
+    function DoIfFound(CallUserEvent : boolean): Boolean;
+    function DoIsTag(const TagName : string): Boolean;
+    {{
+    Parses tag of the macro. SrcPos variable value must be set to point to the beginning '<macro'
+    before method is called. After method call, SrcPos bust be set to point to the next symbol
+    after '>'.
+    }
+    function DoMacroFound: string;
+    function DoParamBegin(var ParamName : string; var ParamNumb : integer):
+            Boolean;
+    procedure DoParamEnd;
+    function DoParamsBegin: Boolean;
+    procedure DoParamsEnd;
+    procedure DoProcess;
+    procedure DoRepeatBegin;
+    procedure DoRepeatDone;
+    function DoRepeatSkipDone: Boolean;
+    function DoReplaceBegin(var ParamName : string; var ParamNumb : integer):
+            Boolean;
+    procedure DoReplaceEnd;
+    procedure DoTagFound(TagName : string);
+    procedure DoTranslationBegin(var TableName : string);
+    procedure DoTranslationEnd(var TableName : string);
+    procedure DoWriteInterval(const AInterval: string);
+    procedure FreeArrays;
+    procedure FreeRzrvArrays;
+    {{
+    It is assumed that we are within the tag, and we have to parse what parameters
+    the tag has. If no parameters found, then we return empty string values.
+    }
+    procedure GetTagProp(var ClosedTag: boolean; TagOptions: TLMDStringParameters);
+    procedure PrepareTemplate;
+    procedure SetTemplate(Value: TStrings);
+    procedure StartSession(const TemplateName, BlockName, TemplateText: string);
+    procedure TemplateChanged(Sender: TObject);
+  protected
+    function GetLoopIndex(const LoopName : string): Integer;
+  public
+    constructor Create(aOwner : TLMDBaseMLGen; aParentSession : TLMDMLGenSession;
+            const aName : string);
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+    {{
+    Starts template processing.
+    }
+    procedure Execute; virtual;
+    procedure ExecuteEx(BlockName : string); virtual;
+    property ChildSession: TLMDMLGenSession read FChildSession;
+    property Name: string read FName;
+    property Owner: TLMDBaseMLGen read FOwner;
+    property ParentSession: TLMDMLGenSession read FParentSession;
+    property Template: TStrings read FTemplate write SetTemplate;
+  end;
+
+  TLMDStringParameters = class(TPersistent)
+  private
+    FData: TLMDMlArrayOfStringsRec;
+    FOnObjectRemove: TLMDMlObjectNotifyEvent;
+    procedure BeforeDataClear;
+    function GetanObject(Index: Integer): TObject;
+    function GetanObjectByName(ValueName : string): TObject;
+    function GetCount: Integer;
+    function GetValue(Index: Integer): string;
+    function GetValueByName(ValueName : string): string;
+    function GetValueName(Index: Integer): string;
+    procedure SetanObject(Index: Integer; const Value: TObject);
+    procedure SetanObjectByName(ValueName : string; const Value: TObject);
+    procedure SetValue(Index: Integer; const Value: string);
+    procedure SetValueByName(ValueName : string; const Value: string);
+    procedure SetValueName(Index: Integer; const Value: string);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function AddValue(const aValueName, aValue : string; anObject1 : TObject): Integer;
+    procedure Assign(Source: TPersistent); override;
+    procedure AssignTo(Dest: TPersistent); override;
+    procedure Clear;
+    function FindItemByName(ValueName : string): Integer;
+    procedure GetNames(Strings : TStrings);
+    function GetValueByNameEx(ValueName, DefaultValue : string): string;
+    procedure RemoveValue(const Index : integer);
+    procedure RemoveValueByName(const aValueName : string);
+    procedure ReplaceValue(Index : integer; const aValue : string);
+    function ReplaceValueByName(const aValueName, aValue : string): Integer;
+    property UserObject[Index: Integer]: TObject read GetanObject write
+            SetanObject;
+    property anObjectByName[ValueName : string]: TObject read GetanObjectByName
+            write SetanObjectByName;
+    property Count: Integer read GetCount;
+    property Data: TLMDMlArrayOfStringsRec read FData;
+    property OnObjectRemove: TLMDMlObjectNotifyEvent read FOnObjectRemove write
+            FOnObjectRemove;
+    property Value[Index: Integer]: string read GetValue write SetValue;
+    property ValueByName[ValueName : string]: string read GetValueByName write
+            SetValueByName;
+    property ValueName[Index: Integer]: string read GetValueName write
+            SetValueName;
+  end;
+
+  TLMDTranslationTables = class(TCollection)
+  private
+    FDefaultForMacro: Integer;
+    FDefaultForTemplate: Integer;
+    FDefaultForCode: Integer;
+    function GetItems(Index: Integer): TLMDTranslationTable;
+    procedure SetDefaultForMacro(Value: Integer);
+    procedure SetDefaultForTemplate(Value: Integer);
+    procedure SetItems(Index: Integer; Value: TLMDTranslationTable);
+    procedure SetDefaultForCode(const Value: Integer);
+  public
+    constructor Create;
+    function Add(const TableName : string): TLMDTranslationTable;
+    procedure Assign(Source: TPersistent); override;
+    procedure Clear;
+    function FindTableByName(const TableName : string): Integer;
+    procedure GetTableNames(Strings : TStrings);
+    property DefaultForCode: Integer read FDefaultForCode write SetDefaultForCode;
+    property DefaultForMacro: Integer read FDefaultForMacro write
+            SetDefaultForMacro;
+    property DefaultForTemplate: Integer read FDefaultForTemplate write
+            SetDefaultForTemplate;
+    property Items[Index: Integer]: TLMDTranslationTable read GetItems write
+            SetItems; default;
+  end;
+
+  TLMDTranslationTable = class(TCollectionItem)
+  private
+    FName: string;
+    FTable: TLMDStringParameters;
+  public
+    constructor Create(Collection: TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+    function Translate(Source : string): string;
+    property Name: string read FName write FName;
+    property Table: TLMDStringParameters read FTable;
+  end;
+
+  {$ifdef ELMLGEN_ACTIVEX}
+  TLMDBaseMLGen = class (TCustomControl, ILMDComponent)
+  {$else}
+  TLMDBaseMLGen = class (TLMDCustomComponent)
+  {$endif}
+  private
+    FCancelJob: Boolean;
+    FCode: TStrings;
+    FCurrentSession: TLMDMLGenSession;
+    FCustomTagNames: TStrings;
+    {{
+    This flag is set to true when next output file is being open;
+    Further this flag is set to false when a point is found from where the command
+    for opening a new file was called.
+    This point is assumed to be found when the last iteration where opening of the
+    next file was demanded is found.  If there were no loops at this moment,
+    then the flag will be set to false immediately when output file is open.
+    }
+    FEnteringInNextPage: Boolean;
+    FExecuting: Boolean;
+{$ifdef ELMLGEN_ACTIVEX}
+    FIcon: TBitmap;
+{$endif}
+    FNewPageProcessing: Boolean;
+    FPageCount: Integer;
+    FParameters: TLMDStringParameters;
+    FRootSession: TLMDMLGenSession;
+    {{
+    Controls Execute method. If set to true, the Execute method checks template syntax,
+    otherwise Execute runs normally.
+    }
+    FSyntaxCheck: Boolean;
+    FTagPrefix: string;
+    {{
+    Is used while parsing template parameters.
+    }
+    FTranslationTable: TLMDTranslationTable;
+    FTranslationTables: TLMDTranslationTables;
+    procedure DoNextPage;
+    function GetBlocks: TLMDStringParameters;
+    function GetLoopCount: Integer;
+    function GetLoopCounter(Index: Integer): Integer;
+    function GetLoopCountersCurrentPage(Index: Integer): Integer;
+    function GetLoopCountersCurrentPageStr(LoopName : string): Integer;
+    function GetLoopCounterStr(LoopName : string): Integer;
+    function GetLoopName(Index: Integer): string;
+    function GetTemplate: TStrings;
+    procedure SetCustomTagNames(Value: TStrings);
+    procedure SetTagPrefix(const Value: string);
+    procedure SetTemplate(Value: TStrings);
+  protected
+    procedure AfterExecute; virtual; abstract;
+    procedure BeforeExecute; virtual; abstract;
+    {{
+    Calculates the part to be processed
+    }
+    procedure IfFound(IfName : string; TagParameters : TLMDStringParameters; var
+            ResultValue : boolean); virtual; abstract;
+    procedure IsIfValid(aName : string; TagParameters : TLMDStringParameters; var
+            Result : boolean); virtual;
+    procedure IsLoopValid(aName : string; TagParameters : TLMDStringParameters;
+            var Result : boolean); virtual;
+    procedure IsMacroValid(aName : string; TagParameters : TLMDStringParameters;
+            var Result : boolean); virtual;
+    procedure IsTag(TagName : string; var IsTag : boolean); virtual;
+    {{
+    One of the loops starts new iteration. The user can interrupt loop execution
+    }
+    procedure LoopIteration(LoopNumb: integer; LoopName: string; TagParameters
+            : TLMDStringParameters; var LoopDone : boolean); virtual; abstract;
+    {{
+    Code detected
+    }
+    procedure CodeFound(CodeName: string; TagParameters: TLMDStringParameters;
+                        ClosedTag: Boolean; Code: TStringList; var CodeResult: string;
+                        var UseTranslationTable: boolean); virtual; abstract;
+    {{
+    Macro detected
+    }
+    procedure MacroFound(MacroName : string; TagParameters : TLMDStringParameters;
+            var MacroResult : string; var UseTranslationTable : boolean);
+            virtual; abstract;
+    procedure PageBegin(PageNumb : integer); virtual; abstract;
+    procedure PageEnd(PageNumb : integer); virtual; abstract;
+    procedure ProcessMessages; virtual;
+    procedure TagFound(Tag : string; const TagClosed : boolean; TagParameters :
+            TLMDStringParameters); virtual;
+    procedure TemplateNeeded(TemplateName : string; TagParameters :
+            TLMDStringParameters; var Result : string); virtual;
+    procedure WriteString(Value : string); virtual; abstract;
+    property CurrentSession: TLMDMLGenSession read FCurrentSession;
+    property RootSession: TLMDMLGenSession read FRootSession;
+{$ifdef ELMLGEN_ACTIVEX}
+    procedure Paint; override;
+    procedure Resize; override;
+{$endif}
+  public
+    constructor Create(AOwner: TComponent); override;
+    constructor CreateFrom(AOwner: TLMDBaseMLGen);
+    destructor Destroy; override;
+    procedure Init; virtual;
+    procedure Abort; virtual;
+    procedure Assign(Source: TPersistent); override;
+    {{
+    Starts template processing.
+    }
+    procedure Execute; virtual;
+    procedure ExecuteEx(BlockName : string); virtual;
+    function GetLoopIndex(const LoopName : string): Integer;
+    procedure LoopBreak(LoopName : string);
+    procedure LoopContinue(LoopName : string);
+    procedure NextPage;
+    procedure SyntaxCheck; virtual;
+    property Blocks: TLMDStringParameters read GetBlocks;
+    property Code: TStrings read FCode;
+    property CustomTagNames: TStrings read FCustomTagNames write
+            SetCustomTagNames;
+    property Executing: Boolean read FExecuting;
+    {{
+    The number of loops that we are currently "in"
+    }
+    property LoopCount: Integer read GetLoopCount;
+    {{
+    Provides access to loop iteration counters. The oughtermost loop has index
+    0.
+    }
+    property LoopCounter[Index: Integer]: Integer read GetLoopCounter;
+    {{
+    Provides access to loop iteration counters that count iterations on the
+    current page. The oughtermost loop has index 0.
+    }
+    property LoopCountersCurrentPage[Index: Integer]: Integer read
+            GetLoopCountersCurrentPage;
+    property LoopCountersCurrentPageStr[LoopName : string]: Integer read
+            GetLoopCountersCurrentPageStr;
+    property LoopCounterStr[LoopName : string]: Integer read GetLoopCounterStr;
+    property LoopName[Index: Integer]: string read GetLoopName;
+    property PageCount: Integer read FPageCount;
+    property Parameters: TLMDStringParameters read FParameters;
+    property TagPrefix: string read FTagPrefix write SetTagPrefix;
+    property Template: TStrings read GetTemplate write SetTemplate;
+    property TranslationTables: TLMDTranslationTables read FTranslationTables;
+  end;
+
+  TLMDCustomMLGen = class(TLMDBaseMLGen)
+  private
+    FOnAfterExecute: TNotifyEvent;
+    FOnBeforeExecute: TNotifyEvent;
+    FOnIfFound: TLMDMlIfFoundEvent;
+    FOnIsIfValid: TLMDMlIsTagValidEvent;
+    FOnIsLoopValid: TLMDMlIsTagValidEvent;
+    FOnIsMacroValid: TLMDMlIsTagValidEvent;
+    FOnIsTag: TLMDMlIsTagEvent;
+    FOnLoopIteration: TLMDMlLoopIterateEvent;
+    FOnCodeFound: TLMDMlCodeFoundEvent;
+    FOnMacroFound: TLMDMlMacroFoundEvent;
+    FOnPageBegin: TLMDMlPageEvent;
+    FOnPageEnd: TLMDMlPageEvent;
+    FOnProcessMessages: TNotifyEvent;
+    FOnTagFound: TLMDMlTagFoundEvent;
+    FOnTemplateNeeded: TLMDMLTemplateNeededEvent;
+    FOnWriteString: TLMDMlWriteStringEvent;
+  protected
+    procedure AfterExecute; override;
+    procedure BeforeExecute; override;
+    procedure IfFound(IfName : string; TagParameters : TLMDStringParameters; var
+            ResultValue : boolean); override;
+    procedure IsIfValid(aName : string; TagParameters : TLMDStringParameters; var
+            Result : boolean); override;
+    procedure IsLoopValid(aName : string; TagParameters : TLMDStringParameters;
+            var Result : boolean); override;
+    procedure IsMacroValid(aName : string; TagParameters : TLMDStringParameters;
+            var Result : boolean); override;
+    procedure IsTag(TagName : string; var IsTag : boolean); override;
+    procedure LoopIteration(LoopNumb: integer; LoopName: string; TagParameters
+            : TLMDStringParameters; var LoopDone : boolean); override;
+
+    procedure CodeFound(CodeName: string; TagParameters: TLMDStringParameters;
+                        ClosedTag: Boolean; Code: TStringList; var CodeResult: string;
+                        var UseTranslationTable: boolean); override;
+
+    procedure MacroFound(MacroName : string; TagParameters : TLMDStringParameters;
+            var MacroResult : string; var UseTranslationTable : boolean);
+            override;
+
+    procedure PageBegin(PageNumb : integer); override;
+    procedure PageEnd(PageNumb : integer); override;
+    procedure ProcessMessages; override;
+    procedure TagFound(Tag : string; const TagClosed : boolean; TagParameters :
+            TLMDStringParameters); override;
+    procedure TemplateNeeded(TemplateName : string; TagParameters :
+            TLMDStringParameters; var Result : string); override;
+    procedure WriteString(Value : string); override;
+    property OnAfterExecute: TNotifyEvent read FOnAfterExecute write
+            FOnAfterExecute;
+    property OnBeforeExecute: TNotifyEvent read FOnBeforeExecute write
+            FOnBeforeExecute;
+    property OnIfFound: TLMDMlIfFoundEvent read FOnIfFound write FOnIfFound;
+    property OnIsIfValid: TLMDMlIsTagValidEvent read FOnIsIfValid write
+            FOnIsIfValid;
+    property OnIsLoopValid: TLMDMlIsTagValidEvent read FOnIsLoopValid write
+            FOnIsLoopValid;
+    property OnIsMacroValid: TLMDMlIsTagValidEvent read FOnIsMacroValid write
+            FOnIsMacroValid;
+    property OnIsTag: TLMDMlIsTagEvent read FOnIsTag write FOnIsTag;
+    property OnLoopIteration: TLMDMlLoopIterateEvent read FOnLoopIteration write
+            FOnLoopIteration;
+    property OnCodeFound: TLMDMlCodeFoundEvent read FOnCodeFound write FOnCodeFound;
+    property OnMacroFound: TLMDMlMacroFoundEvent read FOnMacroFound write
+            FOnMacroFound;
+    property OnPageBegin: TLMDMlPageEvent read FOnPageBegin write FOnPageBegin;
+    property OnPageEnd: TLMDMlPageEvent read FOnPageEnd write FOnPageEnd;
+    property OnProcessMessages: TNotifyEvent read FOnProcessMessages write
+            FOnProcessMessages;
+    property OnTagFound: TLMDMlTagFoundEvent read FOnTagFound write FOnTagFound;
+    property OnTemplateNeeded: TLMDMLTemplateNeededEvent read FOnTemplateNeeded
+            write FOnTemplateNeeded;
+    property OnWriteString: TLMDMlWriteStringEvent read FOnWriteString write
+            FOnWriteString;
+  end;
+
+  TLMDMLGen = class(TLMDCustomMLGen)
+  published
+    property About;
+    property CustomTagNames;
+    property OnAfterExecute;
+    property OnBeforeExecute;
+    property OnIfFound;
+    property OnIsIfValid;
+    property OnIsLoopValid;
+    property OnIsMacroValid;
+    property OnIsTag;
+    property OnLoopIteration;
+    property OnCodeFound;
+    property OnMacroFound;
+    property OnPageBegin;
+    property OnPageEnd;
+    property OnProcessMessages;
+    property OnTagFound;
+    property OnTemplateNeeded;
+    property OnWriteString;
+    property TagPrefix;
+    property Template;
+  end;
+
+  ELMDMlGenException = class(Exception)
+  private
+    FMlGen: TLMDBaseMLGen;
+  public
+    constructor Create(MlGen : TLMDBaseMLGen; Msg: string);
+    property MlGen: TLMDBaseMLGen read FMlGen;
+  end;
+
+{$ifndef HAS_ALSTRTOOLS}
+function CheckPath (InpPath : string; IsPath : boolean) : string;
+function SetStrWidth(Value : string; Width : integer) : string;
+function GetWordEx(S : string; var CharNumb : integer; Breaks : TSysCharSet) : string;
+function GetPosOfNewString(const Value : string; CurPos : Integer) : Integer;
+procedure GetTextLineByStringPos(const Value : string; ValuePos: integer; var Line,
+  CharPos: Integer);
+function PosEx(const substr : String; const s : String; EndPos, BegPos : Integer) : Integer;
+{$endif}
+
+implementation
+
+end.

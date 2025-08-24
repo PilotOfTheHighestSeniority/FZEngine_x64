@@ -1,0 +1,756 @@
+unit ElHeader;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHeader unit
+-------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+[*] ver=-15 for tiburon
+
+Januar 2008 (EK)
+
+[*] In TElHeaderSections.WriteData ver =-14 (decremented) because header
+    behaviour was changed. RightAligned mode redesigned.
+
+December 2007 (EK):
+
+[*] In TElHeaderSections.WriteData ver =-13 (decremented) to solve bug with Text
+    and Hint propertyes read\write.
+###############################################################################}
+
+interface
+
+uses
+  Types, Windows, Messages, Graphics, Controls, CommCtrl,
+  Forms, Dialogs, Menus, ExtCtrls, StdCtrls, Math, ImgList, SysUtils, Classes, TypInfo,
+  Themes, UxTheme,
+  ElIni, ElImgFrm, ElCombos, ElXPThemedControl, ElStyleMan, ElVCLUtils,
+  LMDClass, LMDThemes, LMDSysIn, LMDDebugUnit, LMDUtils, LMDStrings, LMDBmp,
+  LMDProcs, LMDObjectList, LMDUnicodeStrings, LMDHTMLUnit, LMDTypes, LMDGraphUtils, LMDFiles;
+
+const
+  DefaultHeaderSectionWidth = 120;
+
+type
+  TElSectionStyle = (elhsText, elhsOwnerDraw, elhsPictureOnly, elhsImageIndex);
+
+  TElSSortMode = (hsmNone, hsmAscend, hsmDescend);
+
+  TElSAlignment = (hsaLeft, hsaCenter, hsaRight);
+
+  TElHResizingStates = (trsBegin, trsMove, trsEnd);
+
+  TSectionChangeMode = (scmCaption, scmFieldName, scmFieldType,
+    scmAlign, scmStyle, scmEditable, scmPassword);
+
+  TElSectionPart = (espResizeArea, espText, espExpandSign, espLookupSign, espFilterSign);
+
+  TAdjustCondition = (acAll,acAutoSizedOnly);
+
+  TElFieldType = (
+    sftCustom, // custom field
+    sftText, // text field
+    sftNumber, // Integer numbers
+    sftFloating, // Floating numbers
+    sftDateTime, // DateTime
+    sftDate, // Date
+    sftTime, // Time
+    sftPicture, // Picture
+    sftEnum,  // enumeration
+    sftBLOB,  // BLOB data
+    sftUndef, // undefined field
+    sftBool,   // boolean field
+    sftCurrency, // currency
+    sftMemo   // Memo, multiline text
+  );
+
+  TElFieldTypes = set of TElFieldType;
+
+  EElHeaderError = class(Exception);
+
+type
+  TCustomElHeader = class;
+  TElHeaderSection = class;
+
+  TElHeaderSectionEvent = procedure(Sender: TCustomElHeader; Section: TElHeaderSection) of object;
+
+  TElHeaderLookupEvent = procedure(Sender: TObject; Section: TElHeaderSection; var Text: TElFString) of object;
+  TElHeaderLookupDoneEvent = procedure(Sender: TObject;
+    Section: TElHeaderSection;
+    Text: TElFString;
+    Accepted: boolean) of object;
+
+  TElHeaderSection = class(TPersistent)
+  private
+    procedure DoSetWidth(Value: integer);
+    procedure SetHint(const Value: TLMDString);
+  protected
+    FFilterIsActive: Boolean;
+    FFilterEnabled: Boolean;
+    FHint: TLMDString;
+
+    FTextLayout: TTextLayout;
+    FUseMainStyle: Boolean;
+    FFontColor: TColor;
+    FColor: TColor;
+    FParentColor: Boolean;
+    FLookupEnabled: boolean;
+    FExpandable: Boolean;
+    FExpanded: Boolean;
+    FParentSection: TElHeaderSection;
+    FParentIdx: integer;
+    FPopupMenu: TPopupMenu;
+    FPopupName: String;
+    FResizable: Boolean;
+    FClickSelect: Boolean;
+    FProtected: Boolean;
+    FFieldName: string;
+    FFieldType: TElFieldType;
+    FEditable: Boolean;
+    FImageIndex: Integer;
+    FPicAlign: TElSAlignment;
+    FIntTag,
+    FIndex: integer;
+    FTag: Integer;
+    FStyle: TElSectionStyle;
+    FWidth: integer;
+    FMinWidth,
+      FMaxWidth: integer;
+    FSortMode: TElSSortMode;
+    FAllowClick: boolean;
+    FAlignment: TElSAlignment;
+    FText: TLMDString;
+    FData: pointer;
+    FOwner: TCustomElHeader;
+    FLookupHist: TLMDMemoryStrings;
+    FAutoSize: boolean;
+
+    FStickySize: single;
+    ASaveSize: integer;
+    FOnResize: TNotifyEvent;
+    FShowSortMark: Boolean;
+
+    procedure SetWidth(value: integer); virtual;
+    function GetWidth: integer; virtual;
+    function GetTop: integer; virtual;
+    function GetBottom: integer; virtual;
+    function GetLeft: integer; virtual;
+    function GetRight: integer; virtual;
+    procedure SetMaxWidth(value: integer);
+    procedure SetMinWidth(value: integer);
+    function GetText: TLMDString; virtual;
+    procedure SetText(value: TLMDString); virtual;
+    procedure SetStyle(value: TElSectionStyle);
+    procedure SetSortMode(value: TElSSortMode); virtual;
+    procedure SetAlignment(value: TElSAlignment); virtual;
+    procedure SetVisible(value: boolean);
+
+    function GetIndex: integer; virtual;
+    function GetPosition: Integer;virtual;
+    procedure SetImageIndex(newValue: Integer);
+    procedure SetProtected(newValue: Boolean);
+    procedure SetExpandable(newValue: Boolean);
+    procedure SetExpanded(newValue: Boolean);
+    procedure SetParentSection(newValue: TElHeaderSection);
+    function GetParentSection: TElHeaderSection;
+    procedure SetPopupMenu(newValue: TPopupMenu);
+    function GetVisible: boolean;
+    procedure SetLookupEnabled(newValue: boolean);
+    procedure SetParentColor(newValue: Boolean);
+    procedure SetColor(newValue: TColor);
+    procedure SetFontColor(newValue: TColor);
+    procedure SetUseMainStyle(newValue: Boolean);
+    procedure SetTextLayout(newValue: TTextLayout);
+    procedure SetFilterEnabled(newValue: Boolean);
+    procedure SetFilterIsActive(newValue: Boolean);
+    procedure SetLookupList(newValue: TLMDMemoryStrings);
+    procedure SetAutoSize(newValue: boolean);
+    function GetLocked: boolean;
+    procedure SetShowSortMark(Value: Boolean);
+  protected
+    FVisible: boolean;
+    procedure SetIndex(Value: integer);virtual;
+    procedure SetFieldName(newValue: string); virtual;
+    procedure SetFieldType(newValue: TElFieldType); virtual;
+    procedure SetEditable(newValue: boolean); virtual;
+    procedure SetResizable(newValue: boolean); virtual;
+    procedure SetSaveSize(newValue: integer);
+    property FSaveSize: integer read ASaveSize write SetSaveSize default -1;
+    function GetOwner: TPersistent; override;
+    property OnResize: TNotifyEvent read FOnResize write FOnResize;
+  public
+    constructor Create(AOwner: TCustomElHeader);
+    destructor Destroy; override;
+    procedure UpdateSection; virtual;
+    procedure Assign(source: TPersistent); override;
+    procedure ShowLookup; virtual;
+    property Index: integer read GetIndex;
+    property Top: Integer read GetTop;
+    property Bottom: Integer read GetBottom;
+    property Left: integer read GetLeft;
+    property Right: integer read GetRight;
+    property Position: Integer read GetPosition; { Public }
+    property Data: pointer read FData write FData;
+
+    property Locked: boolean read GetLocked;
+
+    property Owner: TCustomElHeader read FOwner;
+  published
+    property Text: TLMDString read GetText write SetText;
+    property Style: TElSectionStyle read FStyle write SetStyle default ElhsText;
+    property Width: integer read GetWidth write SetWidth;
+    property MaxWidth: integer read FMaxWidth write SetMaxWidth default 10000;
+    property MinWidth: integer read FMinWidth write SetMinWidth default 0;
+    property SortMode: TElSSortMode read FSortMode write SetSortMode;
+    property AllowClick: boolean read FAllowClick write FAllowClick default True;
+    property Alignment: TElSAlignment read FAlignment write SetAlignment default hsaLeft;
+    property PictureAlign: TElSAlignment read FPicAlign write FPicAlign;
+    property Visible: boolean read GetVisible write SetVisible;
+    property ImageIndex: Integer read FImageIndex write SetImageIndex default -1; { Published }
+    property FieldName: string read FFieldName write SetFieldName; { Public }
+    property FieldType: TElFieldType read FFieldType write SetFieldType default sftText; { Public }
+    property Editable: Boolean read FEditable write SetEditable; { Public }
+    property Password: Boolean read FProtected write SetProtected default False; { Public }
+    property Resizable: Boolean read FResizable write SetResizable default True; { Public }
+    property ClickSelect: Boolean read FClickSelect write FClickSelect default True; { Public }
+    property Expandable: Boolean read FExpandable write SetExpandable;
+    property Expanded: Boolean read FExpanded write SetExpanded;
+    property ParentSection: TElHeaderSection read GetParentSection write SetParentSection;
+    property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
+    property LookupEnabled: boolean read FLookupEnabled write SetLookupEnabled;
+    property LookupHistory: TLMDMemoryStrings read FLookupHist write SetLookupList;
+    property ParentColor: Boolean read FParentColor write SetParentColor default True;
+    property Color: TColor read FColor write SetColor;
+    property FontColor: TColor read FFontColor write SetFontColor;
+    property UseMainStyle: Boolean read FUseMainStyle write SetUseMainStyle;
+    property TextLayout: TTextLayout read FTextLayout write SetTextLayout default tlCenter;
+    property FilterEnabled: Boolean read FFilterEnabled write SetFilterEnabled; { Public }
+    property FilterIsActive: Boolean read FFilterIsActive write SetFilterIsActive; { Published }
+    property Hint: TLMDString read FHint write SetHint;
+    property AutoSize: boolean read FAutoSize write SetAutoSize;
+    property ShowSortMark: Boolean read FShowSortMark write SetShowSortMark default True;
+    property Tag: Integer read FTag write FTag;
+  end;
+
+  TElHeaderSections = class(TPersistent)
+  private
+    FVer13: Boolean;
+  protected
+    FList: TLMDObjectList;
+    FOwner: TCustomElHeader;
+    FForceReindexInAssign: boolean;
+    function GetSectionsOrder: string; virtual;
+    procedure SetSectionsOrder(newValue: string); virtual;
+    function GetCount: integer; virtual;
+    function GetSectionByIntTag(IntTag: integer): TElHeaderSection; virtual;
+    function GetSection(index: integer): TElHeaderSection; virtual;
+    procedure SetSection(index: integer; Section: TElHeaderSection); virtual;
+    function GetSectionByPos(index: integer): TElHeaderSection; virtual;
+    procedure WriteData(Stream: TStream); virtual;
+    procedure IntReadData(Stream: TStream; ClearCurrent: boolean); virtual;
+    procedure ReadData(Stream: TStream); virtual;
+    procedure FrameReadData(Stream: TStream); virtual;
+    procedure DefineProperties(Filer: TFiler); override;
+    function LastVisibleSection: TElHeaderSection;
+    function GetPrevVisibleSection(Section: TElHeaderSection): TElHeaderSection;
+    function FindSection(tag: integer): TElHeaderSection; virtual;
+    function GetOwner: TPersistent; override;
+  public
+    constructor Create(AOwner: TCustomElHeader);
+    destructor Destroy; override;
+    procedure Clear; virtual;
+
+    function CreateSection: TElHeaderSection; virtual;
+    procedure Assign(source: TPersistent); override;
+    function AddSection: TElHeaderSection; virtual;
+    function InsertSection(index: integer): TElHeaderSection; virtual;
+    procedure DeleteSection(Section: TElHeaderSection); virtual;
+    procedure MoveSection(Section: TElHeaderSection; NewPos: integer); virtual;
+    procedure LoadFromStream(Stream: TStream);
+    procedure SaveToStream(Stream: TStream);
+    procedure SaveToFile(FileName: TLMDString);virtual;
+    procedure LoadFromFile(FileName: TLMDString);virtual;
+    procedure Reindex; virtual;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+
+    property Owner: TCustomElHeader read FOwner;
+    property Count: integer read GetCount;
+    property ItemByPos[Index: integer]: TElHeaderSection read GetSectionByPos;
+    property ForceReindexInAssign: boolean read FForceReindexInAssign write FForceReindexInAssign default true;
+    property Item[Index: integer]: TElHeaderSection read GetSection write SetSection; default;
+  published
+    property SectionsOrder: string read GetSectionsOrder write SetSectionsOrder stored False; { Protected }
+  end;
+
+  TMeasureSectionEvent = procedure(Sender: TObject; Section: TElHeaderSection; var Size: TPoint) of object;
+
+  TElSectionRedrawEvent = procedure(Sender: TCustomElHeader;
+    Canvas: TCanvas; Section: TElHeaderSection; R: TRect; Pressed: boolean) of object;
+  TElSectionResizingEvent = procedure(Sender: TCustomElHeader;
+    Section: TElHeaderSection; State: TElHResizingStates; Width: integer) of object;
+  TElSectionMoveEvent = procedure(Sender: TCustomElHeader;
+    Section: TElHeaderSection; OldPos, NewPos: integer) of object;
+  TPictureNeededEvent = procedure(Sender: TCustomElHeader; Section: TElHeaderSection; var ImageIndex: integer) of object;
+  TSectionChangeEvent = procedure(Sender: TCustomElHeader; Section: TElHeaderSection; Change: TSectionChangeMode) of object;
+
+  TCustomElHeader = class(TElXPThemedControl)
+  private
+    FOnImageNeededEx: TLMDHTMLImageNeededEvent;
+  protected
+    FMouseInControl: Boolean;
+    FWrapCaptions: Boolean;
+//    FLockedSection: TElHeaderSection;
+    FFixedColWidth: Integer;
+
+    FHPos: Integer;
+    FInvertSortArrows: Boolean;
+    FFlat: Boolean;
+
+    FImgFormChLink: TImgFormChangeLink;
+    FImgForm: TElImageForm;
+
+    FActiveFilterColor: TColor;
+    FOnFilterCall: TElHeaderSectionEvent;
+    FOnSectionAutoSize: TElHeaderSectionEvent;
+    FFilterColor: TColor;
+    FLockHeight: Boolean;
+    FRightAlignedText: Boolean;
+    FRightAlignedOrder: Boolean;
+    FStickySections: Boolean;
+    FMoveOnDrag: Boolean;
+
+    FStorage: TElIniFile;
+    FStoragePath: string;
+
+    FImages: TCustomImageList;
+    FAlphaImages: TCustomImageList;
+
+    FImageChangeLink: TChangeLink;
+    FAlphaImageChangeLink: TChangeLink;
+    FSections: TElHeaderSections;
+    FTracking: boolean;
+    FAllowDrag: boolean;
+    FPainting: boolean;
+    DragBmp,
+    SaveBmp,
+    DragBmpMask: TBitmap;
+    DragRect: TRect;
+    FDragCoord: TPoint;
+    FLookup: TElComboBox;
+    FLookupStyle: TComboBoxStyle;
+    FPressCoord: TPoint;
+    FPressed: boolean;
+    FPressedItem: TElHeaderSection;
+    FHintSection,
+    FLookupSection,
+      FTrackSection: TElHeaderSection;
+    FResizing: boolean;
+    FResizeSection: TElHeaderSection;
+    FDropSrc,
+      FDropTrg: TElHeaderSection;
+    FHeaderLine: integer;
+    FLineTab: integer;
+    FResizeOnDrag: boolean;
+    FHeaderLineVis: boolean;
+    FIgnoreLookupChange: boolean;
+    FDoingLookup: boolean;
+    FLineDC: HDC;
+    FFocusedCtl: THandle;
+    LoadingCount: integer;
+    DeletionHappened,
+    AdditionHappened: boolean;
+
+    FInStick: boolean;
+    FOldWidth: integer;
+    FUpdateCount: integer;
+
+    FRender: TLMDHTMLRender;
+
+    FOnSectionClick: TElHeaderSectionEvent;
+    FOnSectionResize: TElHeaderSectionEvent;
+    FOnSectionDraw: TElSectionRedrawEvent;
+
+    FOnSectionResizing: TElSectionResizingEvent;
+    FOnSectionDelete: TElHeaderSectionEvent;
+    FOnSectionMove: TElSectionMoveEvent;
+    FOnSectionReindex: TElSectionMoveEvent;
+    FOnVisibleChange: TElHeaderSectionEvent;
+    FOnPictureNeeded: TPictureNeededEvent;
+    FOnSectionChange: TSectionChangeEvent;
+    FOnSectionCreate: TElHeaderSectionEvent;
+    FOnHeaderLookup: TElHeaderLookupEvent;
+    FOnHeaderLookupDone: TElHeaderLookupDoneEvent;
+    FOnSectionExpand: TElHeaderSectionEvent;
+    FOnSectionCollapse: TElHeaderSectionEvent;
+    FOnMeasureSection: TMeasureSectionEvent;
+    FDefaultWidth: Integer;
+
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FMultiSort: Boolean;
+    FFixedColNum: Integer;
+    FColumnsWidth: Integer;
+
+    procedure CancelOldRightAlignedOrder;virtual;
+    function GetLockedSection: TElHeaderSection;
+    procedure DrawLine(Restore: boolean);
+
+    procedure AllocateLineDC;
+    procedure ReleaseLineDC;
+
+    function GetColumnsWidth: integer; virtual;
+    procedure RecalcColumnsWidth; virtual;
+    procedure InvalidateRight(value: integer); virtual;
+    procedure SetTracking(newValue: boolean);
+
+    procedure IntMouseEnter;
+    procedure IntMouseLeave;
+    procedure IntSize;
+    procedure IntExit;
+
+    procedure IntLButtonDown(XPos, YPos: SmallInt);virtual;
+    procedure IntLButtonUp(XPos, YPos: SmallInt);virtual;
+    function  IntRButtonDown(XPos, YPos: SmallInt): boolean;
+    function  IntRButtonUp(XPos, YPos: SmallInt): boolean;
+    procedure IntMouseMove(XPos, YPos: SmallInt); virtual;
+    procedure IntLButtonDblClick(XPos, YPos: SmallInt);
+    function  IntHintShow(var HintInfo: THintInfo): Boolean;
+    procedure CMDrag(var Message: TCMDrag); message CM_DRAG;
+    procedure CMFontChanged(var Msg: TMessage); message CM_FONTCHANGED;
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMRButtonDown(var Msg: TWMRButtonDown); message WM_RBUTTONDOWN;
+    procedure WMSize(var Msg: TWMSize); message WM_SIZE;
+    procedure WMRButtonUp(var Msg: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure WMLButtonDblClk(var Msg: TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
+    procedure CMHintShow(var Msg: TCMHintShow); message CM_HINTSHOW;
+    procedure CMSysColorChange(var Msg: TMessage); message CM_SYSCOLORCHANGE;
+    procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+    procedure WMCancelMode(var Msg: TWMCancelMode); message WM_CANCELMODE;
+    procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Message: TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure CMExit(var Msg: TCMExit); message CM_EXIT;
+    procedure SetSections(value: TElHeaderSections);
+    procedure SetImages(newValue: TCustomImageList);
+    procedure SetAlphaImages(newValue: TCustomImageList);
+    procedure OnImageListChange(Sender: TObject);
+    procedure GetDragImage(XPos: Integer);virtual;
+
+    procedure SetLookupStyle(Value: TComboBoxStyle);
+    procedure SetStorage(newValue: TElIniFile);
+//    function RigthAndHaveGutter: Boolean;virtual;
+    procedure EditExit(Sender: TObject);
+    procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure EditKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure EditChange(Sender: TObject);
+    procedure SetStickySections(newValue: Boolean);
+    procedure AdjustHeaderHeight; virtual;
+    procedure AdjustStickySize(Caller: TElHeaderSection);
+    function IsLoading: Boolean;
+    procedure SetRightAlignedText(newValue: Boolean);
+    procedure SetRightAlignedOrder(newValue: Boolean);virtual;
+    procedure SetLockHeight(newValue: Boolean);
+    procedure SetFilterColor(newValue: TColor);
+    procedure SetActiveFilterColor(newValue: TColor);
+    procedure SetFlat(newValue: Boolean);
+    function GetIsDesigning: Boolean;
+    procedure SetIsDesigning(newValue: Boolean);
+    procedure SetInvertSortArrows(newValue: Boolean);
+    procedure SetLeftPos(newValue: Integer);
+    procedure ImageFormChange(Sender: TObject);
+    procedure SetImageForm(newValue: TElImageForm);
+    procedure SetLockedSection(newValue: TElHeaderSection);
+    procedure CalcFixedColWidth; virtual;
+    procedure SetWrapCaptions(newValue: Boolean); virtual;
+
+    procedure RedrawSection(Canvas: TCanvas; Section: TElHeaderSection; R: TRect; xHOffs: integer; Dithered: Boolean); virtual;
+    procedure RedrawSections; virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    function  CreateSections: TElHeaderSections; virtual;
+    function  InResizeArea(AX: integer; var AHitSection: TElHeaderSection): boolean; virtual;
+
+    procedure Paint; override;
+
+    procedure Resize; override;
+    function DoGetPicture(Section: TElHeaderSection): integer; virtual;
+    procedure DoVisChanged(Section: TElHeaderSection); virtual;
+    procedure DoSectionDelete(Section: TElHeaderSection); virtual;
+    procedure DoSectionMove(Section: TElHeaderSection; OldPos, NewPos: integer); virtual;
+    procedure DoSectionReindex(Section: TElHeaderSection; OldIndex, NewIndex: integer); virtual;
+    procedure DoSectionResizing(Section: TElHeaderSection; State: TElHResizingStates; NewWidth: integer); virtual;
+    procedure DoSectionResize(Section: TElHeaderSection); virtual;
+    procedure DoSectionClick(Section: TElHeaderSection); virtual;
+    procedure DoSectionDraw(Canvas: TCanvas; Section: TElHeaderSection; R: TRect; Pressed: boolean); virtual;
+    procedure DoNotifySectionChange(Section: TElHeaderSection; Change: TSectionChangeMode); virtual;
+    procedure DoSectionExpandEvent(Section: TElHeaderSection); virtual;
+    procedure DoSectionCollapseEvent(Section: TElHeaderSection); virtual;
+    procedure DoSectionCreate(Section: TElHeaderSection); virtual;
+    procedure DoSectionLookupEvent(Section: TElHeaderSection; var Text: TElFString); virtual;
+    procedure DoSectionLookupDoneEvent(Section: TElHeaderSection; Text: TLMDString; Accepted: boolean); virtual;
+    procedure TriggerSectionAutoSizeEvent(Section: TElHeaderSection); virtual;
+    procedure TriggerFilterCallEvent(Section: TElHeaderSection); virtual;
+    procedure TriggerMeasureSectionEvent(Section: TElHeaderSection; var Size: TPoint); virtual;
+
+    procedure OnFontChange(Sender: TObject);
+    function GetResizableWidth: integer;virtual;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure TriggerImageNeededEvent(Sender: TObject; Src: TLMDString; var Image :
+        TBitmap); virtual;
+    procedure TriggerImageNeededExEvent(Sender : TObject; Src : TLMDString; Image : TPicture); virtual;
+
+    procedure CreateHandle; override;
+    procedure IFMRepaintChildren(var Message: TMessage); message
+        IFM_REPAINTCHILDREN;
+//    function GetThemedClassName: TLMDThemedItem; override;
+    function GetThemedElement: TThemedElement; override;
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    {$endif}
+
+    procedure SetFixedColNum(Value: Integer);virtual;
+    function GetFixedColNum: Integer;virtual;
+    property LookupStyle: TComboBoxStyle read FLookupStyle write SetLookupStyle default csDropDown;
+    property SectionsWidth: integer read GetColumnsWidth;
+    property Sections: TElHeaderSections read FSections write SetSections;
+    property ResizeOnDrag: boolean read FResizeOnDrag write FResizeOnDrag default False;
+    property Tracking: boolean read FTracking write SetTracking default True;
+    property AllowDrag: boolean read FAllowDrag write FAllowDrag default True;
+
+    property Images: TCustomImageList read FImages write SetImages; { Published }
+    property AlphaForImages: TCustomImageList read FAlphaImages write SetAlphaImages; { Published }
+
+    property MoveOnDrag: Boolean read FMoveOnDrag write FMoveOnDrag default False; { Published }
+
+    property StoragePath: string read FStoragePath write FStoragePath;
+    property Storage: TElIniFile read FStorage write SetStorage;
+
+    property StickySections: Boolean read FStickySections write SetStickySections default False;
+    property RightAlignedText: Boolean read FRightAlignedText write SetRightAlignedText default False;
+    property RightAlignedOrder: Boolean read FRightAlignedOrder write SetRightAlignedOrder default False;
+    property LockHeight: Boolean read FLockHeight write SetLockHeight default False; { Protected }
+    property FilterColor: TColor read FFilterColor write SetFilterColor default clBtnText; { Protected }
+    property ActiveFilterColor: TColor read FActiveFilterColor write SetActiveFilterColor default clBlack; { Published }
+
+    property ImageForm: TElImageForm read FImgForm write SetImageForm;
+
+    property OnSectionChange: TSectionChangeEvent read FOnSectionChange
+      write FOnSectionChange;
+
+    property OnSectionShowHide: TElHeaderSectionEvent read FOnVisibleChange
+      write FOnVisibleChange;
+    property OnSectionClick: TElHeaderSectionEvent read FOnSectionClick
+      write FOnSectionClick;
+    property OnSectionResize: TElHeaderSectionEvent read FOnSectionResize
+      write FOnSectionResize;
+    property OnSectionDraw: TElSectionRedrawEvent read FOnSectionDraw
+      write FOnSectionDraw;
+    property OnSectionDelete: TElHeaderSectionEvent read FOnSectionDelete
+      write FOnSectionDelete;
+    property OnSectionResizing: TElSectionResizingEvent read FOnSectionResizing
+      write FOnSectionResizing;
+    property OnSectionMove: TElSectionMoveEvent read FOnSectionMove
+      write FOnSectionMove;
+    property OnSectionReindex: TElSectionMoveEvent read FOnSectionReindex
+      write FOnSectionReindex;
+    property OnPictureNeeded: TPictureNeededEvent read FOnPictureNeeded
+      write FOnPictureNeeded;
+    property OnSectionCreate: TElHeaderSectionEvent read FOnSectionCreate
+      write FOnSectionCreate;
+    property OnSectionExpand: TElHeaderSectionEvent read FOnSectionExpand
+      write FOnSectionExpand;
+    property OnSectionCollapse: TElHeaderSectionEvent read FOnSectionCollapse
+      write FOnSectionCollapse;
+    property OnHeaderLookup: TElHeaderLookupEvent read FOnHeaderLookup
+      write FOnHeaderLookup;
+    property OnHeaderLookupDone: TElHeaderLookupDoneEvent read FOnHeaderLookupDone
+      write FOnHeaderLookupDone;
+    property OnMeasureSection: TMeasureSectionEvent read FOnMeasureSection write FOnMeasureSection;
+
+    property OnSectionAutoSize: TElHeaderSectionEvent read FOnSectionAutoSize write FOnSectionAutoSize;
+    property OnFilterCall: TElHeaderSectionEvent read FOnFilterCall write FOnFilterCall;
+    property Flat: Boolean read FFlat write SetFlat default False; { Protected }
+    property IsDesigning: Boolean read GetIsDesigning write SetIsDesigning;  { Protected }
+    property InvertSortArrows: Boolean read FInvertSortArrows write SetInvertSortArrows default False;  { Protected }
+    property DefaultWidth: Integer read FDefaultWidth write FDefaultWidth default
+        DefaultHeaderSectionWidth;
+
+    property MultiSort: Boolean read FMultiSort write FMultiSort default False;
+    property WrapCaptions: Boolean read FWrapCaptions write SetWrapCaptions default False;  { Published }
+
+    property OnHTMLImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnHTMLImageNeededEx: TLMDHTMLImageNeededEvent read FOnImageNeededEx write FOnImageNeededEx;
+  public
+      { Public declarations }
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function GetSectionAt(X, Y: integer): TElHeaderSection; virtual;
+    function GetSectionAtEx(X, Y: integer; var SectionPart: TElSectionPart): TElHeaderSection; virtual;
+    function GetSectionRect(SectionNum: integer): TRect;virtual;
+    function MeasureSectionWidth(Section: TElHeaderSection; TextWidth:PInteger;SectionHeight: PInteger): integer; virtual;
+    function CalcHeaderHeight: integer; virtual;
+
+    property Canvas;
+    procedure Loaded; override;
+    {$ifndef LMDDISABLE_ELHEADER_SETUP}
+    function Setup: boolean;
+    {$endif}
+    procedure Save;
+    procedure Restore;
+
+    procedure Update; override;
+
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    procedure MarkStickySections;virtual;
+    procedure ResetUpdateCounter;
+    property LeftPos: Integer read FHPos write SetLeftPos;  { Public }
+
+    property LockedSection: TElHeaderSection read GetLockedSection write SetLockedSection;  { Public }
+    property FixedColWidth: Integer read FFixedColWidth;
+    property FixedColNum: Integer read GetFixedColNum write SetFixedColNum;
+
+  published
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+  end;
+
+  TElHeader = class(TCustomElHeader)
+  published
+    property ActiveFilterColor;
+    property AllowDrag;
+    property Align default alTop;
+    property Color;
+    property DefaultWidth;
+    property Enabled;
+    property Flat;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered;
+    property DragKind;
+    //        property FixClick; // Left for future
+    property MoveOnDrag;
+    property Font;
+    property FilterColor;
+    property Images;
+    property AlphaForImages;
+
+    property LookupStyle;
+    property ImageForm;
+
+    property InvertSortArrows;
+
+    property LockHeight;
+
+    property MultiSort;
+
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ResizeOnDrag;
+    property RightAlignedText;
+    property RightAlignedOrder;
+    property SectionsWidth;
+    property Sections;
+    property ShowHint;
+    property StickySections;
+    property Tracking;
+
+    property Storage;
+    property StoragePath;
+
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property WrapCaptions;
+
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnSectionClick;
+    property OnSectionResize;
+    property OnSectionDraw;
+    property OnSectionResizing;
+    property OnSectionDelete;
+    property OnSectionMove;
+    property OnSectionReindex;
+    property OnSectionShowHide;
+    property OnPictureNeeded;
+    property OnSectionChange;
+    property OnSectionCreate;
+    property OnSectionExpand;
+    property OnSectionCollapse;
+    property OnHeaderLookup;
+    property OnHeaderLookupDone;
+
+    property OnHTMLImageNeeded;
+    property OnHTMLImageNeededEx;
+
+    property OnSectionAutoSize;
+    property OnFilterCall;
+
+    property OnStartDock;
+    property OnEndDock;
+    property OnContextPopup;
+
+  end;
+
+const
+  ResizeWidth = 5;
+
+var ElHeaderAscBmp,
+    ElHeaderDescBmp,
+    ElHeaderLeftBmp,
+    ElHeaderRightBmp,
+    ElHeaderPointBmp: TBitmap;
+
+implementation
+
+end.

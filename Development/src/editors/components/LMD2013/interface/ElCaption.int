@@ -1,0 +1,376 @@
+unit ElCaption;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCaption unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+{Custom form caption}
+
+interface
+
+uses
+
+  Windows,
+  SysUtils,
+  Messages,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Menus,
+  Buttons,
+  Math,
+  Types,
+  Themes,
+  ImgList,
+
+  LMDTypes,
+  LMDSysIn,
+  LMDGlyphs,
+  LMDGraphUtils,
+  LMDThemes,
+  LMDClass,
+  LMDUtils,
+  LMDGraph,
+
+  ElStyleMan,
+  ElComponent,
+  ElVCLUtils,
+  ElHook;
+
+type
+
+  TElFormCaption = class;
+  TElCaptionButtons = class;
+  TElCaptionTexts = class;
+
+(*  TElMeasureCaptionPartEvent = procedure(Sender : TObject; Canvas : TCanvas;
+                               var Height : integer; var Width : integer) of object;
+*)
+  TElCaptionText = class(TCollectionItem)
+  private
+    FActiveColor: TColor;
+    FInactiveColor: TColor;
+    FFont: TFont;
+    FVisible: Boolean;
+    FCaption: TLMDString;
+    FOwnerStyle: boolean;
+    FLayout: TButtonLayout;
+    FGlyph: TLMDButtonGlyph;
+    FAlign: TAlignment;
+    FFormCaption: TElFormCaption;
+    procedure SetOwnerStyle(newValue: boolean);
+    procedure SetActiveColor(newValue: TColor);
+    procedure SetInactiveColor(newValue: TColor);
+    procedure SetFont(newValue: TFont);
+    procedure SetVisible(newValue: Boolean);
+    procedure SetCaption(newValue: TLMDString);
+    procedure FontChange(Sender: TObject);
+    function GetGlyph: TBitmap;
+    procedure SetGlyph(newValue: TBitmap);
+    procedure SetLayout(newValue: TButtonLayout);
+    procedure GlyphChanged(Sender: TObject);
+    procedure SetAlign(newValue: TAlignment);
+  protected
+    procedure Paint(Canvas: TCanvas; R: TRect); virtual;
+    function GetWidth(Canvas: TCanvas; Height : integer): Integer;
+  public
+    constructor Create(Collection: TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+  published
+    property ActiveColor: TColor read FActiveColor write SetActiveColor default clCaptionText;
+    property InactiveColor: TColor read FInactiveColor write SetInactiveColor default clInactiveCaptionText;
+    property Font: TFont read FFont write SetFont;
+    property Visible: Boolean read FVisible write SetVisible default True;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property OwnerStyle: boolean read FOwnerStyle write SetOwnerStyle default true;
+    property Glyph: TBitmap read GetGlyph write SetGlyph;
+    property Layout: TButtonLayout read FLayout write SetLayout;
+    property Align: TAlignment read FAlign write SetAlign;
+  end;
+
+  TElCaptionTexts = class(TCollection)
+  private
+    FCaption: TElFormCaption;
+  protected
+    function GetItems(Index: integer): TElCaptionText;
+    procedure SetItems(Index: integer; newValue: TElCaptionText);
+    function GetOwner: TPersistent; override;
+    procedure Update(Item: TCollectionItem); override;
+  public
+    function Add: TElCaptionText;
+    property Items[index: integer]: TElCaptionText read GetItems write SetItems; default;
+  end;
+
+  TElPaintBkgndType = (pbtActive, pbtInactive, pbtAlways);
+
+  TElCaptionButton = class(TCollectionItem)
+  private
+    FAlign: TAlignment;
+    FCaption: TLMDString;
+    FGlyph: TLMDButtonGlyph;
+    FGlyphWidth: integer;
+    FButtons: TElCaptionButtons;
+    FEnabled: Boolean;
+    FFixClick: Boolean;
+    FDown: Boolean;
+    FVisible: Boolean;
+    FOwnerStyle: Boolean;
+    FActiveColor: TColor;
+    FInactiveColor: TColor;
+    FFont: TFont;
+    FLayout: TButtonLayout;
+    FBtnRect: TRect;
+    FOnClick: TNotifyEvent;
+    FOnDblClick: TNotifyEvent;
+    FGlyphMaskUsage: TLMDGlyphListMaskUsage;
+
+    procedure SetLayout(newValue: TButtonLayout);
+    procedure SetFont(newValue: TFont);
+    procedure SetOwnerStyle(newValue: Boolean);
+    procedure SetActiveColor(newValue: TColor);
+    procedure SetInactiveColor(newValue: TColor);
+    procedure SetVisible(newValue: Boolean);
+    procedure SetEnabled(newValue: Boolean);
+    procedure SetDown(newValue: Boolean);
+    procedure SetAlign(newValue: TAlignment);
+    procedure SetCaption(newValue: TLMDString);
+    function GetGlyph: TBitmap;
+    procedure SetGlyph(newValue: TBitmap);
+    procedure GlyphChanged(Sender: TObject);
+    procedure FontChange(Sender: TObject);
+    function GetImageIndex: Integer;
+    function GetUseImageList: Boolean;
+    procedure SetImageIndex(const Value: Integer);
+    procedure SetUseImageList(const Value: Boolean);
+  protected
+    FFlat: Boolean;
+    procedure Paint(Canvas: TCanvas; R: TRect); virtual;
+    function GetWidth(Canvas: TCanvas; Height : integer): Integer;
+    procedure SetFlat(Value: Boolean);
+  public
+    procedure Assign(Source: TPersistent); override;
+    constructor Create(Collection: TCollection); override;
+    destructor Destroy; override;
+  published
+    property Glyph: TBitmap read GetGlyph write SetGlyph;
+    property Layout: TButtonLayout read FLayout write SetLayout default blGlyphLeft;
+    property Align: TAlignment read FAlign write SetAlign default taRightJustify;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property Enabled: Boolean read FEnabled write SetEnabled default True;
+    property FixClick: Boolean read FFixClick write FFixClick;
+    property Down: Boolean read FDown write SetDown default False;
+    property Visible: Boolean read FVisible write SetVisible default True;
+    property OwnerStyle: Boolean read FOwnerStyle write SetOwnerStyle default True;
+    property ActiveColor: TColor read FActiveColor write SetActiveColor default clBtnText;
+    property InactiveColor: TColor read FInactiveColor write SetInactiveColor default clBtnText;
+    property ImageIndex : Integer read GetImageIndex write SetImageIndex default -1;
+    property Font: TFont read FFont write SetFont;
+
+    property OnClick: TNotifyEvent read FOnClick write FOnClick;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
+    property Flat: Boolean read FFlat write SetFlat default false;
+    property GlyphMaskUsage: TLMDGlyphListMaskUsage read FGlyphMaskUsage write FGlyphMaskUsage default muGlyphList;
+    property UseImageList : Boolean read GetUseImageList write SetUseImageList default false; { Protected }
+  end;
+
+  TElCaptionButtons = class(TCollection)
+  private
+    FCaption: TElFormCaption;
+  protected
+    function GetItems(Index: integer): TElCaptionButton;
+    procedure SetItems(Index: integer; newValue: TElCaptionButton);
+    function GetOwner: TPersistent; override;
+    procedure Update(Item: TCollectionItem); override;
+  public
+    function Add: TElCaptionButton;
+    property Items[index: integer]: TElCaptionButton read GetItems write SetItems; default;
+  end;
+
+  TElCaptionDrawEvent = procedure(Sender: TObject; Canvas: TCanvas; var Rect: TRect) of object;
+  TCaptionButtonEvent = procedure(Sender: TObject; Button: TElCaptionButton) of object;
+
+  TElFormCaption = class(TElComponent)
+  private
+    FDownChLink,
+    FDisabledChLink,
+    FChLink: TChangeLink;
+    FUseImageList : Boolean;
+
+    FDownImages,
+    FDisabledImages,
+    FImages : TCustomImageList;
+
+    FTexts: TElCaptionTexts;
+    FInactiveBitmap: TBitmap;
+    FButtons: TElCaptionButtons;
+    FPaintBkgnd: TElPaintBkgndType;
+    FPopupMenu: TPopupMenu;
+    FBitmap: TBitmap;
+    FHook: TElHook;
+    FActive: Boolean;
+    FActiveLeftColor: TColor;
+    FActiveRightColor: TColor;
+    FInactiveLeftColor: TColor;
+    FInactiveRightColor: TColor;
+    FBackgroundType: TLMDBackgroundType;
+    FNumColors: Integer;
+    FAlignment: TAlignment;
+    FForm: TForm;
+    FCaptionHeight: Integer;
+    FSystemFont: Boolean;
+    FFont,
+      Font2: TFont;
+    FWndActive: boolean;
+    FRegion,
+      FSaveRegion: HRGN;
+    FActiveForm: boolean;
+    FClicked: boolean;
+    FInBtn: boolean;
+    FBtnPressed: TElCaptionButton;
+    FBtnsRect: TRect;
+    FOnDrawCaption: TElCaptionDrawEvent;
+    FOnButtonClick: TCaptionButtonEvent;
+    FOnButtonDblClick: TCaptionButtonEvent;
+    FPreventUpdate: Boolean;
+    FRepaintCaption: boolean;
+
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    (*FOnMeasureCaptionPart: TElMeasureCaptionPartEvent;*)
+
+    procedure SetActive(newValue: Boolean);
+    procedure SetActiveLeftColor(newValue: TColor);
+    procedure SetActiveRightColor(newValue: TColor);
+    procedure SetInactiveLeftColor(newValue: TColor);
+    procedure SetBackgroundType(newValue: TLMDBackgroundType);
+    procedure SetPopupMenu(newValue: TPopupMenu);
+    procedure SetNumColors(newValue: Integer);
+    procedure SetAlignment(newValue: TAlignment);
+    procedure SetBitmap(newValue: TBitmap);
+    procedure BitmapChange(Sender: TObject);
+    procedure OnBeforeHook(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+    procedure OnAfterHook(Sender: TObject; var Msg: TMessage; var Handled: boolean);
+    procedure SetPaintBkgnd(newValue: TElPaintBkgndType);
+    procedure SetInactiveRightColor(newValue: TColor);
+    procedure SetButtons(newValue: TElCaptionButtons);
+    procedure SetInactiveBitmap(newValue: TBitmap);
+    procedure SetSystemFont(newValue: Boolean);
+    procedure SetFont(newValue: TFont);
+    procedure FontChange(Sender: TObject);
+    procedure GetSystemFont;
+    procedure SetTexts(newValue: TElCaptionTexts);
+    procedure SetImages(const Value: TCustomImageList);
+    procedure SetUseImageList(const Value: Boolean);
+    procedure SetDisabledImages(const Value: TCustomImageList);
+    procedure SetDownImages(const Value: TCustomImageList);
+  protected
+    FThemeMode : TLMDThemeMode;
+    FThemeGlobalMode: Boolean;
+
+    function GetUseXPThemes: Boolean;
+    procedure ReadUseXPThemes(Reader: TReader);
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure SetUseXPThemes(const Value: Boolean);virtual;
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+
+    procedure ImagesChanged(Sender: TObject);
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; operation: TOperation); override;
+    procedure Update;
+    procedure PaintCaption(var Msg: TMessage; Step: integer); virtual;
+    procedure TriggerDrawCaptionEvent(Canvas: TCanvas; var Rect: TRect); virtual;
+    procedure TriggerButtonClickEvent(Button: TElCaptionButton); virtual;
+    procedure TriggerButtonDblClickEvent(Button: TElCaptionButton); virtual;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure StyleMgrChange(Sender : TObject);
+    procedure UpdateStyle;
+
+    (*procedure TriggerMeasureCaptionPart(Sender : TObject; Canvas : TCanvas; var
+        Height : integer; var Width : integer);*)
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function ButtonAtPos(X, Y: integer): TElCaptionButton;
+    procedure Assign(Source : TPersistent); override;
+    function IsThemed: Boolean;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+  published
+    property Active: Boolean read FActive write SetActive;
+    property ActiveLeftColor: TColor read FActiveLeftColor write SetActiveLeftColor default clBlack;
+    property ActiveRightColor: TColor read FActiveRightColor write SetActiveRightColor default clActiveCaption;
+    property InactiveLeftColor: TColor read FInactiveLeftColor write SetInactiveLeftColor default clBlack;
+    property InactiveRightColor: TColor read FInactiveRightColor write SetInactiveRightColor default clInactiveCaption;
+    property DisabledImages : TCustomImageList read FDisabledImages write SetDisabledImages;
+    property DownImages     : TCustomImageList read FDownImages write SetDownImages;
+    property Images : TCustomImageList read FImages write SetImages;
+    property UseImageList : Boolean read FUseImageList write SetUseImageList default False;
+
+    property BackgroundType: TLMDBackgroundType read FBackgroundType write SetBackgroundType default bgtColorFill;
+    property PopupMenu: TPopupMenu read FPopupMenu write SetPopupMenu;
+    property NumColors: Integer read FNumColors write SetNumColors default 64;
+    property Alignment: TAlignment read FAlignment write SetAlignment default taLeftJustify;
+    property ActiveBitmap: TBitmap read FBitmap write SetBitmap;
+    property PaintBkgnd: TElPaintBkgndType read FPaintBkgnd write SetPaintBkgnd default pbtAlways;
+    property Buttons: TElCaptionButtons read FButtons write SetButtons;
+    property InactiveBitmap: TBitmap read FInactiveBitmap write SetInactiveBitmap;
+    property OnDrawCaption: TElCaptionDrawEvent read FOnDrawCaption write FOnDrawCaption;
+    property OnButtonClick: TCaptionButtonEvent read FOnButtonClick write FOnButtonClick;
+    property OnButtonDblClick: TCaptionButtonEvent read FOnButtonDblClick write FOnButtonDblClick;
+    (*property OnMeasureCaptionPart: TElMeasureCaptionPartEvent read
+        FOnMeasureCaptionPart write FOnMeasureCaptionPart;*)
+    property SystemFont: Boolean read FSystemFont write SetSystemFont default true;
+    property Font: TFont read FFont write SetFont;
+    property Texts: TElCaptionTexts read FTexts write SetTexts;
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+  end;
+
+implementation
+
+end.

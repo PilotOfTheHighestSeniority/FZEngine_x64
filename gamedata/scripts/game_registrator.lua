@@ -1,0 +1,14 @@
+function register(object_factory)
+end
+
+function get_game_clsid(game_type_option,is_server)
+
+	if(is_server==true) then
+			  return "SV_SINGL"		
+	end	
+
+	if(is_server==false) then
+		return "CL_SINGL"
+	end
+	return ""
+end

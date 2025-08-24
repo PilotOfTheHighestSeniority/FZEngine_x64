@@ -1,0 +1,93 @@
+unit LMDConversion;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDConversion unit (RM)
+-----------------------
+Conversion routines (Pixel, Twips, cm, mm). Taken from RichPack.
+
+Changes
+-------
+Release 4.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Sysutils, Classes, Windows, LMDTypes;
+
+const
+  LMDTwipsPerInch       = 1440;
+  MillimetersPerInch = 25.4;
+  PointsPerInch      = 72;
+  TwipsPerPoints     = (LMDTwipsPerInch div PointsPerInch);
+
+  InchFactor         = 100;
+
+function LMDMillimetersToInches(aValue:Double):Double;
+function LMDMillimetersToPoints(aValue: Double): Double;
+function LMDInchesToPoints(aValue: Double): Double;
+function LMDInchesToMillimeters(aValue:Double):Double;
+function LMDPointsToMillimeters(aValue: Double): Double;
+function LMDPointsToInches(aValue: Double): Double;
+
+function LMDTwipsToPoints(aValue: Double): Double;
+function LMDTwipsToMillimeters(aValue: Double): Double;
+function LMDTwipsToInches(aValue:Double):Double;
+function LMDTwipsToPixelsX(aValue: integer): integer;
+function LMDTwipsToPixels(aValue, aFactor: integer): integer;
+
+function LMDPointsToTwips(aValue:Double):integer; overload;
+function LMDMillimetersToTwips(aValue:Double):integer; overload;
+function LMDInchesToTwips(aValue:Double):integer; overload;
+
+function LMDPointsToPixelsX(aValue:Double): double;
+function LMDMillimetersToPixelsX(aValue:Double):double;
+function LMDInchesToPixelsX(aValue:Double):double;
+function LMDPixelsXToTwips(aValue: integer): integer;
+function LMDToPixelsX(aValue: double; Units: TLMDUnits): integer; overload;
+function LMDToPixelsX(aValue: integer; Units: TLMDUnits): integer; overload;
+
+function LMDPixelsXTo(aValue: integer; Units: TLMDUnits): integer;
+
+function LMDToTwips(aValue: double; Units: TLMDUnits): integer; overload;
+function LMDTwipsTo(aValue: integer; Units: TLMDUnits): double;
+function LMDToPoints(aValue: integer; Units: TLMDUnits): integer;
+function LMDPointsTo(aValue: integer; Units: TLMDUnits): integer;
+function LMDConvertUnits(aValue: double; FromUnits, ToUnits: TLMDUnits): double;
+
+function LMDUnitsToString(Units: TLMDUnits): string;
+
+implementation
+
+end.

@@ -1,0 +1,97 @@
+unit LMDPrintStatusBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrintStatusBar unit (RM)
+---------------------------
+A predefined statusbar for use with Preview Panel (for printing tasks).
+
+Changes
+-------
+Release 8.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls,
+  LMDCustomStatusBar, LMDPrintPreviewPanel, LMDTypes;
+
+type
+  TLMDPrintStatusPanel = (pspPage, pspScale, pspPageSize, pspOrientation);
+
+  TLMDPrintStatusPanels = set of TLMDPrintStatusPanel;
+
+  {Margin
+   Left. Top Right, bottom Header Footer}
+const
+  def_PrintStatusPanels=[pspPage, pspPageSize, pspOrientation, pspScale];
+
+type
+  TLMDPrintStatusBar = class(TLMDCustomStatusBar)
+  private
+    FPreviewPanel: TLMDPrintPreviewPanel;
+    FChangeLink: TLMDPrintChangeLink;
+    FPanels: TLMDPrintStatusPanels;
+
+    procedure SetPreviewPanel(AValue: TLMDPrintPreviewPanel);
+    procedure SetPanels(AValue: TLMDPrintStatusPanels);
+    procedure GetUpdateBar(Sender: TObject);
+    function GetPanel(AIndex: TLMDPrintStatusPanel): TLMDStatusPanel;
+  protected
+    procedure InitStatusBar;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override ;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure UpdateBar;
+    property CtlXP;
+    property InfoPanel[Index:TLMDPrintStatusPanel]: TLMDStatusPanel read GetPanel;
+  published
+    property PreviewPanel: TLMDPrintPreviewPanel read FPreviewPanel write SetPreviewPanel;
+
+    property Alignment;
+    property Font3D;
+    property SizeGrip default true;
+    property ControlGap;
+    // inherited
+    property Bevel;
+    property ThemeMode;
+    property ThemeGlobalMode;    
+    property InfoPanels: TLMDPrintStatusPanels read FPanels write SetPanels default def_PrintStatusPanels;
+  end;
+
+implementation
+
+end.

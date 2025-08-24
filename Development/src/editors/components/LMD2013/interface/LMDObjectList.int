@@ -1,0 +1,131 @@
+unit LMDObjectList;
+
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDObjectList unit ()
+---------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  Math,
+  LMDTypes,
+  LMDProcs,
+  LMDRTLConst;
+
+const
+  AlignMem    =   $500; // Align at 1280 items
+
+type
+  TLMDListSortCompare = function(Item1,
+                                Item2: TxListItem;
+                                Cargo: TxListItem): Integer;
+
+  TLMDListSortCompareEx = function(Item1,
+                                  Item2: TxListItem;
+                                  Cargo: TxListItem): Integer of object;
+
+  TLMDListDeleteEvent = procedure (Sender: TObject; var Item: TxListItem) of object;
+
+  TLMDObjectList = class (TPersistent)
+  protected
+    FAutoClearObjects: Boolean;
+    FCapacity: Integer;
+    FCount: Integer;
+    FList: PPointerList;
+    FOnDelete: TLMDListDeleteEvent;
+    class procedure Error(const Msg: string; Data: Integer);
+    function Get(Index: Integer): TxListItem; virtual;
+    procedure Grow; virtual;
+    procedure Put(Index: Integer; const Item: TxListItem); virtual;
+    procedure SetCapacity(NewCapacity: Integer);
+    procedure SetCount(NewCount: Integer);
+    procedure IntDelete(Index: Integer);
+    procedure TriggerDeleteEvent(Item: TxListItem; Index: Integer); virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure CheckRange(Index: Integer);
+    function FastGet(Index: Integer): TxListItem;
+    function Add(const Item: TxListItem): Integer;
+    function AddAndCheckDuplicates(const Item: TxListItem): Integer;
+    procedure Assign(Source : TPersistent); override;
+    procedure Clear; virtual;
+    procedure Delete(Index: Integer); virtual;
+    procedure DeleteRange(StartIndex, EndIndex: Integer); virtual;
+    procedure Exchange(Index1, Index2: Integer);
+    function Expand: TLMDObjectList;
+    function First: TxListItem;
+    function IndexOf(const Item: TxListItem): Integer;
+    function IndexOfBack(StartIndex: integer; const Item: TxListItem): Integer;
+    function IndexOfFrom(StartIndex: integer; const Item: TxListItem): Integer;
+    procedure Insert(Index: Integer; const Item: TxListItem);
+    function Last: TxListItem;
+    procedure Move(CurIndex, NewIndex: Integer);
+    procedure MoveRange(CurStart, CurEnd, NewStart: integer);
+    procedure Pack;
+    function Remove(const Item: TxListItem): Integer;
+    procedure Sort(Compare: TLMDListSortCompare; const Cargo: TxListItem);
+    procedure SortC(Compare: TLMDListSortCompareEx; const Cargo: TxListItem);
+    property AutoClearObjects: Boolean read FAutoClearObjects write
+        FAutoClearObjects;
+    property Capacity: Integer read FCapacity write SetCapacity;
+    property Count: Integer read FCount write SetCount;
+    property Items[Index: Integer]: TxListItem read Get write Put; default;
+    property List: PPointerList read FList;
+    property OnDelete: TLMDListDeleteEvent read FOnDelete write FOnDelete;
+  end;
+
+  TLMDInterfacedObjectList = class(TLMDObjectList, IInterface)
+  private
+    FOwnerInterface: IInterface;
+  protected
+    { IInterface }
+    function _AddRef: Integer; stdcall;
+    function _Release: Integer; stdcall;
+  public
+    function QueryInterface(const IID: TGUID; out Obj): HResult; virtual; stdcall;
+    procedure AfterConstruction; override;
+  end;
+
+implementation
+
+end.

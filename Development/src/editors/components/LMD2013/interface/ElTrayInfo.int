@@ -1,0 +1,376 @@
+unit ElTrayInfo;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTrayInfo unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Math, Classes, Controls, Forms,
+  Buttons, Menus, ExtCtrls, Types, Themes, StdCtrls, Graphics,
+
+  LMDUtils, LMDDebugUnit, LMDSysIn, ElVCLUtils, ElHTMLLbl,
+  LMDObjectList,  LMDProcs, LMDGraph, LMDGlyphs,
+  LMDClass, LMDThemes, LMDTypes, LMDHTMLUnit,
+
+  ElPopBtn, ElImgLst,  ElTopmost, ElComponent, ElCLabel,
+  ElMenus, ElLabel, ElPanel;
+
+type
+  TElTrayInfoType = (titInformation, titWarning, titError, titNone);
+
+type
+  TElCanDeleteMessageEvent = procedure(Sender: TObject; const Index: Integer; var CanDelete: Boolean) of object;
+
+type
+  TElTrayInfo = class;
+  TElTrayMessageList = class;
+
+  TElTrayMessage = class(TCollectionItem)
+  private
+    FGlyph: TBitmap;
+    FGradientEndColor: TColor;
+    FGradientStartColor: TColor;
+    FIsHtml: Boolean;
+    FText: TLMDString;
+
+    procedure SetGradientEndColor(const Value: TColor);
+    procedure SetGradientStartColor(const Value: TColor);
+    procedure SetIsHtml(const Value: Boolean);
+    procedure SetText(const Value: TLMDString);
+    procedure SetGlyph(const Value: TBitmap);
+  public
+    constructor Create(Collection: TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+  published
+    property Glyph: TBitmap read FGlyph write SetGlyph;
+    property GradientStartColor: TColor read FGradientStartColor write SetGradientStartColor;
+    property GradientEndColor: TColor read FGradientEndColor write SetGradientEndColor;
+    property IsHTML: Boolean read FIsHtml write SetIsHtml;
+    property Text: TLMDString read FText write SetText;
+  end;
+
+  TElTrayMessageList = class(TCollection)
+  private
+    FTrayInfo: TElTrayInfo;
+    function Get(Index: Integer): TElTrayMessage;
+    procedure Put(Index: Integer; const Value: TElTrayMessage);
+    procedure RebuildPopupMenu;
+  protected
+    procedure Update(Item: TCollectionItem); override;
+    //procedure Notify(Item: TCollectionItem; Action: TCollectionNotification); override;
+    procedure AClick(Sender: TObject);
+  public
+    function Add: TElTrayMessage;
+    property Items[Index: Integer]: TElTrayMessage read Get write Put;
+  end;
+
+  TElTrayVisualScheme = class(TPersistent)
+  private
+    FName: TLMDString;
+    FBorderColor: TColor;
+    FWindowGradientEnd: TColor;
+    FBarGradientStart: TColor;
+    FWindowGradientStart: TColor;
+    FBarGradientEnd: TColor;
+    FButtonHoverGradientEnd: TColor;
+    FButtonDownGradientEnd: TColor;
+    FButtonHoverGradientStart: TColor;
+    FButtonDownGradientStart: TColor;
+    FBorderWidth: Integer;
+    FOnChange: TNotifyEvent;
+    FBackgroundType: TLMDBackgroundType;
+    FBarHeight: Integer;
+    FBarPosition: TTaskbarEdge;
+    procedure SetBackgroundType(const Value: TLMDBackgroundType);
+    procedure SetBorderColor(const Value: TColor);
+    procedure SetBorderWidth(const Value: Integer);
+    procedure SetButtonDownGradientEnd(const Value: TColor);
+    procedure SetButtonDownGradientStart(const Value: TColor);
+    procedure SetButtonHoverGradientEnd(const Value: TColor);
+    procedure SetButtonHoverGradientStart(const Value: TColor);
+    procedure SetBarGradientEnd(const Value: TColor);
+    procedure SetBarGradientStart(const Value: TColor);
+    procedure SetWindowGradientEnd(const Value: TColor);
+    procedure SetWindowGradientStart(const Value: TColor);
+    procedure SetBarHeight(const Value: Integer);
+    procedure SetBarPosition(const Value: TTaskbarEdge);
+  protected
+    procedure TriggerChangeEvent; virtual;
+  public
+    procedure Assign(Source: TPersistent); override;
+  published
+    property Name: TLMDString read FName write FName;
+    property BackgroundType: TLMDBackgroundType read FBackgroundType write SetBackgroundType;
+    property BorderColor: TColor read FBorderColor write SetBorderColor;
+    property BorderWidth: Integer read FBorderWidth write SetBorderWidth;
+
+    property BarPosition: TTaskbarEdge read FBarPosition write SetBarPosition;
+    property BarHeight: Integer read FBarHeight write SetBarHeight;
+    property ButtonHoverGradientStart: TColor read FButtonHoverGradientStart write SetButtonHoverGradientStart;
+    property ButtonHoverGradientEnd: TColor read FButtonHoverGradientEnd write SetButtonHoverGradientEnd;
+    property ButtonDownGradientStart: TColor read FButtonDownGradientStart write SetButtonDownGradientStart;
+    property ButtonDownGradientEnd: TColor read FButtonDownGradientEnd write SetButtonDownGradientEnd;
+    property WindowGradientStart: TColor read FWindowGradientStart write SetWindowGradientStart;
+    property WindowGradientEnd: TColor read FWindowGradientEnd write SetWindowGradientEnd;
+    property BarGradientStart: TColor read FBarGradientStart write SetBarGradientStart;
+    property BarGradientEnd: TColor read FBarGradientEnd write SetBarGradientEnd;
+
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TElAdvButton = class(TCustomElPanel)
+  private
+    FDown: Boolean;
+    FHover: Boolean;
+    FGlyph: TLMDButtonGlyph;
+    FDownGradientEndColor: TColor;
+    FHoverGradientStartColor: TColor;
+    FHoverGradientEndColor: TColor;
+    FBorderColor: TColor;
+    FDownGradientStartColor: TColor;
+    FCaption: TLMDString;
+    function GetGlyph: TBitmap;
+    procedure SetGlyph(const Value: TBitmap);
+    procedure SetBorderColor(const Value: TColor);
+    procedure SetDownGradientEndColor(const Value: TColor);
+    procedure SetDownGradientStartColor(const Value: TColor);
+    procedure SetHoverGradientEndColor(const Value: TColor);
+    procedure SetHoverGradientStartColor(const Value: TColor);
+  protected
+    procedure SetCaption(Value: TLMDString); override;
+    procedure TriggerPaintEvent; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseEnter(Sender: TObject);
+    procedure MouseLeave(Sender: TObject);
+    procedure WMMove(var Message: TWMMove); message WM_MOVE;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetBounds(ALeft: Integer; ATop: Integer; AWidth: Integer; AHeight: Integer); override;
+  published
+    property Glyph: TBitmap read GetGlyph write SetGlyph;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property BorderColor: TColor read FBorderColor write SetBorderColor;
+    property HoverGradientStartColor: TColor read FHoverGradientStartColor write SetHoverGradientStartColor;
+    property HoverGradientEndColor: TColor read FHoverGradientEndColor write SetHoverGradientEndColor;
+    property DownGradientStartColor: TColor read FDownGradientStartColor write SetDownGradientStartColor;
+    property DownGradientEndColor: TColor read FDownGradientEndColor write SetDownGradientEndColor;
+    property OnClick;
+  end;
+
+  TTrayInfoForm = class(TForm)
+    Timer: TTimer;
+    Panel1: TElPanel;
+    InfoLabel: TElHTMLLabel;
+    Image1: TPaintBox;
+    procedure TimerTimer(Sender: TObject);
+    procedure ClickHandler(Sender: TObject);
+    procedure DblClickHandler(Sender: TObject);
+    procedure ShowHandler(Sender: TObject);
+    procedure HideHandler(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure Image1Paint(Sender: TObject);
+  private
+    FShadowXP: Boolean;
+    FBorderColor: TColor;
+    FBarHeight: Integer;
+    FBarPosition: TTaskbarEdge;
+    FBorderWidth: Integer;
+    FBarGradientStart: TColor;
+    FBarGradientEnd: TColor;
+    FSaveState: Boolean;
+  protected
+    procedure WMMouseActivate(var Msg: TWMMouseActivate); message WM_MOUSEACTIVATE;
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure SetShadowXP(const Value: Boolean);
+    procedure Paint; override;
+    procedure DoDestroy; override;
+  protected
+    FOnShow,
+    FOnHide,
+    FOnClick,
+    FOnDblClick : TNotifyEvent;
+    FPages: TElLabel;
+
+    FGlyph: TLMDButtonGlyph;
+    FCloseBtn: TElAdvButton;
+    FNextBtn: TElAdvButton;
+    FPrevBtn: TElAdvButton;
+    FDeleteBtn: TElAdvButton;
+    FMenuBtn: TElAdvButton;
+    FTopmost : TElTopmost;
+
+    procedure CreateParams(var Params: TCreateParams); override;
+
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+  public
+    property ShadowXP: Boolean read FShadowXP write SetShadowXP;
+  end;
+
+  TElTrayInfo = class(TElComponent)
+  private
+    FIsHTML : Boolean;
+    FInfoForm : TTrayInfoForm;
+    FShowTime : Cardinal;
+    FInfoType : TElTrayInfoType;
+    FMessage  : TLMDString;
+    FColor    : TColor;
+    FShowCloseButton : boolean;
+    FOnImageNeeded : TElHTMLImageNeededEvent;
+    FOnLinkClick   : TElHTMLLinkClickEvent;
+    FShadowXP: Boolean;
+    FOnShow,
+    FOnHide,
+    FOnClick,
+    FOnDblClick : TNotifyEvent;
+
+    FMsgs: TElTrayMessageList;
+    FCurrentMsg: Integer;
+    FPopupMenu: TElPopupMenu;
+
+    FOnPrevMessage: TNotifyEvent;
+    FOnNextMessage: TNotifyEvent;
+    FOnPopupClick: TNotifyEvent;
+    FOnCanDeleteMessage: TElCanDeleteMessageEvent;
+
+    FVisualSchemeList: TLMDObjectList;
+    FVisualScheme: TElTrayVisualScheme;
+    FShowNavPanel: Boolean;
+    FShowMenuButton: Boolean;
+    FShowDeleteButton: Boolean;
+    FFormatOfNavigation: TLMDString;
+
+    FFormWidth: Integer;
+    FFormHeight: Integer;
+
+    procedure PrepareInfoForm;
+    procedure FixTopbarPos; virtual;
+    procedure SetVisualScheme(const Value: TElTrayVisualScheme);
+    procedure HandlerChangeVisualScheme(Sender: TObject);
+    procedure SetShowNavPanel(const Value: Boolean);
+    procedure SetFormatOfNavigation(const Value: TLMDString);
+    procedure CloseBtnClick(Sender : TObject);
+    procedure NextBtnClick(Sender : TObject);
+    procedure PrevBtnClick(Sender : TObject);
+    procedure MenuBtnClick(Sender : TObject);
+    procedure DeleteBtnClick(Sender : TObject);
+    procedure SetShowDeleteButton(const Value: Boolean);
+    procedure SetShowMenuButton(const Value: Boolean);
+    function GetVisible: Boolean;
+  protected
+    FFont: TFont;
+    FParentFont: Boolean;
+    procedure SetShowTime(newValue : Cardinal); virtual;
+    procedure SetInfoType(newValue : TElTrayInfoType); virtual;
+    procedure SetMessage(newValue: TLMDString); virtual;
+    procedure AdjustFormIcon;
+    procedure AdjustFormSize(X, Y : integer);
+    function SuggestedHeight : integer;
+    function SuggestedWidth : integer;
+    procedure SetIsHTML(newValue : Boolean); virtual;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure ClickHandler(Sender: TObject);
+    procedure DblClickHandler(Sender: TObject);
+    procedure ShowHandler(Sender: TObject);
+    procedure HideHandler(Sender: TObject);
+    procedure SetColor(Value : TColor);
+    procedure SetFont(Value: TFont);
+    procedure FontChange(Sender : TObject);
+    procedure SetParentFont(Value: Boolean);
+    procedure FillVisualStyles;
+  public
+    procedure SetMessageIndex(const Index: Integer);
+    procedure Show;
+    procedure Hide;
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure ShowEx(X, Y : integer; AdjustY : boolean);
+    procedure ChooseVisualScheme(AName: String);
+    property InfoForm : TTrayInfoForm read FInfoForm;
+    property Visible: Boolean read GetVisible;
+  published
+    property Color : TColor read FColor write SetColor default clInfoBk;
+    property ShowTime : Cardinal read FShowTime write SetShowTime;  { Published }
+    property InfoType : TElTrayInfoType read FInfoType write SetInfoType;  { Published }
+    property Message: TLMDString read FMessage write SetMessage;
+    property IsHTML   : Boolean read FIsHTML write SetIsHTML default false;  { Published }
+    property ShowNavPanel: Boolean read FShowNavPanel write SetShowNavPanel;
+    property ShowMenuButton: Boolean read FShowMenuButton write SetShowMenuButton;
+    property ShowDeleteButton: Boolean read FShowDeleteButton write SetShowDeleteButton;
+    property ShowCloseButton : boolean read FShowCloseButton write FShowCloseButton;
+    property VisualScheme: TElTrayVisualScheme read FVisualScheme write SetVisualScheme;
+    property FormatOfNavigation: TLMDString read FFormatOfNavigation write SetFormatOfNavigation;
+
+    property Messages: TElTrayMessageList read FMsgs write FMsgs;
+
+    property Width: Integer read SuggestedWidth write FFormWidth;
+    property Height: Integer read SuggestedHeight write FFormHeight;
+
+    property Font: TFont read FFont write SetFont;
+    property ParentFont: Boolean read FParentFont write SetParentFont default true;
+
+    property OnNextMessage: TNotifyEvent read FOnNextMessage write FOnNextMessage;
+    property OnPrevMessage: TNotifyEvent read FOnPrevMessage write FOnPrevMessage;
+    property OnPopupClick: TNotifyEvent read FOnPopupClick write FOnPopupClick;
+    property OnCanDeleteMessage: TElCanDeleteMessageEvent read FOnCanDeleteMessage write FOnCanDeleteMessage;
+
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnShow: TNotifyEvent read FOnShow write FOnShow;
+    property OnHide: TNotifyEvent read FOnHide write FOnHide;
+    property OnClick: TNotifyEvent read FOnClick write FOnClick;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
+  end;
+
+  TTrayInfoFormClass = class of TTrayInfoForm;
+
+var
+
+  TrayInfoFormClass: TTrayInfoFormClass = TTrayInfoForm;
+
+implementation
+
+end.

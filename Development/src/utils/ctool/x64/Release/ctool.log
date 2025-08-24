@@ -1,0 +1,19 @@
+﻿Сборка начата 09.12.2015 19:39:33.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\src\utils\ctool\ctool.vcxproj" в узле 3 (целевые объекты Build).
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I../../../sdk/include/stlport /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /GL /D WIN32 /D NDEBUG /D _CONSOLE /D _CRT_SECURE_NO_WARNINGS /D _UNICODE /D UNICODE /Gm- /EHsc /MD /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\vc140.pdb" /Gd /TP /errorReport:prompt ctool.cpp PPMTrain.cpp
+         ctool.cpp
+         PPMTrain.cpp
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\ctool\PPMT_SA.hpp(47): warning C4244: инициализация: преобразование "__int64" в "DWORD", возможна потеря данных (компилируется исходный файл PPMTrain.cpp)
+       Link:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\link.exe /ERRORREPORT:PROMPT /OUT:"H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\ctool.exe" /INCREMENTAL:NO /NOLOGO /LIBPATH:..\..\..\sdk\libraries /LIBPATH:"E:\Soft\Visual Leak Detector\lib\Win64" kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /Debug /PDB:"H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\ctool.pdb" /SUBSYSTEM:CONSOLE /OPT:REF /OPT:ICF /LTCG:incremental /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\ctool.lib" /MACHINE:X64 x64\Release\ctool.obj
+         x64\Release\PPMTrain.obj
+         Создание кода
+         All 352 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
+         Создание кода завершено
+         ctool.vcxproj -> H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\ctool.exe
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\src\utils\ctool\ctool.vcxproj" завершена (целевые объекты Build).
+
+Сборка успешно завершена.
+
+Затраченное время: 00:00:09.71

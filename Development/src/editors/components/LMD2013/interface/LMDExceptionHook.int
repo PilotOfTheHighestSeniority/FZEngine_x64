@@ -1,0 +1,93 @@
+unit LMDExceptionHook;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDExceptionHook unit (EN)
+---------------------------
+Hook exceptons in Win32 code
+
+Changes
+-------
+Release 8.0 (Mart 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Windows, Classes, Forms, Dialogs,
+  LMDLogMessage;
+
+{$ifdef LMDX86}
+type
+  TLMDApplicationExceptionHandler = procedure(Sender: TObject; E: Exception) of object;
+  TLMDExceptionHandler = procedure(Sender: TObject; AExceptionMessage: string; AExceptionAddr: Pointer) of object;
+
+  TLMDExceptionHook = class(TObject)
+  private
+    FMaxLevel: Integer;
+    FShowCallStack: Boolean;
+    FShowSystemUnit: Boolean;
+    FSystemException: TLMDExceptionHandler;
+    FApplicationException: TLMDExceptionHandler;
+    FKernel32Exception: TLMDExceptionHandler;
+    procedure ApplicationExceptionHandler(Sender: TObject; E: Exception);
+    function GetAppicationException: TLMDApplicationExceptionHandler;
+    function GetHookAppicationException: Boolean;
+    function GetHookSystemException: Boolean;
+    procedure SetAppicationException(Value: TLMDApplicationExceptionHandler);
+    procedure SetHookAppicationException(Value: Boolean);
+    procedure SetHookSystemException(Value: Boolean);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure HookExeptionInModule(AModuleHandle: HMODULE);
+    class function Instance: TLMDExceptionHook;
+    procedure ShowExceptionMessage(AExceptAddr: Pointer; AExceptionMessage: string);
+    property AppicationException: TLMDApplicationExceptionHandler read
+      GetAppicationException write SetAppicationException;
+    property HookAppicationException: Boolean read GetHookAppicationException
+      write SetHookAppicationException;
+    property HookSystemException: Boolean read GetHookSystemException write
+      SetHookSystemException;
+    property MaxLevel: Integer read FMaxLevel write FMaxLevel;
+    property ShowCallStack: Boolean read FShowCallStack write FShowCallStack;
+    property ShowSystemUnit: Boolean read FShowSystemUnit write FShowSystemUnit;
+    property SystemException: TLMDExceptionHandler read FSystemException write FSystemException;
+    property ApplicationException: TLMDExceptionHandler read FApplicationException write FApplicationException;
+    property Kernel32Exception: TLMDExceptionHandler read FKernel32Exception write FKernel32Exception;
+  end;
+{$endif}
+
+implementation
+
+end.

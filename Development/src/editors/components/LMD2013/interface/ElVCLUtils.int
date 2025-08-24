@@ -1,0 +1,416 @@
+unit ElVCLUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElVCLUtils unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDTypes, Messages, Windows, MultiMon, Forms, Graphics, StdCtrls, Controls, Registry,
+  Math, Clipbrd, Classes, SysUtils, LMDGraphUtils, LMDUtils,
+  LMDInprocHookAPI, LMDGraph, LMDSysIn, LMDProcs;
+
+const
+  MOUSE_WHEEL_DELTA = 120;
+{$externalsym CM_MOUSEWHEEL}
+  CM_MOUSEWHEEL     = CM_BASE + WM_MOUSEWHEEL;
+{$externalsym WM_MOUSEWHEEL}
+  WM_MOUSEWHEEL     = $020A;
+  WM_UPDATESBFRAME  = WM_USER + 1298;
+
+  EL_SETTINGCHANGE  = WM_USER + 1299;
+
+{$EXTERNALSYM DT_HIDEPREFIX}
+  DT_HIDEPREFIX = $00100000;
+{$EXTERNALSYM WM_CHANGEUISTATE}
+  WM_CHANGEUISTATE = $0127;
+{$EXTERNALSYM WM_UPDATEUISTATE}
+  WM_UPDATEUISTATE = $0128;
+{$EXTERNALSYM WM_QUERYUISTATE}
+  WM_QUERYUISTATE = $0129;
+
+{$EXTERNALSYM SPI_GETKEYBOARDCUES}
+  SPI_GETKEYBOARDCUES = $100A;
+
+const
+  { gradient drawing modes }
+{$EXTERNALSYM GRADIENT_FILL_RECT_H}
+  GRADIENT_FILL_RECT_H = $00000000;
+{$EXTERNALSYM GRADIENT_FILL_RECT_V}
+  GRADIENT_FILL_RECT_V = $00000001;
+{$EXTERNALSYM GRADIENT_FILL_TRIANGLE}
+  GRADIENT_FILL_TRIANGLE = $00000002;
+{$EXTERNALSYM GRADIENT_FILL_OP_FLAG}
+  GRADIENT_FILL_OP_FLAG = $000000FF;
+  SC_DRAGMOVE = $F012;
+  DT_ELCUSTOMDRAW = $10000000;
+
+var
+  ParentControlRepaintedMessage: DWORD;
+
+type
+  TBlendFunction = record
+    BlendOp: Byte;
+    BlendFlags: Byte;
+    SourceConstantAlpha: Byte;
+    AlphaFormat: Byte;
+  end;
+
+  PGradientRect = ^TGradientRect;
+{$EXTERNALSYM _GRADIENT_RECT}
+  _GRADIENT_RECT = packed record
+    UpperLeft: ULONG;
+    LowerRight: ULONG;
+  end;
+  TGradientRect = _GRADIENT_RECT;
+{$EXTERNALSYM GRADIENT_RECT}
+  GRADIENT_RECT = _GRADIENT_RECT;
+
+type
+  TAlphaBlend =
+    function(
+    hdcDest: HDC; // handle to destination DC
+    nXOriginDest: Integer; // x-coord of upper-left corner
+    nYOriginDest: Integer; // y-coord of upper-left corner
+    nWidthDest: Integer; // destination width
+    nHeightDest: Integer; // destination height
+    hdcSrc: HDC; // handle to source DC
+    nXOriginSrc: Integer; // x-coord of upper-left corner
+    nYOriginSrc: Integer; // y-coord of upper-left corner
+    nWidthSrc: Integer; // source width
+    nHeightSrc: Integer; // source height
+    blendFunction: Integer // alpha-blending function
+
+    ): BOOL; stdcall;
+
+type
+
+  TElLinkCtlPos = (lcpLeftTop, lcpLeftBottom, lcpLeftCenter,
+    lcpTopLeft, lcpTopRight, lcpTopCenter,
+    lcpRightTop, lcpRightBottom, lcpRightCenter,
+    lcpBottomLeft, lcpBottomRight, lcpBottomCenter);
+
+  TElFlatBorderType = (fbtFlat, fbtSunken, fbtSunkenInner,
+    fbtSunkenOuter, fbtRaised, fbtRaisedInner, fbtRaisedOuter,
+    fbtBump, fbtBigBump, fbtEtched, fbtFramed,
+    fbtLine, fbtLineBorder, fbtNone, fbtColorLineBorder);
+
+  TElTextDrawType = TLMDTextDrawType ; //(tdtNormal, tdtShadowed, tdtRaised);
+
+  TTaskbarEdge = (tbeBottom, tbeLeft, tbeTop, tbeRight);
+
+  TElTextCase = (etcNoChange, etcUppercase, etcLowercase);
+
+  TElGradientEdge = (egeTopLeft, egeTopRight, egeBottomLeft, egeBottomRight);
+
+  PtrToPixel = Pointer;
+
+{$EXTERNALSYM TElBorderSides}
+  TElBorderSides = LMDGraph.TLMDBorderSides;
+
+{$EXTERNALSYM HDC}
+  HDC = Windows.HDC;
+
+const
+  AllBorderSides: TLMDBorderSides = [ebsLeft, ebsRight, ebsTop, ebsBottom];
+
+const
+  smXEdge: array[boolean] of DWORD = (SM_CXBORDER, SM_CXEDGE);
+  smYEdge: array[boolean] of DWORD = (SM_CYBORDER, SM_CYEDGE);
+
+function GetSysTrayRect: TRect;
+function GetTaskbarEdge: TTaskbarEdge;
+function GetTaskbarRect: TRect;
+
+procedure MinimizeToTray(Wnd: HWND);
+
+procedure RepaintControlBorder(Wnd: HWND);
+
+procedure GradientFill(DC: HDC; R: TRect; StartColor, EndColor: TColor; Steps:
+  integer; Vertical: boolean);
+
+procedure GradientFillEx(DC: HDC; DCRect, R: TRect; Origin: TPoint;
+  StartColor, EndColor: TColor; Steps: integer;
+  Vertical: boolean);
+// DCRect - the rectangle of the "real DC", i.e. the DC, on which the painting is
+//          usually performed
+// R      - the real rectangle to be painted
+// Origin - The original point, i.e. the point, which, when addded to R, would have
+//          been copied from the "real DC"
+
+procedure GradientEdge(DC: HDC; R: TRect; StartColor, EndColor: TColor; Steps:
+  integer; Edge: TElGradientEdge; Rounded: boolean);
+
+function GetTopOwnerControl(Component: TComponent): TControl;
+function GetComponentByName(AOwner: TComponent; AName: string): TComponent;
+
+function GetKeybTimes(TimeKind: integer): integer;
+// correct parameter values are SPI_GETKEYBOARDDELAY and SPI_GETKEYBOARDSPEED
+
+function FindVCLChild(Control: TWinControl; ChildHandle: HWND): TWinControl;
+function GetTopWindowHandle(Child: HWND): HWND;
+
+function HitTest(R: TRect; Pt: TPoint; CornerSize, BorderSize: integer): integer;
+
+//procedure FillSolidRect2(DC : QPainterH; Rect : TRect; Color : TColor);
+//procedure FillSolidRect(DC : QPainterH; x, y, cx, cy : integer; Color : TColor);
+
+procedure TiledPaint(Canvas: TCanvas; Bitmap: TBitmap; Rect: TRect); overload;
+procedure TiledPaint(ADC: HDC; Bitmap: TBitmap; Rect: TRect); overload;
+// destination rectangle is meant.
+
+procedure DrawEdge(DC: HDC; var RC: TRect; edge: UINT; grfFlags: UINT);
+procedure DrawEdgeEx(DC: HDC; var RC: TRect; edge: UINT; grfFlags: UINT; Color1, Color2, Color3, Color4 : TColor);
+
+procedure DrawButtonFrame(DC: HDC; rc: TRect; Focused: boolean; Pushed:
+  boolean);
+procedure DrawButtonFrameEx2(DC: HDC; rc: TRect; Focused: boolean; Pushed:
+  boolean; ButtonColor: TColor; Thin: boolean; clrHighlight, clrDkShadow, clrFace,
+  clrShadow: TColor; BorderSides : TElBorderSides);
+procedure DrawButtonFrameEx3(DC: HDC; rc: TRect; Focused: boolean; Pushed:
+  boolean;
+  ButtonColor: TColor; Thin: boolean; BorderSides: TElBorderSides);
+procedure Draw3dBorder(DC: HDC; rc: TRect; nColor1, nColor2, nColor3, nColor4:
+  TColor);
+
+procedure Draw3dRectEx(DC: HDC; x, y, cx, cy: integer; clrTopLeft,
+
+  clrBottomRight: COLORREF;
+
+  BorderSides: TElBorderSides);
+
+function DrawBevel(DC: HDC; R: TRect; Color1, Color2: TColor; Sides:
+  TElBorderSides): TRect;
+
+function DrawFlatFrame(DC: HDC; R: TRect; BkColor: TColor; Focused: boolean):
+TRect;
+function DrawFlatFrame2(DC: HDC; R: TRect; BkColor: TColor; Focused: boolean;
+  BorderSides: TElBorderSides): TRect;
+
+procedure DrawFlatFrameEx(DC: HDC; R: TRect; BkColor: TColor; Focused, Enabled:
+  boolean);
+
+procedure DrawFlatFrameEx2(DC: HDC; R: TRect; Color, BkColor: TColor;
+  Focused, Enabled: boolean;
+  BorderSides: TElBorderSides;
+  BorderType: TElFlatBorderType;
+  Color1, Color2, Color3, Color4, Color5 : TColor);
+
+function DrawFlatScrollbars(
+
+  Wnd: HWND; DC: HDC;
+
+  Rect: TRect; Focused: boolean;
+  ScrollBars: TScrollStyle; DragHorz, DragVert: boolean;
+  IsControl: boolean; Style, ExStyle: integer): TRect;
+
+procedure DrawTypedText(Canvas: TCanvas; Bounds: TRect; Text: string; Flags:
+  integer; DrawType: TElTextDrawType);
+procedure DrawTypedTextW(Canvas: TCanvas; Bounds: TRect; Text: WideString;
+  Flags: integer; DrawType: TElTextDrawType);
+
+procedure DrawFlatScrollbarThumb(DC: HDC; rc: TRect; Focused: boolean);
+
+procedure DrawTransparentBitmapEx(DC: HDC; Bitmap: TBitmap; X, Y: integer; Src:
+  TRect; Transparent: TColor);
+
+function RectsIntersect(R1, R2: TRect): boolean;
+function RectVisible(Canvas : TCanvas; R: TRect): boolean;
+
+function GetDesktopTop: integer;
+function GetDesktopLeft: integer;
+function GetDesktopBottom: integer;
+function GetDesktopRight: integer;
+function GetDesktopRect: TRect;
+
+function GetWorkSpaceTop: integer;
+function GetWorkSpaceLeft: integer;
+function GetWorkSpaceBottom: integer;
+function GetWorkSpaceRight: integer;
+function GetWorkSpaceRect: TRect;
+
+const
+  WaitCursor: TCursor = crHourGlass;
+
+procedure StartWait;
+procedure StopWait;
+
+function InvertColor(aColor: TColor): TColor;
+
+function HLS(H, L, S: Word): Integer;
+function RGBtoHLS(rgbc: integer): integer;
+function HLStoRGB(hlsc: integer): integer;
+
+procedure DrawFlatScrollBarsEx(
+
+  Wnd: HWND; DC: HDC;
+
+  Rect: TRect; Focused: boolean; ScrollBars: TScrollStyle;
+  DragHorz, DragVert: boolean; IsControl: boolean;
+  BkColor, DitherColor, ButtonColor, ArrowColor, HotButtonColor: TColor;
+  DrawFrames, DitherBack: boolean);
+
+procedure DrawFlatScrollBarEx(
+
+  Wnd: HWND; DC: HDC;
+
+  Rect: TRect; nType: integer; bScrollbarCtrl: boolean;
+  Dragging: boolean; Focused: boolean;
+  BkColor, DitherColor, ButtonColor, ArrowColor, HotButtonColor: TColor;
+  DrawFrames, DitherBack: boolean);
+
+function AlphaBlend(
+  hdcDest: HDC; // handle to destination DC
+  nXOriginDest: Integer; // x-coord of upper-left corner
+  nYOriginDest: Integer; // y-coord of upper-left corner
+  nWidthDest: Integer; // destination width
+  nHeightDest: Integer; // destination height
+  hdcSrc: HDC; // handle to source DC
+  nXOriginSrc: Integer; // x-coord of upper-left corner
+  nYOriginSrc: Integer; // y-coord of upper-left corner
+  nWidthSrc: Integer; // source width
+  nHeightSrc: Integer; // source height
+  SourceConstantAlpha: Byte;
+    // Specifies an alpha transparency value to be used on the entire source bitmap
+  srcAlpha: byte
+  ): Boolean;
+
+procedure AlphaCopyRect(DestDC: HDC; Dest: TRect; SourceDC: HDC; Source: TRect;
+  AlphaLevel: byte; UseAlphaLevel: boolean);
+procedure AlphaCopyRect2(DestDC: HDC; Dest: TRect; SourceDC: HDC; Source: TRect;
+  Mask: TBitmap; AlphaLevel: byte);
+function IsAlphaEmpty(bmp: TBitmap): boolean;
+procedure ClearAlpha(var bmp: TBitmap);
+procedure AlphaFillRect(Canvas: TCanvas; ARect: TRect; Color: TColor; AlphaLevel:
+  byte);
+
+function DrawTextW(hDC: HDC; lpString: PWideChar; nCount: Integer;
+         var lpRect: TRect; uFormat: UINT): Integer;
+function GetSysColorPen(Color: COLORREF): HPEN;
+
+procedure RotateBitmap(const ASource: TBitmap; out ADest: TBitmap; AAngle: Real); overload;
+procedure RotateBitmap(const ASource: TBitmap; out ADest: TBitmap; AAngle: Real;
+                       const AOldCenter: TPoint; var ANewCenter: TPoint); overload;
+
+function IncColor(const Color: TColor; RInc, GInc, BInc: integer): integer;
+
+procedure DrawFocus(Canvas: TCanvas; R: TRect);
+
+function Win2KHideUIState: boolean;
+
+function ModalFormVisible: boolean;
+
+function ShiftStateToKeyData(Shift: TShiftState): integer;
+
+function GetTimeAMChar: char;
+function GetTimePMChar: char;
+
+{$EXTERNALSYM GetGValue}
+function GetGValue(aColor: TColor): byte;
+{$EXTERNALSYM GetBValue}
+function GetBValue(aColor: TColor): byte;
+{$EXTERNALSYM GetRValue}
+function GetRValue(aColor: TColor): byte;
+{$EXTERNALSYM RGB}
+function RGB(R, G, B: byte): TColor;
+
+function ColorDarker(const OriginalColor: TColor; const Percent: Byte): TColor;
+function ColorLighter(const Color: TColor; const Percent: Byte): TColor;
+
+function GetRootComponent(Component: TComponent): TComponent;
+
+{< VCL DFM UTILS}
+
+type
+  TElReader = class(TReader)
+  procedure ReadPropertyFix(AInstance: TPersistent); // - Fixed read TPersistent complex property defined by means of DefineProperty
+  public
+
+    procedure FakeDefineProperty(Filer: TFiler);
+
+    procedure SkipValue;
+
+    procedure FakeValue(Reader: TReader); // - Skip any property. (Except for complex: persistent.property)
+
+    procedure FakeInteger(Reader: TReader);
+    procedure FakeBoolean(Reader: TReader);
+    procedure FakeStr(Reader: TReader);
+    procedure FakeIdent(Reader: TReader);
+  end;
+
+  function GetElReader : TElReader;
+
+type
+  TElDisplayOptions = class(TPersistent)
+  private
+    FEnabled: Boolean;
+    FTextColor: TColor;
+    FBkColor: TColor;
+    FOnChange: TNotifyEvent;
+  protected
+    procedure Changed; virtual;
+    procedure TriggerOnChange; virtual;
+    procedure SetBkColor(const Value: TColor); virtual;
+    procedure SetEnabled(const Value: Boolean); virtual;
+    procedure SetTextColor(const Value: TColor); virtual;
+  public
+    constructor Create;
+    procedure Assign(Source: TPersistent); override;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  published
+    property Enabled: Boolean read FEnabled write SetEnabled default False;
+    property BkColor: TColor read FBkColor write SetBkColor default clWindow;
+    property TextColor: TColor read FTextColor write SetTextColor default clWindowText;
+  end;
+
+function ElFileCreate(const FileName: TLMDString): Integer;
+function ElFileOpen(const FileName: TLMDString; Mode: LongWord): Integer;
+
+{> VCL DFM UTILS}
+
+function DWordToStr(Value:DWORD):String;
+
+function IsAnyBitsInOwnerDrawState( const State: TOwnerDrawState; const Bits: Word): Boolean;
+
+function GetScrollBarPos( hWnd: THandle; BarFlag:Integer ):Integer;
+
+implementation
+
+end.

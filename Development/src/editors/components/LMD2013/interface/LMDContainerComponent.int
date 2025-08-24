@@ -1,0 +1,104 @@
+unit LMDContainerComponent;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDContainerComponent unit (RM)
+-------------------------------
+A base class for nonvisual controls which can hold a linked bitmap
+
+Changes
+-------
+Release 9.0 (June 2008)
+ - Introduction of ThemeMode property, CtlXP and ILMDThemes interfaces are
+   obsolete now.
+
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, ImgList, 
+  LMDCont, LMDClass, LMDBaseController, LMDCustomImageList, LMDCustomComponent;
+
+type
+  {------------------------ Class TLMDContainerComponent  ---------------------}
+  TLMDContainerComponent=class(TLMDCustomComponent)
+  private
+    FImageList:TCustomImageList;
+    FIndex,
+    FListIndex:Integer;
+    FChangeLink:TChangeLink;
+    FUserData: TObject;
+    FThemeMode: TLMDThemeMode;
+    FThemeGlobalMode: Boolean;
+    procedure SetCtlXP(const Value: Boolean);
+    procedure SetImageList(aValue:TCustomImageList);
+    procedure SetIndex(index, aValue:Integer);
+    procedure SetThemeMode(const Value: TLMDThemeMode);
+    procedure SetThemeGlobalMode(const Value: Boolean);
+    function GetCtlXP: Boolean;
+    {saving}
+    {----}
+    procedure ReadIdent(Reader:TReader);
+    procedure ReadCtlXP(Reader:TReader);
+    procedure WriteIdent(Writer:TWriter);
+    function  CheckCont:Boolean;
+    function HasControl:Boolean;
+    {----  }
+  protected
+    procedure DoThemeChange;virtual;
+    // UseThemeMode returns active theme, depending on global settings etc.
+    function UseThemeMode: TLMDThemeMode;
+
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure GetIMLChange(Sender:TObject);virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override ;
+    {properties}
+    property ImageList:TCustomImageList read FImageList write SetImageList stored HasControl;
+    property ImageIndex:Integer index 0 read FIndex write SetIndex default 0;
+    property ListIndex:Integer index 1 read FListIndex write SetIndex default 0;
+    property UserData: TObject read FUserData write FUserData;
+    property ThemeMode:TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    // compatibility only
+    property CtlXP:Boolean read GetCtlXP write SetCtlXP default True;
+  public
+    constructor Create(aOwner:TComponent);override;
+    destructor Destroy;override;
+    function IsThemed: Boolean; // any other than ttmNone
+  end;
+
+implementation
+
+end.

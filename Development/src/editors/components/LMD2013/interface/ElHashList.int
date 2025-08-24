@@ -1,0 +1,131 @@
+unit ElHashList;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElHashList unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+ { TElHashList component. }
+
+{$Q-}
+{$RANGECHECKS OFF}
+{$ALIGN ON}
+
+interface
+
+uses
+  SysUtils,
+  LMDTypes,
+  LMDProcs,
+  ElCRC32(*, ElMD5*);
+
+type
+  EElHashListError = class(Exception)
+  end;
+
+const
+  MaxHashListSize = Maxint div 16;
+
+type
+  THash = array[1..4] of integer;
+  PHash = ^THash;
+  THashRecord = record
+    Hash: PHash;
+    ItemData : Pointer;
+  end;
+  PHashRecord = ^THashRecord;
+  THashList = array[0..MaxHashListSize - 1] of PHashRecord;
+  PHashList = ^THashList;
+  TElHashList = class;
+
+  TElHashType = (ehtMD5, ehtQuick, ehtCRC32);
+
+  OnHashDeleteEvent = procedure(Sender : TElHashList; Data : pointer) of object;
+
+  THashInsertDupesMode = (himInsert, himRaise, himReplace, himIgnore, himMove);
+
+  TElHashList = class(TObject)
+  private
+    FAutoClearObjects : Boolean;
+    FNoCase : boolean;
+    FHashType : TElHashType;
+    FList : PHashList;
+    FCount : Integer;
+    FCapacity : Integer;
+    FOnDelete : OnHashDeleteEvent;
+    FQuickHash : Boolean;
+    FInsertDupesMode : THashInsertDupesMode;
+    FRaiseOnAbsence : Boolean;
+
+    procedure Grow;
+    procedure SetCapacity(NewCapacity : Integer);
+    function GetItem(Hash : string) : pointer;
+    procedure SetQuickHash(newValue : Boolean);
+    procedure SetHashType(newValue : TElHashType);
+    procedure SetAutoClearObjects(newValue : Boolean);
+  protected
+    { Protected declarations }
+
+    function CalcQuickHash(Hash : string) : Integer; virtual;
+  public
+    { Public declarations }
+    destructor Destroy; override;
+    procedure AddItem(Hash : string; Value : pointer);
+    procedure DeleteItem(Hash : string);
+    procedure InsertItem(Index : integer; Hash : string; Value : pointer);
+    function GetIndex(Hash : string) : integer;
+    procedure Clear;
+
+    property Count : Integer read FCount; { Public }
+    property Capacity : Integer read FCapacity; { Public }
+    function GetByIndex(Index : integer) : pointer;
+    constructor Create;
+
+    property Item[Hash : string] : pointer read GetItem; { Public }
+    property OnDelete : OnHashDeleteEvent read FOnDelete write FOnDelete;
+    property QuickHash : Boolean read FQuickHash write SetQuickHash; { Public }
+    property RaiseOnAbsence : Boolean read FRaiseOnAbsence write FRaiseOnAbsence default False; { Public }
+    property InsertDupesMode : THashInsertDupesMode read FInsertDupesMode write FInsertDupesMode; { Public }
+    property HashType : TElHashType read FHashType write SetHashType; { Public }
+    property NoCase : boolean read FNoCase write FNoCase;
+    property AutoClearObjects : Boolean read FAutoClearObjects write SetAutoClearObjects; { Published }
+  end; { TElHashList }
+
+implementation
+
+end.

@@ -1,0 +1,89 @@
+unit LMDFillObject;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDFillObject unit ()
+---------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Graphics, Classes, LMDGraph, LMDShapeFill;
+
+type
+  {for all components without own Brush property}
+  {----------------------TLMDFillObject--------------------------------------}
+  TLMDFillOption=(foFillInner, foQuickDraw, foGrUseBitmap);
+  TLMDFillOptions=set of TLMDFillOption;
+
+  TLMDFillObject=class(TLMDShapeFill)
+   private
+     FAlignment:TLMDAlignment;
+     FOffsetX,
+     FOffsetY:Integer;
+     FBrush:TBrush;
+     FOptions:TLMDFillOptions;
+     FAlphaLevel: Byte;
+     procedure SetAlignment(aValue:TLMDAlignment);
+     procedure SetBrush(aValue:TBrush);
+     procedure SetInteger(Index, aValue:Integer);
+     procedure SetOptions(aValue:TLMDFillOptions);
+     function GetTransparent:Boolean;
+     procedure SetAlphaLevel(const Value: Byte);
+   protected
+   public
+     constructor Create(AOwner:TPersistent=nil);override;
+     destructor Destroy;override;
+     procedure Assign(Source:TPersistent);override;
+     function ClipFill(aCanvas:TCanvas; aRect:TRect; orgC:TColor; pos:LongInt):Boolean;
+     function FillCanvas(aCanvas:TCanvas; aRect:TRect; orgC:TColor):Boolean;
+     property Transparent:Boolean read GetTransparent;
+   published
+     property AlphaLevel: Byte read FAlphaLevel write SetAlphaLevel default 255;  //RM: 27-Jan-2010, Constructor sets to 255
+     property Alignment:TLMDAlignment read FAlignment write SetAlignment default agTopLeft;
+     property Brush:TBrush read FBrush write SetBrush;
+     property OffsetX:Integer index 0 read FOffsetX write SetInteger default 0;
+     property OffsetY:Integer index 1 read FOffsetY write SetInteger default 0;
+     property Options:TLMDFillOptions read FOptions write SetOptions default
+                                     [foFillInner, foGrUseBitmap];
+     property Style default sfNone;
+   end;
+
+implementation
+
+end.

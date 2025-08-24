@@ -1,0 +1,96 @@
+unit LMDCustomBevelPanel;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDCustomBevelPanel unit ()
+---------------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Classes, Controls,
+  LMDCustomPanel, LMDBevel, LMDGraph, LMDClass;
+
+type
+  {-------------------TLMDCustomBevelPanel-------------------------------------}
+  TLMDCustomBevelPanel=class(TLMDCustomPanel)
+  private
+    procedure SetBevel(aValue:TLMDBevel);
+    procedure CMCtl3DChanged(var Message: TMessage); message CM_CTL3DCHANGED;
+    procedure CMLMDBevelChanged(var Message:TMessage);message CM_LMDBEVELCHANGED;
+  protected
+    FBevel : TLMDBevel;
+    FNoHandleUpdate:Boolean;
+    function GetSizeRect:TRect;override;
+
+    procedure DoThemeChanged; override;
+    procedure MouseEnter; override;
+    procedure MouseExit; override;
+    procedure DoEnter; override;
+    procedure DoExit; override;
+
+    procedure RestoreBorderBack; override;
+    procedure RestoreBorderFront; override;
+    procedure AlignControls(AControl: TControl; var Rect: TRect);override;
+    procedure AdjustClientRect(var Rect: TRect);override;
+    function BevelExt:Integer;
+
+    procedure CreateParams(var Params:TCreateParams);override;
+    function DblBevelExt:Integer;
+    function BeveledRect:TRect;
+    procedure GetChange(Sender:TObject);override;
+    function GetEmpty:Boolean;override;
+    procedure Paint;override;
+    function GetBevel:TLMDBevel; override;
+    procedure CreateBevel; virtual;
+  public
+    constructor Create(AOwner:TComponent);override;
+    destructor Destroy;override;
+    property Bevel:TLMDBevel read FBevel write SetBevel;
+    property Transparent;
+  published  
+    property NoHandleUpdate:Boolean read FNoHandleUpdate write FNoHandleUpdate default false;
+    {$IFDEF LMDCOMP14}
+    property OnGesture;
+    property Touch;
+    {$ENDIF}
+  end;
+
+implementation
+
+end.

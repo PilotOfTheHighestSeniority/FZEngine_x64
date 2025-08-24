@@ -1,0 +1,130 @@
+unit pLMDCEBase;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD-Tools Component Editors - Base Classes (RM)
+-----------------------------------------------
+Introduces base Component and FormEditor classes
+
+Changes
+-------
+Release 9.0 (April 2008)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Menus,  // PrepareItem
+  DesignIntf, DesignEditors, VCLEditors, DesignMenus,
+  Classes, SysUtils, Dialogs, TypInfo, Graphics, Forms, Buttons, ExtCtrls, StdCtrls,
+  Controls, Messages, ComCtrls,
+  LMDClass;
+
+const
+  IDS_THEMEMODE = 'ThemeMode';
+  IDS_UPDATECTLXP = 'Form: Update ThemeMode property';
+
+type
+  // Use this one, when doubleclick should open a dialog
+  {*********************** TLMDComponentEditor ********************************}
+  TLMDComponentEditor = class(TComponentEditor)
+  private
+    FPropName : string;  // required for OpenEditor
+    FProp: IProperty;    // found property Editor
+    procedure int_GetPropEditProc(const Prop: IProperty);
+  protected
+    procedure HandleThemeModeEvent(Sender: TObject);
+    procedure AddThemeModeItems(AItem: IMenuItem);
+    procedure OpenEditorDlg(const aPropName: String);  // use this method for dialog based properties
+  public
+    procedure PrepareItem(Index:Integer; const AItem: IMenuItem); override;
+  end;
+
+  // Default component editor
+  {*********************** TLMDComponentEditor ********************************}
+  TLMDDefaultEditor = class(TLMDComponentEditor, IDefaultEditor)
+  public
+    FFirst,
+    FBest: IProperty;
+    FContinue: Boolean;
+    procedure CheckEdit(const Prop: IProperty);
+  protected
+    procedure EditProperty(const Prop: IProperty; var Continue: Boolean); virtual;
+  public
+    procedure Edit; override;
+  end;
+
+  // TLMDFormEditor and helper classes
+  // allows "dynamic" FormEditor. Higher product SKUs (like LMD-Tools, ElPack
+  // etc. can add on demand additional functionality by registering an additional
+  // TLMDBaseFormEditorObject descendant via the
+  {************************** TLMDFormEditor **********************************}
+  TLMDBaseFormEditorObject = class
+  protected
+    Designer : IDesigner;
+    Form : TCustomForm;
+  public
+    function GetName: String; virtual; abstract;
+    procedure PrepareItem(const AItem: IMenuItem); virtual; abstract;
+    procedure HandleClickEvent(Sender: TObject); virtual; abstract;
+  end;
+
+  TLMDFormEditorTemplateObject = class (TLMDBaseFormEditorObject)
+  public
+    function GetName: String; override;
+    procedure PrepareItem(const AItem: IMenuItem); override;
+    procedure HandleClickEvent(Sender: TObject); override;
+  end;
+
+  TLMDFormEditorControlsObject = class (TLMDBaseFormEditorObject)
+  public
+    function GetName: String; override;
+    procedure PrepareItem(const AItem: IMenuItem); override;
+    procedure HandleClickEvent(Sender: TObject); override;
+  end;
+
+  TLMDFormEditor = class (TLMDDefaultEditor)
+  protected
+    function  GetForm: TCustomForm;
+  public
+    function GetVerbCount: Integer; override;
+    function GetVerb(Index: Integer):string; override;
+    procedure PrepareItem(Index:Integer; const AItem: IMenuItem); override;
+  end;
+
+  // register additional TLMDBaseFormEditorObject descendant for
+  // TLMDFormEditor (advanced editor for TForm controls)
+  procedure LMDRegisterFormEditorObject(aObject : TLMDBaseFormEditorObject);
+
+implementation
+
+end.

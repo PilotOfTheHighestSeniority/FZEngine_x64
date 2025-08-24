@@ -1,0 +1,303 @@
+unit LMDFigures;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD VCL Series 2010
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 69 15347696
+
+################################################################################
+
+LMDFigures unit (EN/VB)
+-----------------------
+
+Changes
+-------
+
+Release 10.0X (January 2010)
+ - Initial Release
+###############################################################################}
+
+interface
+
+uses Types, Classes, Windows, Graphics, LMDGraph, LMDFillers;
+
+type  
+  TLMDFigure = class (TObject)
+  private
+    FAntiAliasing: Boolean;
+    FAutoBoundFill: Boolean;
+    FBasePoint: TPoint;
+    FBorderColor: TColor;
+    FBorderSides: TLMDBorderSides;
+    FBorderWidth: Integer;
+    FFiller: TLMDFiller;
+    FLengthN: Integer;
+    FLengthN2: Integer;
+    FLengthT: Integer;
+    FLengthT2: Integer;
+    FMoveFillerWithFigure: Boolean;
+    FSoftBorder: Boolean;
+    FTransparent: Boolean;
+    FVectorN: TPoint;
+    FVectorT: TPoint;
+
+    function GetBasePoint: TPoint; virtual;
+    function GetBorderColor: TColor; virtual;
+    function GetBorderWidth: Integer; virtual;
+    function GetVectorN: TPoint; virtual;
+    function GetVectorT: TPoint; virtual;
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            virtual;
+    procedure PreCalc; virtual;
+    procedure SetBasePoint(Value: TPoint); virtual;
+    procedure SetBorderColor(Value: TColor); virtual;
+    procedure SetBorderWidth(Value: Integer); virtual;
+    procedure SetFiller(Value: TLMDFiller);
+    procedure SetVectorN(Value: TPoint); virtual;
+    procedure SetVectorT(Value: TPoint); virtual;
+  public
+    constructor Create(AFiller: TLMDFiller = nil); overload;
+    procedure Draw24(ABitMap: TBitMap); virtual;
+    procedure Draw32(ABitMap: TBitMap; aPremult: Boolean); virtual;
+
+    procedure Draw(ABitMap: TBitMap; aPixelFormat: TPixelFormat {= pf24bit}; aUsePremult: boolean = true); overload; virtual;
+    procedure Draw(aTargetDC: HDC; aPixelFormat: TPixelFormat {= pf24bit}; aUsePremult: boolean = true; aCopyBkgnd: boolean = true); overload; virtual;
+
+    function IncludeRect: TRect; virtual;
+    property AntiAliasing: Boolean read FAntiAliasing write FAntiAliasing;
+    property AutoBoundFill: Boolean read FAutoBoundFill write FAutoBoundFill
+            default true;
+    property BasePoint: TPoint read GetBasePoint write SetBasePoint;
+    property BorderColor: TColor read GetBorderColor write SetBorderColor;
+    property BorderSides: TLMDBorderSides read FBorderSides write FBorderSides;
+    property BorderWidth: Integer read GetBorderWidth write SetBorderWidth;
+    property Filler: TLMDFiller read FFiller write SetFiller;
+    property MoveFillerWithFigure: Boolean read FMoveFillerWithFigure write
+            FMoveFillerWithFigure default false;
+    property SoftBorder: Boolean read FSoftBorder write FSoftBorder;
+    property Transparent: Boolean read FTransparent write FTransparent;
+    property VectorN: TPoint read GetVectorN write SetVectorN;
+    property VectorT: TPoint read GetVectorT write SetVectorT;
+  end;
+
+  TLMDRectangle = class (TLMDFigure)
+  private
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+  public
+    constructor Create(x1, y1, x2, y2: integer; AFiller: TLMDFiller = nil);
+            overload;
+    constructor Create(ATopLeft, ABottomRight: TPoint; AFiller: TLMDFiller = nil);
+            overload;
+    constructor Create(ARect: TRect; AFiller: TLMDFiller = nil); overload;
+    function IncludeRect: TRect; override;
+    procedure Rectangle(x1, y1, x2, y2: integer); overload;
+    procedure Rectangle(ATopLeft, ABottomRight: TPoint); overload;
+    procedure Rectangle(ARect: TRect); overload;
+  end;
+
+  TLMDCutBaseRectangle = class (TLMDRectangle)
+  private
+    FCornerCut: TLMDCornerCut;
+    FXCut: Integer;
+    FYCut: Integer;
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+  public
+    function CornerInclude(AX, AY: integer; ACutType: TLMDCutType = ctNone):
+            Double;
+  end;
+
+  TLMDCustomCutRectangle = class (TLMDCutBaseRectangle)
+  private
+    function GetCornerCut(Index: TLMDRectangleCorner): TLMDCutType;
+    function GetCutX: Integer;
+    function GetCutY: Integer;
+    procedure SetCornerCut(Index: TLMDRectangleCorner; Value: TLMDCutType);
+    procedure SetCutX(Value: Integer);
+    procedure SetCutY(Value: Integer);
+  public
+    property CornerCut[Index: TLMDRectangleCorner]: TLMDCutType read
+            GetCornerCut write SetCornerCut;
+    property CutX: Integer read GetCutX write SetCutX;
+    property CutY: Integer read GetCutY write SetCutY;
+  end;
+
+  TLMDCutRectangle = class (TLMDCutBaseRectangle)
+  private
+    function GetCut: Integer;
+    procedure SetCut(Value: Integer);
+  public
+    property Cut: Integer read GetCut write SetCut;
+  end;
+
+  TLMDCutXYRectangle = class (TLMDCutBaseRectangle)
+  private
+    function GetCutX: Integer;
+    function GetCutY: Integer;
+    procedure SetCutX(Value: Integer);
+    procedure SetCutY(Value: Integer);
+  public
+    property CutX: Integer read GetCutX write SetCutX;
+    property CutY: Integer read GetCutY write SetCutY;
+  end;
+
+  TLMDRoundRectangle = class (TLMDCutBaseRectangle)
+  private
+    function GetRadius: Integer;
+    procedure SetRadius(Value: Integer);
+  public
+    property Radius: Integer read GetRadius write SetRadius;
+  end;
+
+  TLMDLine = class (TLMDFigure)
+  private
+    FPointFrom: TPoint;
+    FPointTo: TPoint;
+    FWidth: Integer;
+    FWidthLeft: Integer;
+    FWidthLeftN: Integer;
+    FWidthRight: Integer;
+    FWidthRightN: Integer;
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+    procedure PreCalc; override;
+    procedure SetPointFrom(Value: TPoint);
+    procedure SetPointTo(Value: TPoint);
+    procedure SetWidth(Value: Integer);
+  public
+    constructor Create(x1, y1, x2, y2, AWidth: integer; AFiller: TLMDFiller = nil);
+            overload;
+    constructor Create(APointFrom, APointTo: TPoint; AWidth: integer; AFiller:
+            TLMDFiller = nil); overload;
+    function IncludeRect: TRect; override;
+    procedure Line(x1, y1, x2, y2, AWidth: integer); overload;
+    procedure Line(APointFrom, APointTo: TPoint; AWidth: integer); overload;
+    property PointFrom: TPoint read FPointFrom write SetPointFrom;
+    property PointTo: TPoint read FPointTo write SetPointTo;
+    property Width: Integer read FWidth write SetWidth;
+  end;
+
+  TLMDCircle = class (TLMDFigure)
+  private
+    FRadius: Integer;
+    procedure SetRadius(Value: Integer);
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+    function GetCenter: TPoint;
+    procedure SetCenter(Value: TPoint);
+  public
+    constructor Create(x, y, ARadius: integer; AFiller: TLMDFiller = nil); overload;
+    constructor Create(ACenterPoint: TPoint; ARadius: integer; AFiller: TLMDFiller
+            = nil); overload;
+    procedure Circle(x, y, ARadius: integer); overload;
+    procedure Circle(ACenterPoint: TPoint; ARadius: integer); overload;
+    function IncludeRect: TRect; override;
+    property Radius: Integer read FRadius write SetRadius;
+    property Center: TPoint read GetCenter write SetCenter;
+  end;
+
+  TLMDEllipse = class (TLMDFigure)
+  private
+    FDistance: Integer;
+    FFocus1: TPoint;
+    FFocus2: TPoint;
+    procedure PreCalc; override;
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+  public
+    constructor Create(x1, y1, x2, y2: integer; AFiller: TLMDFiller = nil);
+            overload;
+    constructor Create(ARect: TRect; AFiller: TLMDFiller = nil); overload;
+    procedure Ellipse(x1, y1, x2, y2: integer); overload;
+    procedure Ellipse(ARect: TRect); overload;
+    function IncludeRect: TRect; override;
+  end;
+
+  TLMDContainerFigure = class (TLMDFigure)
+  private
+    FFigureList: TList;
+    function GetItem(Index: Integer): TLMDFigure;
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+    procedure SetBorderColor(Value: TColor); override;
+    procedure SetBorderWidth(Value: Integer); override;
+    procedure SetItem(Index: Integer; Value: TLMDFigure);
+  public
+    constructor Create; overload;
+    destructor Destroy; override;
+    function Add(AFigure: TLMDFigure): Integer;
+    function Count: Integer;
+    procedure Clear(aFreeItems: boolean = false);
+    procedure Delete(AFigure: TLMDFigure);
+    function IncludeRect: TRect; override;
+    procedure PreCalc; override;
+    property Item[Index: Integer]: TLMDFigure read GetItem write SetItem;
+  end;
+
+  TLMDUnionFigure = class (TLMDContainerFigure)
+  private
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+  public
+    function IncludeRect: TRect; override;
+  end;
+
+  TLMDIntersectFigure = class (TLMDContainerFigure)
+  private
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+  public
+    function IncludeRect: TRect; override;
+  end;
+
+  TLMDSubtractionFigure = class (TLMDContainerFigure)
+  private
+    function IsInside(APoint: TPoint; var ABorderWidth: integer): Double;
+            override;
+  public
+    function IncludeRect: TRect; override;
+  end;
+
+
+implementation
+
+end.

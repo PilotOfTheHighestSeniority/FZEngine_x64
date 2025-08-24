@@ -1,0 +1,290 @@
+unit ElFlatCtl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElFlatCtl unit
+--------------
+
+ToDo
+----
+CM_CONTROLLISTCHANGE isn't exists in VCL.NET - we need to find way to
+workaround it
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, SysUtils, Messages, Classes, Graphics, Controls, Forms, Types,
+  StdCtrls, TypInfo,
+  ElVCLUtils, ElStyleMan, ElComponent,   ElHook,
+  LMDGraph, LMDSysIn, Themes, LMDThemes,LMDClass;
+
+type
+
+  TElFlatController = class(TElComponent)
+  private
+    FActiveBorderType : TElFlatBorderType;
+    FInactiveBorderType : TElFlatBorderType;
+    FHook : TElHook;
+    FMouseOver : boolean;
+    FFlatFocusedScrollbars : Boolean;
+    FBorderSides: TLMDBorderSides;
+
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+
+    FThemeGlobalMode: Boolean;
+
+    procedure SetFlatFocusedScrollbars(newValue : Boolean);
+    procedure HookAfterProcessHandler(Sender : TObject; var Msg : TMessage; var Handled : Boolean); { TElHookEvent }
+    procedure SetActive(newValue : Boolean);
+    function GetActive : Boolean;
+    procedure SetControl(newValue : TWinControl);
+    function GetControl : TWinControl;
+    procedure SetDesignActive(newValue : Boolean);
+    function GetDesignActive : Boolean;
+    procedure SetActiveBorderType(newValue : TElFlatBorderType);
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure HookBeforeProcessHandler(Sender : TObject; var Msg : TMessage; var
+        Handled : Boolean);
+
+    function GetUseXPThemes: Boolean;
+    procedure ReadUseXPThemes(Reader: TReader);
+
+  protected
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+
+    FThemeMode : TLMDThemeMode;
+    FPreventStyleChange :Boolean;
+
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure SetUseXPThemes(const Value: Boolean);virtual;
+
+    procedure DoThemeChanged; virtual;
+    function UseThemeMode: TLMDThemeMode;
+    procedure UpdateStyle;
+    //new V9
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure StyleMgrChange(Sender : TObject);
+
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    function IsControlThemed(Control : TControl): Boolean;
+
+    procedure Loaded; override;
+    procedure DoNCPaint;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+    { Protected declarations }
+  public
+    { Public declarations }
+    procedure DrawFlatBorder;
+    procedure UpdateFrame;
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    function IsThemed: Boolean; // any other than ttmNone  -> Use LMDThemeServices
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+  published
+    { Published properties and events }
+    property FlatFocusedScrollbars : Boolean read FFlatFocusedScrollbars write SetFlatFocusedScrollbars; { Published }
+    property Active : Boolean read GetActive write SetActive;
+    property Control : TWinControl read GetControl write SetControl;
+    property DesignActive : Boolean read GetDesignActive write SetDesignActive default true;
+    property ActiveBorderType : TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;  { Published }
+    property InactiveBorderType : TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;  { Published }
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor;
+
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+
+  end; { TElFlatController }
+
+  TElFlatEntry = class(TCollectionItem)
+  private
+    FController : TElFlatController;
+    FDesignActive : Boolean;
+    FControl : TWinControl;
+    FActive : Boolean;
+    FFlatFocusedScrollbars : Boolean;
+    function GetActive : Boolean;
+    procedure SetActive(newValue : Boolean);
+    function GetFlatFocusedScrollbars : Boolean;
+    procedure SetFlatFocusedScrollbars(newValue : Boolean);
+    function GetDesignActive : Boolean;
+    procedure SetDesignActive(newValue : Boolean);
+    procedure SetControl(newValue : TWinControl);
+    function GetActiveBorderType : TElFlatBorderType;
+    procedure SetActiveBorderType(newValue : TElFlatBorderType);
+    function GetInactiveBorderType : TElFlatBorderType;
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType);
+  protected
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FBorderSides: TLMDBorderSides;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    function GetUseXPThemes: Boolean;
+    procedure SetUseXPThemes(Value: Boolean);
+  public
+    procedure Assign(Source : TPersistent); override;
+
+    constructor Create(Collection : TCollection); override;
+    destructor Destroy; override;
+  published
+    property Active : Boolean read GetActive write SetActive; { Published }
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides;
+    property FlatFocusedScrollbars : Boolean read GetFlatFocusedScrollbars write SetFlatFocusedScrollbars; { Published }
+    property DesignActive : Boolean read GetDesignActive write SetDesignActive; { Published }
+    property Control: TWinControl read FControl write SetControl; { Published }
+    property ActiveBorderType : TElFlatBorderType read GetActiveBorderType write SetActiveBorderType;  { Published }
+    property InactiveBorderType : TElFlatBorderType read GetInactiveBorderType write SetInactiveBorderType;  { Published }
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+  end;
+
+  TElFlatMultiController = class;
+
+  TElFlatEntries = class(TCollection)
+  private
+    FController : TElFlatMultiController;
+    function GetEntries(index : integer) : TElFlatEntry;
+    procedure SetEntries(index : integer; newValue : TElFlatEntry);
+    public
+    function GetOwner : TPersistent; override;
+    function Add : TElFlatEntry;
+    property Entries[index : integer] : TElFlatEntry read GetEntries write SetEntries; default;
+  end;
+
+  TElFlatMultiController = class(TElComponent)
+  private
+    FActiveBorderType : TElFlatBorderType;
+    FInactiveBorderType : TElFlatBorderType;
+    FFlatFocusedScrollbars : Boolean;
+    FAutoAddControls : Boolean;
+    FHook : TElHook;
+    FEntries : TElFlatEntries;
+    FBorderSides: TLMDBorderSides;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+
+    procedure CMControlListChange(var Msg : TMessage); message CM_CONTROLLISTCHANGE;
+
+    procedure SetEntries(newValue : TElFlatEntries);
+    procedure SetActive(newValue : Boolean);
+    function GetActive : Boolean;
+    procedure SetDesignActive(newValue : Boolean);
+    function GetDesignActive : Boolean;
+    procedure AfterProcessHandler(Sender : TObject; var Msg : TMessage; var Handled : Boolean); { TElHookEvent }
+    procedure SetAutoAddControls(newValue : Boolean);
+    procedure ScanForm;
+    procedure SetFlatFocusedScrollbars(newValue : Boolean);
+    procedure SetActiveBorderType(newValue : TElFlatBorderType);
+    procedure SetInactiveBorderType(newValue : TElFlatBorderType);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+  protected
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+    FUseXPThemes: Boolean;
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    procedure Loaded; override;
+    procedure SetUseXPThemes(Value: Boolean);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+  published
+    property Entries : TElFlatEntries read FEntries write SetEntries; { Published }
+    property Active : Boolean read GetActive write SetActive default true;
+    property DesignActive : Boolean read GetDesignActive write SetDesignActive default true;
+    property AutoAddControls : Boolean read FAutoAddControls write SetAutoAddControls default true; { Published }
+    property FlatFocusedScrollbars : Boolean read FFlatFocusedScrollbars write SetFlatFocusedScrollbars; { Published }
+    property ActiveBorderType : TElFlatBorderType read FActiveBorderType write SetActiveBorderType default fbtSunken;  { Published }
+    property InactiveBorderType : TElFlatBorderType read FInactiveBorderType write SetInactiveBorderType default fbtSunkenOuter;  { Published }
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+        SetLineBorderActiveColor;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+        SetLineBorderInactiveColor;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides;
+    property UseXPThemes: Boolean read FUseXPThemes write SetUseXPThemes default
+        true;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+  end;
+
+implementation
+
+end.

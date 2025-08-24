@@ -1,0 +1,112 @@
+unit ElXPThemedControl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXPThemedControl unit
+----------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Messages, Classes, Windows, Controls, Forms, Types,
+  LMDClass, LMDThemes, Themes, ElVCLUtils, ElStyleMan, LMDTypes, intfLMDBase;
+
+type
+  ILMDElParentControlInterface=interface
+    ['{650B1E65-792D-4669-87D0-81666305B0C5}']
+    procedure RepaintRect(ARect: TRect);
+  end;
+
+  TElXPThemedControl = class(TCustomControl, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FCreating : integer;
+    FThemeGlobalMode: Boolean;
+    procedure SetStyleManager(Value: TElStyleManager); virtual;
+    procedure SetStyleName(const Value: string); virtual;
+    procedure StyleMgrChange(Sender : TObject);
+    procedure ReadUseXPThemes(Reader: TReader);
+    procedure WMStyleChanging(var Message: TWMStyleChanging); message WM_STYLECHANGING;
+    procedure WMStyleChanged(var Message: TWMStyleChanged); message WM_STYLECHANGED;
+    procedure WMSetRedraw(var Message: TWMSetRedraw); message WM_SETREDRAW;
+    // procedure WMIsThemedControl(var Message: TMessage); message WM_ISTHEMEDCONTROL; required?
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+    procedure WMNCPaint(var Message: TWMNCPaint); message WM_NCPAINT;
+  protected
+    FThemeMode : TLMDThemeMode;
+    FPreventStyleChange :Boolean;
+    function GetUseXPThemes: Boolean;
+    procedure BeginCreate;
+    procedure EndCreate;
+    procedure DefineProperties(Filer:TFiler);override;
+    function GetThemedElement: TThemedElement; virtual;
+    procedure SetThemeGlobalMode(const Value: Boolean);virtual;
+    procedure SetThemeMode(const Value: TLMDThemeMode);virtual;
+    procedure SetUseXPThemes(const Value: Boolean);virtual;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure Loaded; override;
+    // Theme Support (> LMD2008 Series)
+    procedure DoThemeChanged; virtual;
+    procedure UpdateStyle;
+    //new V9
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+//    function IsThemeApplied: Boolean;
+    function getLMDPackage:TLMDPackageID;
+    function IsThemed: Boolean;
+    function UseThemeMode: TLMDThemeMode;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    {$IFDEF LMCCOMP14}
+    property OnGesture;
+    property Touch;
+    {$ENDIF}
+  end;
+
+implementation
+
+end.

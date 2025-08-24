@@ -1,0 +1,113 @@
+﻿Сборка начата 09.12.2015 19:39:12.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\src\utils\xrQSlim\xrQSlim.vcxproj" в узле 7 (целевые объекты Build).
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I../../../sdk/include/stlport /I../../../sdk/include/ /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /Ob2 /Oi /Ot /Oy /GT /GL /D WIN32 /D NDEBUG /D _WINDOWS /D XR_QSLIM_EXPORTS /D _SECURE_SCL=0 /D _VC80_UPGRADE=0x0710 /D _MBCS /GF /Gm- /MD /GS- /Gy- /arch:SSE /fp:fast /Zc:wchar_t /Zc:forScope- /Zc:inline /GR /Yc"stdafx.h" /Fp"x64\Release\xrQSlim.pch" /Fo"x64\Release\\" /Fd"x64\Release\xrQSlim.pdb" /Gd /TP /errorReport:prompt src\MxHeap.cpp
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         MxHeap.cpp
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I../../../sdk/include/stlport /I../../../sdk/include/ /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /Ob2 /Oi /Ot /Oy /GT /GL /D WIN32 /D NDEBUG /D _WINDOWS /D XR_QSLIM_EXPORTS /D _SECURE_SCL=0 /D _VC80_UPGRADE=0x0710 /D _MBCS /GF /Gm- /MD /GS- /Gy- /arch:SSE /fp:fast /Zc:wchar_t /Zc:forScope- /Zc:inline /GR /Fo"x64\Release\\" /Fd"x64\Release\xrQSlim.pdb" /Gd /TP /errorReport:prompt src\mat2.cpp src\mat3.cpp src\mat4.cpp src\mixmops.cpp src\MxBlockModel.cpp src\MxGeom3D.cpp "src\MxMat3-jacobi.cpp" "src\MxMat4-jacobi.cpp" src\MxMatrix.cpp src\MxPropSlim.cpp src\MxQMetric.cpp src\MxQMetric3.cpp src\MxQSlim.cpp src\MxStdModel.cpp src\MxStdSlim.cpp
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+         mat2.cpp
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         mat3.cpp
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         mat4.cpp
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         mixmops.cpp
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         MxBlockModel.cpp
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+     1>cl : командная строка warning D9035: использование параметра "Zc:forScope-" нежелательно, он будет удален в следующих выпусках
+         MxGeom3D.cpp
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         MxMat3-jacobi.cpp
+     1>cl : командная строка warning D9002: пропуск неизвестного параметра "/arch:SSE"
+         MxMat4-jacobi.cpp
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mat3.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxMat4-jacobi.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mat3.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxMat4-jacobi.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mixmops.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mixmops.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxMat3-jacobi.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxMat3-jacobi.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mat4.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mat4.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxGeom3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxGeom3D.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxBlockModel.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxBlockModel.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mat2.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\mat2.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxGeom3D.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\mat2.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxMat4-jacobi.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\mat3.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxMat3-jacobi.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\mat4.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxBlockModel.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\mixmops.cpp)
+         MxMatrix.cpp
+         MxPropSlim.cpp
+         MxQMetric.cpp
+         MxQMetric3.cpp
+         MxQSlim.cpp
+         MxStdModel.cpp
+         MxStdSlim.cpp
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxMatrix.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxMatrix.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxQMetric.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxQMetric.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxStdModel.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxStdModel.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxQMetric3.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxQMetric3.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxPropSlim.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxPropSlim.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxQSlim.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(63): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxStdSlim.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxQSlim.cpp)
+     1>h:\project.notactual\another\callofpripyat\development\src\xrcore\_bitwise.h(71): warning C4244: return: преобразование "float" в "int", возможна потеря данных (компилируется исходный файл src\MxStdSlim.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxMatrix.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxQMetric3.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxQMetric.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxStdSlim.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxStdModel.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxPropSlim.cpp)
+     1>C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\include\cmath(50): warning C4577: 'noexcept' used with no exception handling mode specified; termination on exception is not guaranteed. Specify /EHsc (компилируется исходный файл src\MxQSlim.cpp)
+       Lib:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\Lib.exe /OUT:"H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\xrQSlim.lib" /LIBPATH:"E:\Soft\Visual Leak Detector\lib\Win64" /NOLOGO /MACHINE:X64 x64\Release\mat2.obj
+         x64\Release\mat3.obj
+         x64\Release\mat4.obj
+         x64\Release\mixmops.obj
+         x64\Release\MxBlockModel.obj
+         x64\Release\MxGeom3D.obj
+         x64\Release\MxHeap.obj
+         "x64\Release\MxMat3-jacobi.obj"
+         "x64\Release\MxMat4-jacobi.obj"
+         x64\Release\MxMatrix.obj
+         x64\Release\MxPropSlim.obj
+         x64\Release\MxQMetric.obj
+         x64\Release\MxQMetric3.obj
+         x64\Release\MxQSlim.obj
+         x64\Release\MxStdModel.obj
+         x64\Release\MxStdSlim.obj
+         LINK : эрщфхэ .netmodule MSIL шыш ьюфєы№, юЄъюьяшышЁютрээ√щ ё ярЁрьхЄЁюь /GL; яхЁхчряєёърхЄё  ъюьяюэютър ё ярЁрьхЄЁюь /LTCG; фюсрт№Єх /LTCG т ъюьрэфэє■ ёЄЁюъє ъюьяюэютъш фы  яют√°хэш  яЁюшчтюфшЄхы№эюёЄш ъюьяюэют∙шър
+         xrQSlim.vcxproj -> H:\Project.NotActual\another\callofpripyat\Development\src\x64\Release\xrQSlim.lib
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\src\utils\xrQSlim\xrQSlim.vcxproj" завершена (целевые объекты Build).
+
+Сборка успешно завершена.
+
+Затраченное время: 00:00:33.82

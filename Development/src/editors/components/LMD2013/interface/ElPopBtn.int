@@ -1,0 +1,1192 @@
+unit ElPopBtn;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElPopBtn unit
+-------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, TypInfo, Classes, Math, Windows, Messages, Graphics, Controls, Forms,
+  Buttons, CommCtrl, Menus, ExtCtrls, Types, ImgList, ActnList, Themes,
+
+  LMDThemes, LMDClass, LMDProcs, LMDUtils, LMDPNGImage, LMDDebugUnit, LMDHTMLUnit, LMDTypes,
+  LMDGlyphs, LMDGraph, LMDGraphUtils,
+
+  ElBtnCtl, ElCGControl, LMDElConst,  ElImgFrm, ElStyleMan, ElSndMap,
+  ElVCLUtils;
+
+type
+  TPullDownEvent = procedure(Sender : TObject) of object;
+
+  TElSpeedButton = class(TElCustomGraphicControl)
+  private
+    FTransparentColor : TColor;
+    FAutoSize : Boolean;
+    FNormalImage : TBitmap;
+    FDisabledImage : TBitmap;
+    FMouseInImage : TBitmap;
+    FPressedImage : TBitmap;
+    FFlat : Boolean;
+    FDrawEdge : Boolean;
+    FPressed : boolean;
+    FOver : boolean;
+    FPullTimer : TTimer;
+    FPullDownBtn : TMouseButton;
+    FPullDownInterval : Integer;
+    FPullDownEnabled : Boolean;
+    FPullDownMenu : TPopupMenu;
+    FTransparent : Boolean;
+    FOnPullDown : TPullDownEvent;
+    FImages: TCustomImageList;
+    FUseImageList: Boolean;
+    FChLink: TChangeLink;
+    procedure ChangeSize;
+    procedure SetPullDownMenu(newValue : TPopupMenu);
+    procedure SetTransparent(newValue : Boolean);
+    procedure SetDrawEdge(newValue : Boolean);
+    procedure SetFlat(newValue : Boolean);
+    procedure SetNormalImage(newValue : TBitmap);
+    procedure SetDisabledImage(newValue : TBitmap);
+    procedure SetMouseInImage(newValue : TBitmap);
+    procedure SetPressedImage(newValue : TBitmap);
+    procedure SetTransparentColor(newValue : TColor);
+    procedure WMMouseMove(var Msg : TWMMouseMove); message WM_MOUSEMOVE;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure WMEraseBkgnd(var Msg : TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure SetImages(const Value: TCustomImageList);
+    procedure SetUseImageList(const Value: Boolean);
+  protected
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    procedure SetAutoSize(newValue : boolean);  override;
+    procedure TriggerPullDownEvent; virtual;
+    procedure Paint; override;
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+    procedure MouseUp(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+    procedure OnTimer(Sender : TObject);
+    procedure StartTimer;
+    procedure PullMenu;
+    procedure ImagesChanged(Sender: TObject);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    {$ifdef LMD_UNICODE}
+    procedure CMHintShow(var Message: TMessage); message CM_HINTSHOW;
+    procedure SetHint(Value: TLMDString);
+    {$endif}
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    function InCircle(X, Y : integer) : Boolean; virtual;
+  published
+    property PullDownBtn: TMouseButton read FPullDownBtn write FPullDownBtn; { Published }
+    property PullDownInterval : Integer read FPullDownInterval write FPullDownInterval default 1000; { Published }
+    property PullDownEnabled : Boolean read FPullDownEnabled write FPullDownEnabled default false; { Published }
+    property PullDownMenu : TPopupMenu read FPullDownMenu write SetPullDownMenu; { Published }
+    property Transparent : Boolean read FTransparent write SetTransparent default true; { Published }
+    property OnPullDown : TPullDownEvent read FOnPullDown write FOnPullDown;
+    property DrawEdge : Boolean read FDrawEdge write SetDrawEdge default False; { Published }
+    property Flat: Boolean read FFlat write SetFlat default False; { Published }
+    property NormalImage : TBitmap read FNormalImage write SetNormalImage; { Published }
+    property DisabledImage : TBitmap read FDisabledImage write SetDisabledImage; { Published }
+    property MouseInImage : TBitmap read FMouseInImage write SetMouseInImage; { Published }
+    property PressedImage : TBitmap read FPressedImage write SetPressedImage; { Published }
+    property AutoSize : Boolean read FAutoSize write SetAutoSize default true; { Published }
+    property TransparentColor : TColor read FTransparentColor write SetTransparentColor default clNone; { Published }
+    property UseImageList: Boolean read FUseImageList write SetUseImageList;
+    property Images: TCustomImageList read FImages write SetImages;
+
+    //VCL properties
+    property Align;
+    property Color nodefault;
+    property DragCursor;
+    property DragMode;
+    property ParentColor;
+    property Enabled;
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property OnClick;
+    property OnDblClick;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnStartDrag;
+    property OnDragOver;
+    property OnDragDrop;
+
+    property Anchors;
+    property Action;
+    property Constraints;
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property DragKind;
+
+  end; { TElSpeedButton }
+  TPopupPlace = (ppDown, ppRight, ppTop);
+
+  {$WARNINGS OFF}
+  {$hints off}
+  TCustomElPopupButton = class(TElButtonControl)
+  private
+    function GetResizableButtonImage: Boolean;
+    procedure SetResizableButtonImage(const Value: Boolean);
+    procedure SetGlyphMaskUsage(const Value: TLMDGlyphListMaskUsage);
+  protected
+    FDblClicked: Boolean;
+    FNumGlyphs: Integer;
+    FCursor: TCursor;
+    FShadowsUseCustom : boolean;
+    FShadowBtnHighlight,
+    FShadowBtnShadow,
+    FShadowBtnDkShadow : TColor;
+    FBackground : TBitmap;
+    FShadowFollowsColor : boolean;
+    FDownBackground : TBitmap;
+    FHotBackground: TBitmap;
+    FBackgroundDrawBorder : boolean;
+    FThinFrame : Boolean;
+    FHotImages      : TCustomImageList;
+    FAlphaHotImages : TCustomImageList;
+    FAlphaDisabledImages : TCustomImageList;
+    FAlphaDownImages: TCustomImageList;
+    FAlphaImageList : TCustomImageList;
+    FDisabledImages : TCustomImageList;
+    FDownImages     : TCustomImageList;
+    FImageList      : TCustomImageList;
+    FOldStyled : Boolean;
+    FUseImageList : boolean;
+    FUseIcon : Boolean;
+
+    FSoundMap : TElSoundMap;
+    FDownSound : TElSoundName;
+    FUpSound : TElSoundName;
+    FClickSound : TElSoundName;
+    FArrowClickSound : TElSoundName;
+
+    FIsSwitch : Boolean;
+    FShowGlyph : Boolean;
+    FShowText : Boolean;
+    FUseArrow : Boolean;
+    FShowFocus : Boolean;
+    FMultiLine : Boolean;
+    FGroupIndex : Integer;
+    FGlyph : TLMDButtonGlyph;
+    FDown : Boolean;
+    FArrDown : boolean;
+    FInMenu,
+    FIgnoreClick  : boolean;
+    FDragging : Boolean;
+    FAllowAllUp : Boolean;
+    FLayout : TButtonLayout;
+    FSpacing : Integer;
+    FMargin : Integer;
+    FFlat : Boolean;
+    FMouseInArrow,
+    FMouseInControl : Boolean;
+    FOnMouseEnter: TNotifyEvent;
+    FOnMouseLeave: TNotifyEvent;
+    FDisableAp : boolean;
+    FPopupPlace : TPopupPlace;
+    FDefault : Boolean;
+    FCancel : Boolean;
+    FActive : Boolean;
+    FModalResult : TModalResult;
+    FClicksDisabled : Boolean;
+    FAChLink,
+    FANChLink,
+    FADChLink,
+    FAHChLink,
+    FChLink,
+    FNChLink,
+    FDChLink,
+    FHChLink: TChangeLink;
+    FFocusOnClick : Boolean;
+    FPullDownMenu : TPopupMenu;
+    FOnArrowClick : TNotifyEvent;
+    FImgForm : TElImageForm;
+    FImgFormChLink  : TImgFormChangeLink;
+    FShowBorder   : boolean;
+    FAdjustSpaceForGlyph: Boolean;
+    FIsHTML  : Boolean;
+    FRender  : TLMDHTMLRender;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FOrigState,
+    FState : TLMDExButtonState;
+    FDrawDefaultFrame: Boolean;
+    FImageIsAlphaBlended: Boolean;
+    FDrawFocusFrame: Boolean;
+    FLinkColor: TColor;
+    FLinkPopupMenu: TPopupMenu;
+    FLinkStyle: TFontStyles;
+    FTextRect: TRect;
+    FChangeDisabledText: Boolean;
+    FAlignment : TAlignment;
+    FOldCapture : HWND;
+    FIgnoreMouseDown: Boolean;
+
+    FGlyphMaskUsage: TLMDGlyphListMaskUsage;
+
+    procedure SetAlignment(Value: TAlignment);
+
+    procedure SetIsHTML(Value: Boolean);
+
+    procedure SetShowBorder(newValue : boolean);
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure SetPullDownMenu(newValue : TPopupMenu);
+    procedure SetDefault(Value : Boolean);
+    procedure SetPopupPlace(Value : TPopupPlace);
+    procedure SetDisableAp(Value : boolean);
+    procedure GlyphChanged(Sender : TObject);
+    procedure UpdateExclusive;
+    procedure SetHotBackground(const Value: TBitmap);
+    function GetGlyph : TBitmap;
+    procedure SetGlyph(Value : TBitmap);
+    function GetPNGGlyph : TLMDPNGObject;
+    procedure SetPNGGlyph(Value : TLMDPNGObject);
+    procedure SetUsePng(const Value: boolean);
+    function GetUsePng: Boolean;
+
+    function GetNumGlyphs : TNumGlyphs;
+    procedure SetNumGlyphs(Value : TNumGlyphs);
+    procedure SetDown(Value : Boolean);
+    procedure SetAllowAllUp(Value : Boolean);
+    procedure SetGroupIndex(Value : Integer);
+    procedure SetLayout(Value : TButtonLayout);
+    procedure SetSpacing(Value : Integer);
+    procedure SetMargin(Value : Integer);
+    procedure UpdateTracking;
+    procedure IntMouseEnter;
+    procedure IntMouseLeave;
+    procedure IntEnabledChanged;
+    function IntKeyDown(var Key: Word; Shift: TShiftState) : boolean;
+    procedure IntKeyUp(var Key: Word; Shift: TShiftState);
+    procedure IntTextChanged;
+    procedure CMMouseEnter(var Message : TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message : TMessage); message CM_MOUSELEAVE;
+    procedure CMEnter(var Msg: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Msg: TCMExit); message CM_EXIT;
+
+    procedure WMKeyDown(var Message : TWMKeyDown); message WM_KEYDOWN;
+    procedure WMKeyUp(var Msg: TWMKeyUp); message WM_KEYUP;
+    procedure WMLButtonDblClk(var Message : TWMLButtonDown); message WM_LBUTTONDBLCLK;
+    procedure CMEnabledChanged(var Message : TMessage); message CM_ENABLEDCHANGED;
+    procedure CMButtonPressed(var Message : TMessage); message CM_BUTTONPRESSED;
+    procedure CMDialogChar(var Message : TCMDialogChar); message CM_DIALOGCHAR;
+    procedure CMDialogKey(var Message : TCMDialogKey); message CM_DIALOGKEY;
+    procedure CMFontChanged(var Message : TMessage); message CM_FONTCHANGED;
+    procedure CMTextChanged(var Message : TMessage); message CM_TEXTCHANGED;
+    procedure CMColorChanged(var Message : TMessage); message CM_COLORCHANGED;
+    procedure CMSysColorChange(var Message : TMessage); message CM_SYSCOLORCHANGE;
+    procedure IFMRepaintChildren(var Message: TMessage); message
+        IFM_REPAINTCHILDREN;
+    procedure WMGetDlgCode(var Msg : TWMGetDlgCode); message WM_GETDLGCODE;
+
+    procedure CMFocusChanged(var Message : TCMFocusChanged); message CM_FOCUSCHANGED;
+
+    procedure CNCommand(var Message : TWMCommand); message CN_COMMAND;
+    procedure SetShowFocus(newValue : Boolean);
+    procedure SetShowGlyph(newValue : Boolean);
+    procedure SetShowText(newValue : Boolean);
+    function GetIcon : TIcon;
+    procedure SetIcon(newValue : TIcon);
+    procedure SetIsSwitch(newValue : Boolean);
+
+    procedure SetSoundMap(newValue : TElSoundMap);
+
+    procedure SetImageIndex(newValue : Integer);
+    function GetImageIndex : integer;
+    procedure SetUseIcon(newValue : Boolean);
+    procedure SetImageList(newValue : TCustomImageList);
+    procedure SetAlphaImageList(newValue: TCustomImageList);
+    procedure SetUseImageList(newValue : Boolean);
+    function GetUseImageList : boolean;
+    procedure SetOldStyled(newValue : Boolean);
+    procedure SetHotImages(newValue : TCustomImageList);
+    procedure SetAlphaHotImages(newValue : TCustomImageList);
+    procedure SetDownImages(newValue : TCustomImageList);
+    procedure SetAlphaDownImages(newValue : TCustomImageList);
+    procedure SetDisabledImages(newValue : TCustomImageList);
+    procedure SetAlphaDisabledImages(newValue : TCustomImageList);
+    procedure ImagesChanged(Sender : TObject);
+    procedure SetThinFrame(newValue : Boolean);
+    procedure SetBackground(newValue : TBitmap);
+    procedure SetDownBackground(newValue : TBitmap);
+    procedure SetBackgroundDrawBorder(Value : boolean);
+    procedure SetShadowFollowsColor(Value : Boolean);
+    procedure SetShadowsUseCustom(Value : Boolean);
+    procedure SetShadowBtnHighlight(Value : TColor);
+    procedure SetShadowBtnShadow(Value : TColor);
+    procedure SetShadowBtnDkShadow(Value : TColor);
+    procedure SetAdjustSpaceForGlyph(Value: Boolean);
+    procedure SetLinkPopupMenu(newValue : TPopupMenu);
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+    procedure DoLinkPopup(MousePos : TPoint);
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image
+        : TBitmap);
+    procedure TriggerLinkClickEvent(HRef : TLMDString); virtual;
+    procedure SetUseArrow(newValue : boolean); virtual;
+
+    function GetPalette : HPALETTE; override;
+    procedure Loaded; override;
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState;
+      X, Y : Integer); override;
+    procedure MouseMove(Shift : TShiftState; X, Y : Integer); override;
+    procedure MouseUp(Button : TMouseButton; Shift : TShiftState;
+      X, Y : Integer); override;
+    procedure Paint; override;
+    procedure CreateParams(var Params : TCreateParams); override;
+    procedure CreateWnd; override;
+    procedure SetButtonStyle(ADefault : Boolean); virtual;
+    procedure WndProc(var Message : TMessage); override;
+    procedure SetFlat(Value : Boolean); virtual;
+    function GetChecked : Boolean; override;
+    procedure SetChecked(newValue : Boolean); override;
+
+    function GetActionLinkClass : TControlActionLinkClass; override;
+    procedure ActionChange(Sender : TObject; CheckDefaults : Boolean); override;
+
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure WMRButtonUp(var Message: TWMRButtonUp); message WM_RBUTTONUP;
+    property ClicksDisabled : Boolean read FClicksDisabled write FClicksDisabled;
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+
+    procedure SetDrawDefaultFrame(Value: Boolean);
+    function GetArrowSize: Integer; virtual;
+    function DoSaveShadows: Boolean;
+    procedure SetImageIsAlphaBlended(Value: Boolean);
+    procedure SetDrawFocusFrame(Value: Boolean);
+    procedure SetCursor(Value: TCursor); virtual;
+    procedure SetChangeDisabledText(Value: Boolean);
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    property PullDownMenu : TPopupMenu read FPullDownMenu write SetPullDownMenu; { Published }
+    property PopupPlace : TPopupPlace read FPopupPlace write SetPopupPlace default ppDown;
+    property DisableAutoPopup : boolean read FDisableAp write SetDisableAp default false;
+    property Cancel : Boolean read FCancel write FCancel default False;
+    property Default : Boolean read FDefault write SetDefault default False;
+    property ModalResult : TModalResult read FModalResult write FModalResult default 0;
+    property AllowAllUp : Boolean read FAllowAllUp write SetAllowAllUp default False;
+    property GroupIndex : Integer read FGroupIndex write SetGroupIndex default 0;
+    property Down : Boolean read FDown write SetDown default False;
+    property Flat : Boolean read FFlat write SetFlat default False;
+    property Glyph : TBitmap read GetGlyph write SetGlyph;
+    property PngGlyph: TLMDPNGObject read GetPngGlyph write SetPngGlyph;
+    property UsePng: boolean read GetUsePng write SetUsePng default False;
+    property Layout : TButtonLayout read FLayout write SetLayout default blGlyphLeft;
+    property Margin : Integer read FMargin write SetMargin default -1;
+    property NumGlyphs : TNumGlyphs read GetNumGlyphs write SetNumGlyphs default 1;
+    property Spacing : Integer read FSpacing write SetSpacing default 4;
+    property ShowFocus : Boolean read FShowFocus write SetShowFocus default true;
+    property UseArrow : Boolean read FUseArrow write SetUseArrow default False;
+    property ShadowFollowsColor : boolean read FShadowFollowsColor write SetShadowFollowsColor default true;
+    property ShowGlyph : Boolean read FShowGlyph write SetShowGlyph default true;
+    property ShowText : Boolean read FShowText write SetShowText default true;
+    property OnArrowClick : TNotifyEvent read FOnArrowClick write FOnArrowClick;
+    property Icon : TIcon read GetIcon write SetIcon;
+    property UseIcon : Boolean read FUseIcon write SetUseIcon default False;
+    property IsSwitch : Boolean read FIsSwitch write SetIsSwitch default False;
+    property FocusOnClick : Boolean read FFocusOnClick write FFocusOnClick default False;
+
+    property DownSound : TElSoundName read FDownSound write FDownSound;
+    property UpSound : TElSoundName read FUpSound write FUpSound;
+    property ClickSound : TElSoundName read FClickSound write FClickSound; { Published }
+    property ArrowClickSound : TElSoundName read FArrowClickSound write FArrowClickSound; { Published }
+    property SoundMap : TElSoundMap read FSoundMap write SetSoundMap;
+
+    property ImageIndex : Integer read GetImageIndex write SetImageIndex default -1;
+    property Images : TCustomImageList read FImageList write SetImageList;
+    property AlphaForImages : TCustomImageList read FAlphaImageList write SetAlphaImageList;
+    property DownImages : TCustomImageList read FDownImages write SetDownImages;
+    property AlphaForDownImages : TCustomImageList read FAlphaDownImages write SetAlphaDownImages;
+    property HotImages : TCustomImageList read FHotImages write SetHotImages;
+    property AlphaForHotImages : TCustomImageList read FAlphaHotImages write SetAlphaHotImages;
+    property DisabledImages : TCustomImageList read FDisabledImages write SetDisabledImages;
+    property AlphaForDisabledImages : TCustomImageList read FAlphaDisabledImages write SetAlphaDisabledImages;
+    property ImageForm      : TElImageForm read FImgForm write SetImageForm;
+    property ShowBorder     : boolean read FShowBorder write SetShowBorder default True;
+
+    property ShadowsUseCustom  : boolean read FShadowsUseCustom write SetShadowsUseCustom default False;
+    property ShadowBtnHighlight: TColor read FShadowBtnHighlight write SetShadowBtnHighlight stored DoSaveShadows;
+    property ShadowBtnShadow   : TColor read FShadowBtnShadow write   SetShadowBtnShadow stored DoSaveShadows;
+    property ShadowBtnDkShadow : TColor read FShadowBtnDkShadow write SetShadowBtnDkShadow stored DoSaveShadows;
+
+    property UseImageList : Boolean read GetUseImageList write SetUseImageList default False;
+    property OldStyled : Boolean read FOldStyled write SetOldStyled default False;
+    property ThinFrame : Boolean read FThinFrame write SetThinFrame default False;
+    property Background : TBitmap read FBackground write SetBackground;
+    property DownBackground : TBitmap read FDownBackground write SetDownBackground;  { Protected }
+    property HotBackground: TBitmap read FHotBackground write SetHotBackground;
+    property BackgroundDrawBorder : boolean read FBackgroundDrawBorder write SetBackgroundDrawBorder default False;
+    property AdjustSpaceForGlyph: Boolean read FAdjustSpaceForGlyph write
+        SetAdjustSpaceForGlyph default true;
+    property DrawDefaultFrame: Boolean read FDrawDefaultFrame write
+        SetDrawDefaultFrame default True;
+    property DrawFocusFrame: Boolean read FDrawFocusFrame write SetDrawFocusFrame
+        default false;
+    property ImageIsAlphaBlended: Boolean read FImageIsAlphaBlended write
+        SetImageIsAlphaBlended default false;
+    property ChangeDisabledText: Boolean read FChangeDisabledText write
+        SetChangeDisabledText default true;
+
+    property IsHTML : Boolean read FIsHTML write SetIsHTML default false;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write
+        FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write
+        FOnLinkClick;
+    property LinkColor: TColor read FLinkColor write SetLinkColor default clBlue;
+    property LinkPopupMenu: TPopupMenu read FLinkPopupMenu write SetLinkPopupMenu;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default [fsUnderline];
+    property Cursor: TCursor read FCursor write SetCursor default crDefault;
+
+    property Alignment: TAlignment read FAlignment write SetAlignment default taCenter;
+    property GlyphMaskUsage: TLMDGlyphListMaskUsage read FGlyphMaskUsage write SetGlyphMaskUsage default muGlyphList;
+
+    property OnMouseEnter: TNotifyEvent read FOnMouseEnter write FOnMouseEnter;
+    property OnMouseLeave: TNotifyEvent read FOnMouseLeave write FOnMouseLeave;
+
+
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure AClick(Arrow : boolean); virtual;
+    procedure Click; override;
+    procedure ButtonClick; virtual;
+    property MouseInControl : Boolean read FMouseInControl;
+    property MouseInArrow : Boolean read FMouseInArrow;
+    property ResizableButtonImage: Boolean read GetResizableButtonImage write SetResizableButtonImage;
+  end;
+  {$hints on}
+  {$WARNINGS ON}
+
+  TElPopupButton = class(TCustomElPopupButton)
+  protected
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadImageIsAlphaBlended(Reader : TReader);
+    procedure WMMouseActivate(var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
+    //    property ImageIsAlphaBlended;
+  published
+    property UsePng;
+    property PngGlyph;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property Alignment;
+    property Background;
+    property BackgroundDrawBorder;
+    property DownBackground;
+    property HotBackground;
+    property ImageIndex;
+    property UseImageList;
+    property Images;
+    property AlphaForImages;
+    property AlphaForHotImages;
+    property AlphaForDisabledImages;
+    property AlphaForDownImages;
+    property HotImages;
+    property DisabledImages;
+    property DrawDefaultFrame;
+    property DrawFocusFrame;
+    property PullDownMenu;
+    property PopupPlace;
+    property DisableAutoPopup;
+    property Cancel;
+    property Default;
+    property ModalResult;
+    property MoneyFlat;
+    property MoneyFlatActiveColor;
+    property MoneyFlatInactiveColor;
+    property MoneyFlatDownColor;
+    property AdjustSpaceForGlyph;
+    property AllowAllUp;
+    property GroupIndex;
+    property GlyphMaskUsage;
+    property Down;
+    property Flat;
+    property Glyph;
+    property ImageForm;
+    property IsHTML;
+
+    property LinkColor;
+    property LinkPopupMenu;
+    property LinkStyle;
+    property Layout;
+    property Margin;
+
+    property NumGlyphs;
+    property ShadowFollowsColor;
+    property ShadowsUseCustom;
+    property ShadowBtnHighlight;
+    property ShadowBtnShadow;
+    property ShadowBtnDkShadow;
+
+    property ShowFocus;
+    property ShowGlyph;
+    property ShowText;
+    property Spacing;
+    property UseArrow;
+    property IsSwitch;
+    property FocusOnClick;
+    property OnArrowClick;
+    property Icon;
+    property UseIcon;
+    property ThinFrame;
+    property TextDrawType;
+    property Transparent;
+
+    property DownSound;
+    property UpSound;
+    property ClickSound;
+    property ArrowClickSound;
+    property SoundMap;
+
+    property DownImages;
+    property ShowBorder;
+    property OldStyled;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    // VCL properties
+    property Caption;
+    property Cursor;
+    property Enabled;
+    property TabStop default True;
+    property TabOrder;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property HelpContext;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+
+    property OnImageNeeded;
+    property OnLinkClick;
+    property OnClick;
+    property OnDblClick;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnKeyDown;
+    property OnKeyUp;
+    property OnKeyPress;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnStartDrag;
+
+    property Anchors;
+    property Action;
+    property Constraints;
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered default False;
+    property DragKind;
+
+    property OnStartDock;
+    property OnEndDock;
+
+    property OnContextPopup;
+  end;
+
+  TElPopupButtonActionLink = class(TElButtonActionlink)
+  protected
+    procedure SetImageIndex(Value: Integer); override;
+    procedure SetChecked(Value : boolean); override;
+    function IsCaptionLinked: Boolean; override;
+    function IsHintLinked: Boolean; override;
+  end;
+
+{$WARNINGS OFF}
+  {$hints off}
+  TCustomElGraphicButton = class(TElCustomGraphicControl)
+  private
+    procedure SetGlyphMaskUsage(const Value: TLMDGlyphListMaskUsage);
+  protected
+    FDblClicked: Boolean;
+    FCreating : integer;
+    FNumGlyphs: Integer;
+    FMenuWindowProc: TWndMethod;
+    FCursor: TCursor;
+    FShadowsUseCustom : boolean;
+    FShadowBtnHighlight,
+    FShadowBtnShadow,
+    FShadowBtnDkShadow : TColor;
+    FBackground : TBitmap;
+    FShadowFollowsColor : boolean;
+    FDownBackground : TBitmap;
+    FBackgroundDrawBorder : boolean;
+    FThinFrame : Boolean;
+    FAlphaImageList,
+    FAlphaHotImages,
+    FAlphaDownImages,
+    FAlphaDisabledImages,
+    FHotImages,
+    FDownImages,
+    FDisabledImages,
+    FImageList : TCustomImageList;
+    FHotBackground: TBitmap;
+    FOldStyled : Boolean;
+    FUseImageList : boolean;
+    FUseIcon : Boolean;
+
+    FSoundMap : TElSoundMap;
+    FDownSound : TElSoundName;
+    FUpSound : TElSoundName;
+    FClickSound : TElSoundName;
+    FArrowClickSound : TElSoundName;
+
+    FIsSwitch : Boolean;
+    FShowGlyph: Boolean;
+    FShowText : Boolean;
+    FUseArrow : Boolean;
+    FMultiLine : Boolean;
+    FGroupIndex : Integer;
+    FGlyph : TLMDButtonGlyph;
+    FDown : Boolean;
+    FArrDown : boolean;
+    FInMenu,
+    FIgnoreClick  : boolean;
+    FDragging : Boolean;
+    FAllowAllUp : Boolean;
+    FLayout : TButtonLayout;
+    FSpacing : Integer;
+    FMargin : Integer;
+    FFlat : Boolean;
+    FMouseInArrow,
+    FMouseInControl : Boolean;
+    FDisableAp : boolean;
+    FPopupPlace : TPopupPlace;
+    FDefault : Boolean;
+    FCancel : Boolean;
+    FModalResult : TModalResult;
+    FClicksDisabled : Boolean;
+    FAChLink,
+    FAHChLink,
+    FANChLink,
+    FADChLink,
+    FChLink,
+    FNChLink,
+    FDChLink,
+    FHChLink : TChangeLink;
+    FPullDownMenu : TPopupMenu;
+    FOnArrowClick : TNotifyEvent;
+    FTransparent  : boolean;
+    FTextDrawType : TLMDTextDrawType;
+    FImgForm      : TElImageForm;
+    FImgFormChLink  : TImgFormChangeLink;
+    FStyleMgrLink : TElStyleMgrChangeLink;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FShowBorder   : boolean;
+    FAdjustSpaceForGlyph: Boolean;
+    FLinkColor: TColor;
+    FLinkPopupMenu: TPopupMenu;
+    FLinkStyle: TFontStyles;
+    FIsHTML  : Boolean;
+    FRender  : TLMDHTMLRender;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FWnd: HWND;
+    FAlignment: TAlignment;
+    FOnMouseEnter: TNotifyEvent;
+    FOnMouseLeave: TNotifyEvent;
+
+    FGlyphMaskUsage: TLMDGlyphListMaskUsage;
+
+    procedure SetAlignment(Value: TAlignment);
+    procedure SetIsHTML(Value: Boolean);
+    function  IsColorStored : boolean;
+    procedure SetShowBorder(newValue : boolean);
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure SetTransparent(newValue : Boolean); virtual;
+    procedure SetTextDrawType(newValue : TLMDTextDrawType);
+    procedure SetPullDownMenu(newValue : TPopupMenu);
+
+    procedure SetPopupPlace(Value : TPopupPlace);
+    procedure SetDisableAp(Value : boolean);
+    procedure GlyphChanged(Sender : TObject);
+    procedure UpdateExclusive;
+    function GetGlyph : TBitmap;
+    procedure SetGlyph(Value : TBitmap);
+    function GetNumGlyphs : TNumGlyphs;
+    procedure SetNumGlyphs(Value : TNumGlyphs);
+    function GetPNGGlyph : TLMDPNGObject;
+    procedure SetPNGGlyph(Value : TLMDPNGObject);
+    procedure SetUsePng(const Value: boolean);
+    function GetUsePng: Boolean;
+    procedure SetDown(Value : Boolean);
+    procedure SetAllowAllUp(Value : Boolean);
+    procedure SetGroupIndex(Value : Integer);
+    procedure SetLayout(Value : TButtonLayout); virtual;
+    procedure SetSpacing(Value : Integer); virtual;
+    procedure SetMargin(Value : Integer); virtual;
+    procedure UpdateTracking;
+
+    procedure IntMouseEnter;
+    procedure IntMouseLeave;
+    procedure IntEnabledChanged;
+    procedure IntTextChanged;
+
+    procedure WMLButtonDblClk(var Message : TWMLButtonDown); message WM_LBUTTONDBLCLK;
+    procedure CMEnabledChanged(var Message : TMessage); message CM_ENABLEDCHANGED;
+    procedure CMButtonPressed(var Message : TMessage); message CM_BUTTONPRESSED;
+    procedure CMDialogKey(var Message : TCMDialogKey); message CM_DIALOGKEY;
+    procedure CMDialogChar(var Message : TCMDialogChar); message CM_DIALOGCHAR;
+    procedure CMFontChanged(var Message : TMessage); message CM_FONTCHANGED;
+    procedure CMTextChanged(var Message : TMessage); message CM_TEXTCHANGED;
+    procedure CMColorChanged(var Message : TMessage); message CM_COLORCHANGED;
+    procedure CMSysColorChange(var Message : TMessage); message CM_SYSCOLORCHANGE;
+    procedure CMMouseEnter(var Message : TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message : TMessage); message CM_MOUSELEAVE;
+    procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED; //(VB theme engine transition)
+    procedure SetShowGlyph(newValue: Boolean); virtual;
+    procedure SetShowText(newValue : Boolean); virtual;
+    function GetIcon : TIcon;
+    procedure SetIcon(newValue : TIcon);
+    procedure SetIsSwitch(newValue : Boolean);
+
+    procedure SetSoundMap(newValue : TElSoundMap);
+
+    procedure SetImageIndex(newValue : Integer); virtual;
+    function GetImageIndex : integer;
+    procedure SetUseIcon(newValue : Boolean); virtual;
+    procedure SetImageList(newValue : TCustomImageList); virtual;
+    procedure SetAlphaImageList(newValue: TCustomImageList); virtual;
+    procedure SetUseImageList(newValue : Boolean); virtual;
+    function GetUseImageList : boolean;
+    procedure SetOldStyled(newValue : Boolean);
+    procedure SetDownImages(newValue : TCustomImageList);
+    procedure SetAlphaDownImages(newValue : TCustomImageList);
+    procedure SetHotImages(newValue : TCustomImageList);
+    procedure SetAlphaHotImages(newValue : TCustomImageList);
+    procedure SetDisabledImages(newValue : TCustomImageList);
+    procedure SetAlphaDisabledImages(newValue : TCustomImageList);
+    procedure ImagesChanged(Sender : TObject); virtual;
+    procedure SetThinFrame(newValue : Boolean);
+    procedure SetBackground(newValue : TBitmap);
+    procedure SetDownBackground(newValue : TBitmap);
+    procedure SetBackgroundDrawBorder(Value : boolean);
+    procedure SetShadowFollowsColor(Value : Boolean);
+    procedure SetShadowsUseCustom(Value : Boolean);
+    procedure SetShadowBtnHighlight(Value : TColor);
+    procedure SetShadowBtnShadow(Value : TColor);
+    procedure SetShadowBtnDkShadow(Value : TColor);
+    procedure SetAdjustSpaceForGlyph(Value: Boolean);
+
+    procedure SetThemeGlobalMode(const Value: Boolean);
+    procedure SetUseXPThemes(const Value: Boolean);
+    procedure ReadUseXPThemes(Reader: TReader);
+    procedure SetThemeMode(const Value: TLMDThemeMode); virtual;
+    function GetUseXPThemes: Boolean;
+    procedure DoThemeChanged; virtual;
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure SetHotBackground(const Value: TBitmap);
+  protected
+    FThemeGlobalMode: Boolean;
+    FThemeMode: TLMDThemeMode;
+    FOrigState,
+    FState : TLMDExButtonState;
+    FCaption: TLMDString;
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    FMoneyFlat: Boolean;
+    FMoneyFlatDownColor: TColor;
+    FMoneyFlatActiveColor: TColor;
+    FMoneyFlatInactiveColor: TColor;
+    FShortcutsEnabled: Boolean;
+    FImageIsAlphaBlended: Boolean;
+    FTextRect: TRect;
+    FChangeDisabledText: Boolean;
+
+    procedure SetLinkPopupMenu(newValue : TPopupMenu);
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+    procedure DoLinkPopup(MousePos : TPoint);
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image: TBitmap);
+    procedure TriggerLinkClickEvent(HRef : TLMDString); virtual;
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure WMRButtonUp(var Message: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure SetUseArrow(newValue : boolean); virtual;
+    function GetPalette : HPALETTE; override;
+    procedure Loaded; override;
+    procedure MouseDown(Button : TMouseButton; Shift : TShiftState;
+      X, Y : Integer); override;
+    procedure MouseMove(Shift : TShiftState; X, Y : Integer); override;
+    procedure MouseUp(Button : TMouseButton; Shift : TShiftState;
+      X, Y : Integer); override;
+    procedure Paint; override;
+    procedure WndProc(var Message : TMessage); override;
+    procedure SetFlat(Value : Boolean); virtual;
+    function GetChecked : Boolean; virtual;
+    procedure SetChecked(newValue : Boolean); virtual;
+
+    function GetActionLinkClass : TControlActionLinkClass; override;
+    procedure ActionChange(Sender : TObject; CheckDefaults : Boolean); override;
+
+    function DoSaveShadows : boolean;
+
+    {$ifdef LMD_UNICODE}
+    procedure CMHintShow(var Message: TMessage); message CM_HINTSHOW;
+    {$endif}
+
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+
+    procedure SetCaption(Value: TLMDString);
+    procedure IFMRepaintChildren(var Message: TMessage); message IFM_REPAINTCHILDREN;
+    function GetDetails: TThemedElementDetails; virtual;
+    function GetTextDetails: TThemedElementDetails; virtual;
+    function GetArrowDetails: TThemedElementDetails; virtual;
+    function GetArrowSize: Integer; virtual;
+
+    procedure DrawThemedBackground(Canvas : TCanvas); virtual;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    function MeasureButton(LockHeight : boolean): TPoint; virtual;
+
+    procedure SetMoneyFlat(Value: Boolean);
+    procedure SetMoneyFlatDownColor(Value: TColor);
+    procedure SetMoneyFlatActiveColor(Value: TColor);
+    procedure SetMoneyFlatInactiveColor(Value: TColor);
+    function GetMoneyFlat: Boolean;
+
+    procedure IntWndProc(var Message : TMessage);
+    procedure DoPullMenu; virtual;
+    procedure SetShortcutsEnabled(Value: Boolean);
+    function Focused: Boolean; virtual;
+    procedure SetImageIsAlphaBlended(Value: Boolean);
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    {$endif}
+    procedure SetCursor(Value: TCursor); virtual;
+    procedure SetChangeDisabledText(Value: Boolean);
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure StyleMgrChange(Sender : TObject);
+    procedure UpdateStyle;
+
+    function GetShowGlyph: Boolean; virtual;
+    procedure DoClick; virtual;
+    procedure BeginCreate;
+    procedure EndCreate;
+
+    function UseThemeMode: TLMDThemeMode;
+    //new V9
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property UseXPThemes: Boolean read GetUseXPThemes write SetUseXPThemes;
+
+    property ClicksDisabled : Boolean read FClicksDisabled write FClicksDisabled;
+    property PullDownMenu : TPopupMenu read FPullDownMenu write SetPullDownMenu; { Published }
+    property PopupPlace : TPopupPlace read FPopupPlace write SetPopupPlace default ppDown;
+    property DisableAutoPopup : boolean read FDisableAp write SetDisableAp default false;
+    property Cancel : Boolean read FCancel write FCancel default False;
+    property ModalResult : TModalResult read FModalResult write FModalResult default 0;
+    property AllowAllUp : Boolean read FAllowAllUp write SetAllowAllUp default False;
+    property GroupIndex : Integer read FGroupIndex write SetGroupIndex default 0;
+    property Down : Boolean read FDown write SetDown default False;
+    property Flat : Boolean read FFlat write SetFlat default false;
+    property Glyph : TBitmap read GetGlyph write SetGlyph;
+    property Layout : TButtonLayout read FLayout write SetLayout default blGlyphLeft;
+    property Margin : Integer read FMargin write SetMargin default -1;
+    property NumGlyphs : TNumGlyphs read GetNumGlyphs write SetNumGlyphs default 1;
+    property Spacing : Integer read FSpacing write SetSpacing default 4;
+    property PngGlyph: TLMDPNGObject read GetPngGlyph write SetPngGlyph;
+    property UsePng: boolean read GetUsePng write SetUsePng default False;
+    property UseArrow : Boolean read FUseArrow write SetUseArrow default False;
+    property ShadowFollowsColor : boolean read FShadowFollowsColor write SetShadowFollowsColor default true;
+    property ShowGlyph: Boolean read GetShowGlyph write SetShowGlyph default true;
+    property ShowText : Boolean read FShowText write SetShowText default true;
+    property OnArrowClick : TNotifyEvent read FOnArrowClick write FOnArrowClick;
+    property Icon : TIcon read GetIcon write SetIcon;
+    property UseIcon : Boolean read FUseIcon write SetUseIcon default false; { Protected }
+    property IsSwitch : Boolean read FIsSwitch write SetIsSwitch default false;
+
+    property DownSound : TElSoundName read FDownSound write FDownSound; { Published }
+    property UpSound : TElSoundName read FUpSound write FUpSound; { Published }
+    property ClickSound : TElSoundName read FClickSound write FClickSound; { Published }
+    property ArrowClickSound : TElSoundName read FArrowClickSound write FArrowClickSound; { Published }
+    property SoundMap : TElSoundMap read FSoundMap write SetSoundMap;
+
+    property ImageIndex : Integer read GetImageIndex write SetImageIndex default -1;
+    property Images : TCustomImageList read FImageList write SetImageList;
+    property AlphaForImages: TCustomImageList read FAlphaImageList write SetAlphaImageList;
+    property AlphaForHotImages : TCustomImageList read FAlphaHotImages write SetAlphaHotImages;
+    property AlphaForDisabledImages : TCustomImageList read FAlphaDisabledImages write SetAlphaDisabledImages;
+    property AlphaForDownImages : TCustomImageList read FAlphaDownImages write SetAlphaDownImages;
+    property HotImages : TCustomImageList read FHotImages write SetHotImages;
+    property DisabledImages : TCustomImageList read FDisabledImages write SetDisabledImages;
+    property DownImages     : TCustomImageList read FDownImages write SetDownImages;
+    property ImageForm      : TElImageForm read FImgForm write SetImageForm;
+    property ShowBorder     : boolean read FShowBorder write SetShowBorder default true;
+
+    property ShadowsUseCustom  : boolean read FShadowsUseCustom write SetShadowsUseCustom default false;
+    property ShadowBtnHighlight: TColor read FShadowBtnHighlight write SetShadowBtnHighlight stored DoSaveShadows default $00F7F7F5;
+    property ShadowBtnShadow   : TColor read FShadowBtnShadow write   SetShadowBtnShadow stored DoSaveShadows default $00767A60;
+    property ShadowBtnDkShadow : TColor read FShadowBtnDkShadow write SetShadowBtnDkShadow stored DoSaveShadows default $00595C48;
+
+    property UseImageList : Boolean read GetUseImageList write SetUseImageList default false; { Protected }
+    property OldStyled : Boolean read FOldStyled write SetOldStyled default false; { Protected }
+    property ThinFrame : Boolean read FThinFrame write SetThinFrame default false;  { Protected }
+    property Background : TBitmap read FBackground write SetBackground;  { Protected }
+    property DownBackground : TBitmap read FDownBackground write SetDownBackground;  { Protected }
+    property HotBackground: TBitmap read FHotBackground write SetHotBackground;
+    property BackgroundDrawBorder : boolean read FBackgroundDrawBorder write SetBackgroundDrawBorder default false;
+    property Transparent : boolean read FTransparent write SetTransparent default false;
+    property TextDrawType : TLMDTextDrawType read FTextDrawType write SetTextDrawType default tdtNormal; { Published }
+    property Checked : Boolean read GetChecked write SetChecked default false; { Protected }
+    property Color stored IsColorStored nodefault;
+    property AdjustSpaceForGlyph: Boolean read FAdjustSpaceForGlyph write
+        SetAdjustSpaceForGlyph default true;
+    property Caption: TLMDString read FCaption write SetCaption;
+    property MoneyFlat: Boolean read GetMoneyFlat write SetMoneyFlat default false;
+    property MoneyFlatDownColor: TColor read FMoneyFlatDownColor write
+        SetMoneyFlatDownColor stored GetMoneyFlat;
+    property MoneyFlatActiveColor: TColor read FMoneyFlatActiveColor write
+        SetMoneyFlatActiveColor  stored GetMoneyFlat;
+    property MoneyFlatInactiveColor: TColor read FMoneyFlatInactiveColor write
+        SetMoneyFlatInactiveColor  stored GetMoneyFlat;
+    property ImageIsAlphaBlended: Boolean read FImageIsAlphaBlended write
+        SetImageIsAlphaBlended default false;
+    property ChangeDisabledText: Boolean read FChangeDisabledText write
+        SetChangeDisabledText default true;
+    property Alignment: TAlignment read FAlignment write SetAlignment default
+        taCenter;
+
+    property IsHTML : Boolean read FIsHTML write SetIsHTML default false;
+
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write
+        FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write
+        FOnLinkClick;
+    property LinkColor: TColor read FLinkColor write SetLinkColor default clBlue;
+    property LinkPopupMenu: TPopupMenu read FLinkPopupMenu write SetLinkPopupMenu;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default [fsUnderline];
+    property Cursor: TCursor read FCursor write SetCursor default crDefault;
+    property OnMouseEnter: TNotifyEvent read FOnMouseEnter write FOnMouseEnter;
+    property OnMouseLeave: TNotifyEvent read FOnMouseLeave write FOnMouseLeave;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    function IsThemed: Boolean;
+    procedure AClick(Arrow : boolean); virtual;
+    procedure Click; override;
+    procedure ButtonClick; virtual;
+    property MouseInControl : Boolean read FMouseInControl;
+    property MouseInArrow : Boolean read FMouseInArrow;
+    property MenuWindowProc: TWndMethod read FMenuWindowProc write FMenuWindowProc;
+    property ShortcutsEnabled: Boolean read FShortcutsEnabled write
+        SetShortcutsEnabled default false;
+
+    property GlyphMaskUsage: TLMDGlyphListMaskUsage read FGlyphMaskUsage write SetGlyphMaskUsage default muGlyphList;
+
+  published
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+  end;
+  {$hints on}
+{$WARNINGS ON}
+
+  TCustomElGraphicButtonClass = class of TCustomElGraphicButton;
+
+  TElGraphicButton = class(TCustomElGraphicButton)
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadImageIsAlphaBlended(Reader : TReader);
+  public
+    property UseXPThemes;
+  published
+    property GlyphMaskUsage;
+    property UsePng;
+    property PngGlyph;
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property Alignment;
+    property Background;
+    property BackgroundDrawBorder;
+    property DownBackground;
+    property HotBackground;
+//    property ImageIsAlphaBlended;
+    property ImageIndex;
+    property UseImageList;
+    property Images;
+    property HotImages;
+    property DisabledImages;
+    property AlphaForImages;
+    property AlphaForHotImages;
+    property AlphaForDisabledImages;
+    property AlphaForDownImages;
+    property PullDownMenu;
+    property PopupPlace;
+    property DisableAutoPopup;
+    property Cancel;
+    property ChangeDisabledText;
+
+    property ModalResult;
+
+    property MoneyFlat;
+    property MoneyFlatInactiveColor;
+    property MoneyFlatActiveColor;
+    property MoneyFlatDownColor;
+
+    property AdjustSpaceForGlyph;
+    property AllowAllUp;
+    property GroupIndex;
+    property Down;
+    property Flat;
+    property Glyph;
+    property ImageForm;
+    property IsHTML;
+
+    property Layout;
+
+    property Margin;
+    property NumGlyphs;
+    property ShadowFollowsColor;
+    property ShadowsUseCustom;
+    property ShadowBtnHighlight;
+    property ShadowBtnShadow;
+    property ShadowBtnDkShadow;
+
+    property ShowGlyph;
+    property ShowText;
+    property Spacing;
+    property UseArrow;
+    property IsSwitch;
+    property OnArrowClick;
+    property Icon;
+    property LinkColor;
+    property LinkPopupMenu;
+    property LinkStyle;
+    property UseIcon;
+    property ThinFrame;
+    property TextDrawType;
+    property Transparent;
+
+    property DownSound;
+    property UpSound;
+    property ClickSound;
+    property ArrowClickSound;
+    property SoundMap;
+
+    property DownImages;
+    property ShowBorder;
+    property ShortcutsEnabled;
+    property OldStyled;
+    property ThemeMode;
+    property ThemeGlobalMode;
+    // VCL properties
+    property Caption;
+    property Cursor;
+    property Enabled;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property OnImageNeeded;
+    property OnLinkClick;
+    property OnClick;
+    property OnDblClick;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnStartDrag;
+
+    property Anchors;
+    property Action;
+    property Constraints;
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property DragKind;
+
+    property OnStartDock;
+    property OnEndDock;
+
+    property OnContextPopup;
+
+  end;
+
+  TElGraphicButtonActionLink = class(TControlActionLink)
+  protected
+    FClient : TCustomElGraphicButton;
+    procedure AssignClient(AClient : TObject); override;
+    function IsCheckedLinked : Boolean; override;
+    function IsImageIndexLinked : Boolean; override;
+    function IsHintLinked: Boolean; override;
+    function IsCaptionLinked: Boolean; override;
+
+    procedure SetImageIndex(Value: Integer); override;
+    procedure SetChecked(Value : Boolean); override;
+    procedure SetCaption(const Value: string); override;
+    procedure SetHint(const Value: string); override;
+    public
+  end;
+
+var
+  MenuCancelMsg : Cardinal;
+
+function GetMenuHandle(AMenu : TMenu) : HMENU;
+
+implementation
+
+end.

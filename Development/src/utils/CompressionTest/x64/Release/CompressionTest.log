@@ -1,0 +1,280 @@
+﻿Сборка начата 09.12.2015 19:39:32.
+     1>Проект "H:\Project.NotActual\another\callofpripyat\Development\src\utils\CompressionTest\CompressionTest.vcxproj" в узле 2 (целевые объекты Build).
+     1>ClCompile:
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I../../../sdk/include/stlport /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W1 /WX- /MP /O2 /D WIN32 /D NDEBUG /D _CONSOLE /D _VC80_UPGRADE=0x0710 /D _MBCS /Gm- /MD /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\vc140.pdb" /Gd /TP /errorReport:prompt ..\..\xrCore\Model.cpp
+         Model.cpp
+         C:\Program Files (x86)\Microsoft Visual Studio 14.0\VC\bin\x86_amd64\CL.exe /c /I../../../sdk/include/stlport /I"E:\Soft\Visual Leak Detector\include" /Zi /nologo /W3 /WX- /MP /O2 /D WIN32 /D NDEBUG /D _CONSOLE /D _VC80_UPGRADE=0x0710 /D _MBCS /Gm- /MD /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"x64\Release\\" /Fd"x64\Release\vc140.pdb" /Gd /TC /errorReport:prompt ..\xrCompress\lzo\alloc.c ..\xrCompress\lzo\io.c ..\xrCompress\lzo\lzo1.c ..\xrCompress\lzo\lzo1a.c ..\xrCompress\lzo\lzo1a_99.c ..\xrCompress\lzo\lzo1b_1.c ..\xrCompress\lzo\lzo1b_2.c ..\xrCompress\lzo\lzo1b_3.c ..\xrCompress\lzo\lzo1b_4.c ..\xrCompress\lzo\lzo1b_5.c ..\xrCompress\lzo\lzo1b_6.c ..\xrCompress\lzo\lzo1b_7.c ..\xrCompress\lzo\lzo1b_8.c ..\xrCompress\lzo\lzo1b_9.c ..\xrCompress\lzo\lzo1b_99.c ..\xrCompress\lzo\lzo1b_9x.c ..\xrCompress\lzo\lzo1b_cc.c ..\xrCompress\lzo\lzo1b_d1.c ..\xrCompress\lzo\lzo1b_d2.c ..\xrCompress\lzo\lzo1b_rr.c ..\xrCompress\lzo\lzo1b_xx.c ..\xrCompress\lzo\lzo1c_1.c ..\xrCompress\lzo\lzo1c_2.c ..\xrCompress\lzo\lzo1c_3.c ..\xrCompress\lzo\lzo1c_4.c ..\xrCompress\lzo\lzo1c_5.c ..\xrCompress\lzo\lzo1c_6.c ..\xrCompress\lzo\lzo1c_7.c ..\xrCompress\lzo\lzo1c_8.c ..\xrCompress\lzo\lzo1c_9.c ..\xrCompress\lzo\lzo1c_99.c ..\xrCompress\lzo\lzo1c_9x.c ..\xrCompress\lzo\lzo1c_cc.c ..\xrCompress\lzo\lzo1c_d1.c ..\xrCompress\lzo\lzo1c_d2.c ..\xrCompress\lzo\lzo1c_rr.c ..\xrCompress\lzo\lzo1c_xx.c ..\xrCompress\lzo\lzo1f_1.c ..\xrCompress\lzo\lzo1f_9x.c ..\xrCompress\lzo\lzo1f_d1.c ..\xrCompress\lzo\lzo1f_d2.c ..\xrCompress\lzo\lzo1x_1.c ..\xrCompress\lzo\lzo1x_1k.c ..\xrCompress\lzo\lzo1x_1l.c ..\xrCompress\lzo\lzo1x_1o.c ..\xrCompress\lzo\lzo1x_9x.c ..\xrCompress\lzo\lzo1x_d1.c ..\xrCompress\lzo\lzo1x_d2.c ..\xrCompress\lzo\lzo1x_d3.c ..\xrCompress\lzo\lzo1x_o.c ..\xrCompress\lzo\lzo1y_1.c ..\xrCompress\lzo\lzo1y_9x.c ..\xrCompress\lzo\lzo1y_d1.c ..\xrCompress\lzo\lzo1y_d2.c ..\xrCompress\lzo\lzo1y_d3.c ..\xrCompress\lzo\lzo1y_o.c ..\xrCompress\lzo\lzo1z_9x.c ..\xrCompress\lzo\lzo1z_d1.c ..\xrCompress\lzo\lzo1z_d2.c ..\xrCompress\lzo\lzo1z_d3.c ..\xrCompress\lzo\lzo1_99.c ..\xrCompress\lzo\lzo2a_9x.c ..\xrCompress\lzo\lzo2a_d1.c ..\xrCompress\lzo\lzo2a_d2.c ..\xrCompress\lzo\lzo_crc.c ..\xrCompress\lzo\lzo_dll.c ..\xrCompress\lzo\lzo_init.c ..\xrCompress\lzo\lzo_ptr.c ..\xrCompress\lzo\lzo_str.c ..\xrCompress\lzo\lzo_util.c
+         alloc.c
+         io.c
+         lzo1.c
+         lzo1a.c
+         lzo1a_99.c
+         lzo1b_1.c
+         lzo1b_2.c
+         lzo1b_3.c
+     1>..\xrCompress\lzo\io.c(49): warning C4267: return: преобразование из "size_t" в "lzo_uint"; возможна потеря данных
+     1>..\xrCompress\lzo\io.c(80): warning C4267: return: преобразование из "size_t" в "lzo_uint"; возможна потеря данных
+     1>..\xrCompress\lzo\lzo1.c(275): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1.c(461): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1.c(527): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1.c(602): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1.c(631): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1a.c(244): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1a.c(446): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1a.c(526): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1a.c(606): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1a_99.c(70): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1a.c(655): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1a_99.c)
+         lzo1b_4.c
+         lzo1b_5.c
+         lzo1b_6.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(72): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(72): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1a_cm.ch(164): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1a_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1a_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(72): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_4.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_5.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_4.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_4.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_5.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_6.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_5.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_6.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_6.c)
+         lzo1b_7.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_7.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_7.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_7.c)
+         lzo1b_8.c
+         lzo1b_9.c
+         lzo1b_99.c
+         lzo1b_9x.c
+         lzo1b_cc.c
+         lzo1b_d1.c
+         lzo1b_d2.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_9.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(134): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_8.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_9.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_9.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_8.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_8.c)
+         lzo1b_rr.c
+     1>..\xrCompress\lzo\lzo1b_cc.c(65): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(259): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(252): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(259): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(266): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(272): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(278): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_d2.c)
+         lzo1b_xx.c
+         lzo1c_1.c
+         lzo1c_2.c
+         lzo1c_3.c
+         lzo1c_4.c
+         lzo1c_5.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1b_9x.c)
+     1>..\xrCompress\lzo\lzo1b_9x.c(319): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1b_9x.c(333): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1b_9x.c(336): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+         lzo1c_6.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_5.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_5.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_5.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_4.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(72): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_4.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_4.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_3.c)
+         lzo1c_7.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(72): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(72): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_1.c)
+         lzo1c_8.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_6.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_6.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_6.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_7.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_7.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_7.c)
+         lzo1c_9.c
+         lzo1c_99.c
+         lzo1c_9x.c
+         lzo1c_cc.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_8.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_8.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_8.c)
+         lzo1c_d1.c
+         lzo1c_d2.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_9.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_cm.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_9.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_9.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(134): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_99.c)
+     1>..\xrCompress\lzo\lzo1c_cc.c(65): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(259): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(252): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(259): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(266): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(272): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_d.ch(278): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_d2.c)
+         lzo1c_rr.c
+         lzo1c_xx.c
+         lzo1f_1.c
+         lzo1f_9x.c
+         lzo1f_d1.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1c_9x.c)
+     1>..\xrCompress\lzo\lzo1c_9x.c(333): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1c_9x.c(347): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1c_9x.c(350): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+         lzo1f_d2.c
+         lzo1x_1.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_9x.c)
+     1>..\xrCompress\lzo\lzo1f_9x.c(299): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1f_9x.c(313): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1f_9x.c(316): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1f_1.c(180): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1f_1.c(210): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1f_1.c(263): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1f_1.c(291): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+         lzo1x_1k.c
+         lzo1x_1l.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1f_d.ch(187): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1f_d.ch(181): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1f_d.ch(187): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1f_d.ch(194): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1f_d.ch(200): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1f_d.ch(206): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1f_d2.c)
+         lzo1x_1o.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(189): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(229): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(283): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(189): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1l.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(229): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1l.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(283): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1l.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(189): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(229): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(283): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(189): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1k.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(229): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1k.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(283): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1k.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(343): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(343): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1l.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(343): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(343): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_1k.c)
+         lzo1x_9x.c
+         lzo1x_d1.c
+         lzo1x_d2.c
+         lzo1x_d3.c
+         lzo1x_o.c
+         lzo1y_1.c
+         lzo1y_9x.c
+         lzo1y_d1.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(420): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(433): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(439): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(445): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(420): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(433): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(439): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(445): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(189): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(229): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(283): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_c.ch(343): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_oo.ch(345): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_oo.ch(354): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_9x.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1x_9x.c)
+         lzo1y_d2.c
+         lzo1y_d3.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_9x.c(608): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_9x.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_9x.c(777): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_9x.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_9x.c(780): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_9x.c)
+     1>..\xrCompress\lzo\lzo1x_9x.c(608): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1x_9x.c(777): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo1x_9x.c(780): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+         lzo1y_o.c
+         lzo1z_9x.c
+         lzo1z_d1.c
+         lzo1z_d2.c
+         lzo1z_d3.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(420): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(433): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(439): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(445): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(420): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(433): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(439): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(445): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_d3.c)
+         lzo1_99.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(334): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(420): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(433): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(439): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(445): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d3.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(334): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(420): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(426): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(433): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(439): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_d.ch(445): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_d2.c)
+         lzo2a_9x.c
+     1>..\xrCompress\lzo\lzo1_99.c(70): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+         lzo2a_d1.c
+         lzo2a_d2.c
+         lzo_crc.c
+         lzo_dll.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_sm.ch(107): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1a_cm.ch(164): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1b_c.ch(256): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1_99.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_oo.ch(345): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_o.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_oo.ch(354): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1y_o.c)
+         lzo_init.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_9x.c)
+         lzo_ptr.c
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_9x.c(608): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_9x.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_9x.c(777): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_9x.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo1x_9x.c(780): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo1z_9x.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo2a_d.ch(164): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_d1.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo2a_d.ch(157): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo2a_d.ch(164): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo2a_d.ch(171): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo2a_d.ch(177): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_d2.c)
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo2a_d.ch(183): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_d2.c)
+     1>..\xrCompress\lzo\lzo_init.c(145): error C2118: отрицательный индекс
+     1>..\xrCompress\lzo\lzo_init.c(172): warning C4293: <<: отрицательное или слишком большое смещение; поведение не определено
+     1>h:\project.notactual\another\callofpripyat\development\src\utils\xrcompress\lzo\lzo_swd.ch(503): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных (компилируется исходный файл ..\xrCompress\lzo\lzo2a_9x.c)
+         lzo_str.c
+     1>..\xrCompress\lzo\lzo2a_9x.c(294): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo2a_9x.c(318): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+     1>..\xrCompress\lzo\lzo2a_9x.c(320): warning C4244: =: преобразование "__int64" в "lzo_uint", возможна потеря данных
+         lzo_util.c
+     1>Сборка проекта "H:\Project.NotActual\another\callofpripyat\Development\src\utils\CompressionTest\CompressionTest.vcxproj" завершена (целевые объекты Build) с ошибкой.
+
+Ошибка сборки.
+
+Затраченное время: 00:00:10.66

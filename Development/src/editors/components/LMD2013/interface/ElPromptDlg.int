@@ -1,0 +1,222 @@
+unit ElPromptDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElPromptDlg unit
+----------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Clipbrd, Dialogs,
+  Math, ImgList, TypInfo, Consts, Types,StdCtrls, ExtCtrls,
+  LMDElConst, ElBtnCtl, ElCheckCtl, ElPopBtn, ElStrPool, ElStrArray,
+  {$ifdef LMD_UNICODE} LMDUnicodeStrings, {$endif} ElStyleMan,
+  ElImgLst, ElHTMLLbl, LMDHTMLUnit, LMDTypes, ElFrmPers, LMDGraphUtils, LMDUtils,
+  ElVCLUtils, ElXPThemedControl, ElPanel, ElCaption, ElCLabel, ElComponent, intfLMDBase;
+
+type
+
+  TPromptCloseEvent = procedure (Sender : TObject; Result : integer) of object;
+
+  TElPromptForm = class(TForm)
+    Timer: TTimer;
+    ElPanel1: TElPanel;
+    TimeLabel: TLabel;
+    Image: TImage;
+    MessageLabel: TElHTMLLabel;
+    ShowAgainCB: TElCheckBox;
+    HelpBtn: TElPopupButton;
+    OkBtn: TElPopupButton;
+    IgnoreBtn: TElPopupButton;
+    YesBtn: TElPopupButton;
+    CancelBtn: TElPopupButton;
+    NoBtn: TElPopupButton;
+    NoToAllBtn: TElPopupButton;
+    AbortBtn: TElPopupButton;
+    RetryBtn: TElPopupButton;
+    YesToAllBtn: TElPopupButton;
+    ElFormPersist1: TElFormPersist;
+    DisabledImages: TElImageList;
+    EnabledImages: TElImageList;
+    Captions: TElFormCaption;
+    ElPopupButton1: TElPopupButton;
+    procedure TimerTimer(Sender: TObject);
+    procedure HelpBtnClick(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure BtnClick(Sender: TObject);
+    procedure MessageLabelLinkClick(Sender: TObject; HRef: TLMDString);
+    procedure MessageLabelImageNeeded(Sender: TObject; Src: TLMDString; var Image: TBitmap);
+    procedure FormKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+  private
+    FDisableOk : boolean;
+    FLeft      : integer;
+    FShowTime  : boolean;
+    FSaveDefText: TLMDString;
+    SecondsCaption: TLMDString;
+    DefaultButton : TElPopupButton;
+    Modal      : boolean;
+    FOnImageNeed: TElHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FOnTimer    : TNotifyEvent;
+    FOnClose    : TPromptCloseEvent;
+    FCaption: TLMDString;
+
+    procedure WMSysCommand(var Message : TWMSysCommand); message WM_SYSCOMMAND;
+  public
+    CustomData  : pointer;   // should be later TLMDDataTag
+  end;
+
+  TElPromptFormClass = class of TElPromptForm;
+
+  TElPromptDialog = class(TCommonDialog, ILMDComponent)
+  protected
+    FMaxWidth: integer;
+    FAbout: TLMDAboutVar;
+    FTopmost      : boolean;
+    FControlTexts : TLMDStringArray;
+    FMessage    : TLMDString;
+    FCaptionIdx,
+    FMessageIdx : integer;
+    FDlgType    : TMsgDlgType;
+    FCaptions,
+    FTexts      : TLMDStringArray;
+    FButtons    : TMsgDlgButtons;
+    FDefBtn     : TMsgDlgBtn;
+    FCancelBtn  : TMsgDlgBtn;
+    FShowGlyphs : boolean;
+    FTimeLimit  : integer;
+    FShowOnceMore: boolean;
+    FShowAgainChecked : boolean;
+    FTimedShow  : boolean;
+    FHelpCtx    : THelpContext;
+    FShowAgainText : TLMDString;
+    FDlgCaption    : TLMDString;
+    FIsHTML        : boolean;
+    FPosition      : TPosition;
+
+    FOnBeforeShow  : TNotifyEvent;
+    FOnTimer    : TNotifyEvent;
+    FOnClose    : TPromptCloseEvent;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FClass      : TElPromptFormClass;
+    FParentFont,
+    FParentCaptionFont : Boolean;
+    FFont,
+    FCaptionFont : TFont;
+    FForm       : TElPromptForm;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    FUseXPThemes: Boolean;
+    FShowAccelChar: Boolean;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure CloseTransfer(Sender : TObject; Result : integer);
+    procedure SetTexts(anArray : TLMDStringArray);
+    procedure SetCaptions(anArray : TLMDStringArray);
+    procedure SetControlTexts(newValue : TLMDStringArray);
+    function  CreateWndx : TElPromptForm;
+    procedure SetParentFont(Value: Boolean);
+    procedure SetFont(Value: TFont);
+    procedure SetParentCaptionFont(Value: Boolean);
+    procedure SetCaptionFont(Value: TFont);
+    procedure FontChange(Sender : TObject);
+    procedure CaptionFontChange(Sender : TObject);
+  public
+    CustomData : pointer;   // should be later TLMDDataTag
+
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+
+    function ShowModal : integer;
+    procedure Show;
+    function Execute: Boolean; override;
+    function getLMDPackage:TLMDPackageID;
+    property FormClass : TElPromptFormClass read FClass write FClass;
+  published
+    property MaxWidth: integer read FMaxWidth write FMaxWidth default 0;
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property DisableDefault: boolean read FTimedShow write FTimedShow default false;
+    property DefaultButton : TMsgDlgBtn read FDefBtn write FDefBtn default mbYes;
+    property CancelButton  : TMsgDlgBtn read FCancelBtn write FCancelBtn default mbYes;
+    property TimeDelay     : integer read FTimeLimit write FTimeLimit default 0;
+    property ShowGlyphs    : boolean read FShowGlyphs write FShowGlyphs default false;
+    property Texts         : TLMDStringArray read FTexts write SetTexts;
+    property ControlTexts  : TLMDStringArray read FControlTexts write SetControlTexts;  { Published }
+    property DialogCaption : TLMDString read FDlgCaption write FDlgCaption;
+    property Message       : TLMDString read FMessage write FMessage;
+    property MessageIdx    : integer read FMessageIdx write FMessageIdx default -1;
+    property DlgType       : TMsgDlgType read FDlgType write FDlgType default mtWarning;
+    property Buttons       : TMsgDlgButtons read FButtons write FButtons default [];
+    property ShowAgainCheck   : boolean read FShowOnceMore write FShowOnceMore default false;
+    property ShowAgainChecked : boolean read FShowAgainChecked write FShowAgainChecked default false;
+    property ShowAgainText    : TLMDString read FShowAgainText write FShowAgainText;
+    property Captions         : TLMDStringArray read FCaptions write SetCaptions;
+    property CaptionIdx       : integer read FCaptionIdx write FCaptionIdx default -1;
+    property HelpContext      : THelpContext read FHelpCtx write FHelpCtx default 0;
+    property IsHTML           : boolean read FIsHTML write FIsHTML default false;
+    property TopMost          : boolean read FTopmost write FTopmost default false;
+    property Position         : TPosition read FPosition write FPosition default poDesigned;
+    property OnTimer          : TNotifyEvent read FOnTimer write FOnTimer;
+    property OnClose          : TPromptCloseEvent read FOnClose write FOnClose;
+    property OnBeforeShow     : TNotifyEvent read FOnBeforeShow write FOnBeforeShow;
+    property OnHTMLImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnLinkClick      : TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property ParentFont       : Boolean read FParentFont write SetParentFont default true;
+    property Font             : TFont read FFont write SetFont;
+    property ParentCaptionFont: Boolean read FParentCaptionFont write SetParentCaptionFont default true;
+    property CaptionFont      : TFont read FCaptionFont write SetCaptionFont;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property UseXPThemes: Boolean read FUseXPThemes write FUseXPThemes default true;
+    property ShowAccelChar    : Boolean read FShowAccelChar write FShowAccelChar;
+  end;
+
+var
+  ElPromptForm: TElPromptForm;
+
+function ElMessageDlg(const Msg: TLMDString; DlgType: TMsgDlgType; Buttons: TMsgDlgButtons; HelpCtx: Longint): Word;
+function ElMessageDlgEx(const Msg: TLMDString; DlgType: TMsgDlgType; Buttons: TMsgDlgButtons; HelpCtx: Longint; FormClass : TElPromptFormClass): Word;
+function ElMessageDlgEx2(const Msg: TLMDString; DlgType: TMsgDlgType; Buttons: TMsgDlgButtons; HelpCtx: Longint; IsHTML : boolean; OnLinkClick : TElHTMLLinkClickEvent ): Word;
+
+implementation
+
+end.

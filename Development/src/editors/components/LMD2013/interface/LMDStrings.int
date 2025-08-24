@@ -1,0 +1,536 @@
+unit LMDStrings;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDStrings unit (RM, JH, AH, YB)
+--------------------------------
+String routines
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Windows, Graphics, Types, SysUtils, LMDRTLConst, LMDTypes, LMDUnicode,
+  LMDUnicodeStrings {$IFDEF LMDCOMP17},UITypes{$ENDIF};
+
+{Common utilities}
+{------------------------------------------------------------------------------}
+const
+  LMDAnsiSpace = #32;
+  LMDWideSpace = WideChar(#32);
+  LMDSpace     = TLMDChar(#32);
+
+  LMDAnsiTab   = #9;
+  LMDWideTab   = WideChar(#9);
+  LMDTab       = TLMDChar(#9);
+
+  LMDAnsiCR    = #13;
+  LMDWideCR    = WideChar(#13);
+  LMDCR        = TLMDChar(#13);
+
+  LMDAnsiLF    = #10;
+  LMDWideLF    = WideChar(#10);
+  LMDLF        = TLMDChar(#10);
+
+  LMDAnsiFF    = #12;
+  LMDWideFF    = WideChar(#12);
+  LMDFF        = TLMDChar(#12);
+
+  LMDAnsiBEL    = #7;
+  LMDWideBEL    = WideChar(#7);
+  LMDBEL        = TLMDChar(#7);
+
+  LMDAnsiBS    = #8;
+  LMDWideBS    = WideChar(#8);
+  LMDBS        = TLMDChar(#8);
+
+  LMDAnsiESCAPE    = #27;
+  LMDWideESCAPE    = WideChar(#27);
+  LMDESCAPE        = TLMDChar(#27);
+
+  LMDAnsiCRLF  = #13#10;
+  LMDWideCRLF  = WideString(#13#10);
+
+  //This code kills Delphi5 in at compilation something like: S := 'bebe' + LMDCRLF;
+  //   LMDCRLF = TLMDString(#13#10);
+  //Instead, we should write:
+  {$ifdef LMD_UNICODE}
+    LMDCRLF = #13#10;
+  {$else}
+    LMDCRLF = #13#10;
+  {$endif}
+
+type
+  TLMDStringsProxy = class(TStrings)
+  private
+    FOrigin: TLMDStrings;
+  protected
+    function  Get(Index: Integer): String; override;
+    procedure Put(Index: Integer; const S: String); override;
+    function  GetCount: Integer; override;
+    function  GetObject(Index: Integer): TObject; override;
+    procedure PutObject(Index: Integer; AObject: TObject); override;
+    procedure SetUpdateState(Updating: Boolean); override;
+  public
+    constructor Create(AOrigin: TLMDStrings);
+
+    procedure Clear; override;
+    procedure Delete(Index: Integer); override;
+    procedure Insert(Index: Integer; const S: String); override;
+    property  Origin: TLMDStrings read FOrigin;
+  end;
+
+  TLMDAnsiStringsProxy = class(TLMDStrings)
+  private
+    FOrigin: TStrings;
+  protected
+    function  Get(Index: Integer): TLMDBaseString; override;
+    procedure Put(Index: Integer; const S: TLMDBaseString); override;
+    function  GetCount: Integer; override;
+    function  GetObject(Index: Integer): TObject; override;
+    procedure PutObject(Index: Integer; AObject: TObject); override;
+    procedure SetUpdateState(Updating: Boolean); override;
+  public
+    constructor Create(AOrigin: TStrings);
+
+    procedure Clear; override;
+    procedure Delete(Index: Integer); override;
+    procedure Insert(Index: Integer; const S: TLMDBaseString); override;
+    property  Origin: TStrings read FOrigin;
+  end;
+
+  TLMDStringHashNode = class
+  private
+    FKey:   TLMDString;
+    FValue: TLMDString;
+    FData:  TObject;
+    FNext:  TLMDStringHashNode;
+  public
+    property Key: TLMDString read FKey;
+    property Value: TLMDString read FValue;
+    property Data: TObject read FData;
+  end;
+
+  TLMDStringHashNodeArray = array of TLMDStringHashNode;
+  TLMDStringHashIterator  = record
+    CurrentNode:   TLMDStringHashNode;
+    InternalIndex: Integer;
+  end;
+
+  TLMDStringHashTable = class
+  private
+    FItems:      TLMDStringHashNodeArray;
+    FIndexMask:  Integer;
+    FCount:      Integer;
+    FOwnItems:   Boolean;
+
+    procedure Grow(AOldLength: Integer);
+    procedure Rehash(AOldLength: Integer);
+    procedure InsertItem(AItem: TLMDStringHashNode);
+    procedure CheckNotOwnItems;
+  public
+    constructor Create(AOwnItems: Boolean = false);
+    destructor Destroy; override;
+
+    procedure Clear;
+    procedure Add(const AKey: TLMDString;
+                  const AValue: TLMDString;
+                  AObj: TObject); overload;
+    procedure Add(const AKey: TLMDString;
+                  const AValue: TLMDString); overload;
+    procedure SetOrAdd(const AKey: TLMDString;
+                       const AValue: TLMDString;
+                       AObj: TObject); overload;
+    procedure SetOrAdd(const AKey: TLMDString;
+                       const AValue: TLMDString); overload;
+
+    function  Remove(const AKey: TLMDString): Boolean;
+    function  Find(const AKey: TLMDString): TLMDString; overload;
+    function  Find(const AKey: TLMDString;
+                   var Obj: TObject): TLMDString; overload;
+    function  FindNode(const AKey: TLMDString): TLMDStringHashNode; overload;
+
+    function  HasKey(const AKey: TLMDString): Boolean;
+
+    function  IteratorMoveFirst(var Iter: TLMDStringHashIterator): Boolean;
+    function  IteratorMoveNext(var Iter: TLMDStringHashIterator): Boolean;
+
+    procedure Assign(AValue: TLMDStringHashTable);
+    procedure Merge(AValue: TLMDStringHashTable);
+    function  Clone: TLMDStringHashTable;
+
+    property Count: Integer read FCount;
+    property OwnItems: Boolean read FOwnItems;
+  end;
+
+{$IFDEF LMDCOMP12}function LMDAnsiMakeString(FLen: Integer; Seq : String) : String; overload;{$ENDIF}
+function LMDAnsiMakeString(FLen: Integer; Seq : AnsiString) : AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiUpperChar(c: Char): Char; overload;{$ENDIF}
+function  LMDAnsiUpperChar(c: AnsiChar): AnsiChar;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiIsSpace(c:  Char): Boolean; overload;{$ENDIF}
+function  LMDAnsiIsSpace(c:  AnsiChar): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiIsAlphaNumeric(c: Char): Boolean; overload;{$ENDIF}
+function  LMDAnsiIsAlphaNumeric(c: AnsiChar): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiIsAlpha(c: Char): Boolean; overload;{$ENDIF}
+function  LMDAnsiIsAlpha(c: AnsiChar): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiIsNumeric(c: Char): Boolean; overload;{$ENDIF}
+function  LMDAnsiIsNumeric(c: AnsiChar): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiIsNumericStr(s: String): Boolean; overload;{$ENDIF}
+function  LMDAnsiIsNumericStr(s: AnsiString): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+
+function LMDIsCharAlpha(c: TLMDChar): boolean;
+function LMDIsCharAlphaNumeric(c: TLMDChar): boolean;
+function LMDIsCharUpper(c: TLMDChar): boolean;
+function LMDIsCharLower(c: TLMDChar): boolean;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddCharL(const aValue: String; i: Integer; c: Char): String; overload;{$ENDIF}
+function  LMDAnsiAddCharL(const aValue: AnsiString; i: Integer; c: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddCharL(const aValue: WideString; i: Integer; c: WideChar): WideString;
+function  LMDAddCharL(const aValue: TLMDString; i: Integer; c: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddCharR(const aValue: String; i: Integer; c: Char): String; overload;{$ENDIF}
+function  LMDAnsiAddCharR(const aValue: AnsiString; i: Integer; c: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddCharR(const aValue: WideString; i: Integer; c: WideChar): WideString;
+function  LMDAddCharR(const aValue: TLMDString; i: Integer; c: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddSpaceL(const aValue: String; i: Integer): String; overload;{$ENDIF}
+function  LMDAnsiAddSpaceL(const aValue: AnsiString; i: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddSpaceL(const aValue: WideString; i: Integer): WideString;
+function  LMDAddSpaceL(const aValue: TLMDString; i: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddSpaceR(const aValue: String; i: Integer): String; overload;{$ENDIF}
+function  LMDAnsiAddSpaceR(const aValue: AnsiString; i: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddSpaceR(const aValue: WideString; i: Integer): WideString;
+function  LMDAddSpaceR(const aValue: TLMDString; i: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddZeroL(const aValue: String; i: Integer): String; overload;{$ENDIF}
+function  LMDAnsiAddZeroL(const aValue: AnsiString; i: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddZeroL(const aValue: WideString; i: Integer): WideString;
+function  LMDAddZeroL(const aValue: TLMDString; i: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddZeroR(const aValue: String; i: Integer): String; overload;{$ENDIF}
+function  LMDAnsiAddZeroR(const aValue: AnsiString; i: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddZeroR(const aValue: WideString; i: Integer): WideString;
+function  LMDAddZeroR(const aValue: TLMDString; i: Integer): TLMDString;
+
+{$ifdef LMDCOMP12}function LMDAnsiCodeInt(const X: array of LongInt; delimiter: Char): String; overload;{$ENDIF}
+function  LMDAnsiCodeInt(const X: array of LongInt; delimiter: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideCodeInt(const X: array of LongInt; delimiter: WideChar): WideString;
+function  LMDCodeInt(const X: array of LongInt; delimiter: TLMDChar): TLMDString;
+
+{$IFDEF LMD_NATIVEUNICODE}function LMDAnsiCodeString(const X: array of String; delimiter: Char): String; overload;{$ENDIF}
+function  LMDAnsiCodeString(const X: array of AnsiString; delimiter: AnsiChar): AnsiString; {$IFDEF LMD_NATIVEUNICODE} overload; {$ENDIF}
+function  LMDWideCodeString(const X: array of WideString; delimiter: WideChar): WideString;
+function  LMDCodeString(const X: array of TLMDString; delimiter: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiGetCodedCount(const aValue: String; delimiter: Char): Integer; overload;{$ENDIF}
+function  LMDAnsiGetCodedCount(const aValue: AnsiString; delimiter: AnsiChar): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideGetCodedCount(const aValue: WideString; delimiter: WideChar): Integer;
+function  LMDGetCodedCount(const aValue: TLMDString; delimiter: TLMDChar): Integer;
+
+{$IFDEF LMDCOMP12}function LMDAnsiIfThen(const AExpression: Boolean; const ATrue, AFalse: String): String; overload;{$ENDIF}
+function LMDAnsiIfThen(const AExpression: Boolean; const ATrue, AFalse: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function LMDWideIfThen(const AExpression: Boolean; const ATrue, AFalse: WideString): WideString;
+function LMDIfThen(const AExpression: Boolean; const ATrue, AFalse: TLMDString): TLMDString;
+
+procedure LMDAnsiSetCodedString(var aValue : String; const partStr : String; delimiter: Char; index: Integer);
+procedure LMDWideSetCodedString(var aValue : WideString; const partStr : WideString; delimiter: WideChar; index: Integer);
+procedure LMDSetCodedString(var aValue : TLMDString; const partStr : TLMDString;
+                            delimiter: TLMDChar; index: Integer);
+
+{$IFDEF LMDCOMP12}function  LMDAnsiGetCodedInt(const aValue: String; delimiter: Char; index: Integer): LongInt; overload;{$ENDIF}
+function  LMDAnsiGetCodedInt(const aValue: AnsiString; delimiter: AnsiChar; index: Integer): LongInt;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideGetCodedInt(const aValue: WideString; delimiter: WideChar;
+                             index: Integer): LongInt;
+function  LMDGetCodedInt(const aValue: TLMDString; delimiter: TLMDChar;
+                         index: Integer): LongInt;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiGetCodedString(const aValue: String; delimiter: Char; index: Integer): String; overload;{$ENDIF}
+function  LMDAnsiGetCodedString(const aValue: AnsiString; delimiter: AnsiChar; index: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideGetCodedString(const aValue: WideString; delimiter: WideChar;
+                                index: Integer): WideString;
+function  LMDGetCodedString(const aValue: TLMDString; delimiter: TLMDChar;
+                            index: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiCount(const aValue: String; const search: Char): Integer; overload;{$ENDIF}
+function  LMDAnsiCount(const aValue: AnsiString; const search: AnsiChar): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideCount(const aValue: WideString; const search: WideChar): Integer;
+function  LMDCount(const aValue: TLMDString; const search: TLMDChar): Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiBackPos(c: Char; const s: String) : Integer; overload;{$ENDIF}
+function  LMDAnsiBackPos(c: AnsiChar; const s: AnsiString) : Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideBackPos(c: WideChar; const s: WideString) : Integer;
+function  LMDBackPos(c: TLMDChar; const s: TLMDString) : Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiEmpty(const aValue: String): Boolean; overload;{$ENDIF}
+function  LMDAnsiEmpty(const aValue: AnsiString): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideEmpty(const aValue: WideString): Boolean;
+function  LMDEmpty(const aValue: TLMDString): Boolean;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiFillString(i: Integer; w: Char): String; overload;{$ENDIF}
+function  LMDAnsiFillString(i: Integer; w: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideFillString(i: Integer; w: WideChar): WideString;
+function  LMDFillString(i: Integer; w: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiCenterString(const S: String; Len: Integer): String; overload;{$ENDIF}
+function  LMDAnsiCenterString(const S: AnsiString; Len: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideCenterString(const S: WideString; Len: Integer): WideString;
+function  LMDCenterString(const S: TLMDString; Len: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiMakeSpace(i: Cardinal): String; overload;{$ENDIF}
+function  LMDAnsiMakeSpace(i: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideMakeSpace(i: Integer): WideString;
+function  LMDMakeSpace(i: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiSlashRemove(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiSlashRemove(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideSlashRemove(const aValue: WideString): WideString;
+function  LMDSlashRemove(const aValue: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiSlashAdd(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiSlashAdd(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideSlashAdd(const aValue: WideString): WideString;
+function  LMDSlashAdd(const aValue: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiReplaceChar(const aValue: String; toReplace, Replace: Char): String; overload;{$ENDIF}
+function  LMDAnsiReplaceChar(const aValue: AnsiString; toReplace, Replace: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideReplaceChar(const aValue: WideString; toReplace,
+                             Replace: WideChar): WideString;
+function  LMDReplaceChar(const aValue: TLMDString; toReplace,
+                         Replace: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiTrimL(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiTrimL(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideTrimL(const aValue: WideString): WideString;
+function  LMDTrimL(const aValue: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiTrimR(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiTrimR(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideTrimR(const aValue: WideString): WideString;
+function  LMDTrimR(const aValue: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiTrim(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiTrim(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideTrim(const aValue: WideString): WideString;
+function  LMDTrim(const aValue: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiGetFirstString(const aValue: String; delimiter: Char): String; overload;{$ENDIF}
+function  LMDAnsiGetFirstString(const aValue: AnsiString; delimiter: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideGetFirstString(const aValue: WideString; delimiter: WideChar): WideString;
+function  LMDGetFirstString(const aValue: TLMDString; delimiter: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiGetLastString(const aValue: String; delimiter: Char): String; overload;{$ENDIF}
+function  LMDAnsiGetLastString(const aValue: AnsiString; delimiter: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideGetLastString(const aValue: WideString; delimiter: WideChar): WideString;
+function  LMDGetLastString(const aValue: TLMDString; delimiter: TLMDChar): TLMDString;
+
+function  LMDAnsiGetSecondString(const aValue: String; delimiter: Char): String; overload;
+function  LMDWideGetSecondString(const aValue: WideString; delimiter: WideChar): WideString;
+function  LMDGetSecondString(const aValue: TLMDString; delimiter: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiGetRightTrimmedString(const aValue: String; delimiter: Char): String; overload;{$ENDIF}
+function  LMDAnsiGetRightTrimmedString(const aValue: AnsiString; delimiter: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideGetRightTrimmedString(const aValue: WideString; delimiter: WideChar): WideString;
+function  LMDGetRightTrimmedString(const aValue: TLMDString; delimiter: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiAddDelimiter(s: String; delimiter: Char): String; overload;{$ENDIF}
+function  LMDAnsiAddDelimiter(s: AnsiString; delimiter: AnsiChar): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideAddDelimiter(s: WideString; delimiter: WideChar): WideString;
+function  LMDAddDelimiter(s: TLMDString; delimiter: TLMDChar): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiScanToNumber(const aValue: String) : Integer; overload;{$ENDIF}
+function  LMDAnsiScanToNumber(const aValue: AnsiString) : Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideScanToNumber(const aValue: WideString) : Integer;
+function  LMDScanToNumber(const aValue: TLMDString) : Integer;
+
+procedure LMDSetString(var aValue: TLMDString; buff: PLMDChar; len: Integer);
+function  LMDStrLen(AStr: PLMDChar): Integer;
+
+function LMDCheckWildCardMask(aMask, aStr: TLMDString): boolean;
+
+function LMDCharArrayToString(const Arr: TLMDCharArray; AStart, ACount: Integer): TLMDString;
+
+{Simple Encryption Routines}
+{------------------------------------------------------------------------------}
+{$IFDEF LMDCOMP12}function  LMDAnsiEncode(const aValue: String; Key: DWord): String; overload;{$ENDIF}
+function  LMDAnsiEncode(const aValue: AnsiString; Key: DWord): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiDecode(const aValue: String; Key: DWord): String; overload;{$ENDIF}
+function  LMDAnsiDecode(const aValue: AnsiString; Key: DWord): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiEncode64(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiEncode64(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+{$IFDEF LMDCOMP12}function  LMDAnsiDecode64(const aValue: String): String; overload;{$ENDIF}
+function  LMDAnsiDecode64(const aValue: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+
+{Conversion Routines}
+{------------------------------------------------------------------------------}
+procedure LMDAnsiStringToFont(const aValue: String; aFont: TFont);
+function  LMDAnsiStringToPoint(const aValue: String): TPoint;
+function  LMDAnsiStringToRect(const aValue: String): TRect;
+function  LMDAnsiFontToString(aFont: TFont): String;
+function  LMDAnsiPointToString(const aValue: TPoint): String;
+function  LMDAnsiRectToString(const aValue: TRect): String;
+
+{StringList related routines}
+{------------------------------------------------------------------------------}
+function  LMDAnsiRemoveEmptyLines(list: TStrings): Boolean;
+function  LMDWideRemoveEmptyLines(list: TLMDWideStrings): Boolean;
+function  LMDRemoveEmptyLines(list: TLMDStrings): Boolean;
+
+procedure LMDAnsiParseToStrList(const w: String; const delimiter: Char; list: TStrings); overload;
+procedure LMDWideParseToStrList(const w: WideString; const delimiter: WideChar; list: TLMDWideStrings);
+procedure LMDParseToStrList(const w: TLMDString; const delimiter: TLMDChar;
+                            list: TLMDStrings);
+
+procedure LMDAnsiGetDivider(dest: TStrings; const aValue: LongInt);
+procedure LMDWideGetDivider(dest: TLMDWideStrings; const aValue: LongInt);
+procedure LMDGetDivider(dest: TLMDStrings; const aValue: LongInt);
+
+{Advanced AnsiString routines}
+{------------------------------------------------------------------------------}
+{$IFDEF LMDCOMP12}function  LMDAnsiPosEx(const substr, s: String; Index: Integer): Integer; overload;{$ENDIF}
+function  LMDAnsiPosEx(const substr, s: AnsiString; Index: Integer): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWidePosEx(const substr, s: WideString; Index: Integer): Integer;
+function  LMDPosEx(const substr, s: TLMDString; Index: Integer): Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiReplaceStr(const S, Srch, Replace: String): String; overload;{$ENDIF}
+function  LMDAnsiReplaceStr(const S, Srch, Replace: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideReplaceStr(const S, Srch, Replace: WideString): WideString;
+function  LMDReplaceStr(const S, Srch, Replace: TLMDString): TLMDString;
+
+{8.0}
+{------------------------------------------------------------------------------}
+{$IFDEF LMDCOMP12}function  LMDAnsiWriteStringToStream(S: TStream; const Str: String): Boolean; overload;{$ENDIF}
+function  LMDAnsiWriteStringToStream(S: TStream; const Str: AnsiString): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideWriteStringToStream(S: TStream; const Str: WideString): Boolean;
+function  LMDWriteStringToStream(S: TStream; const Str: TLMDString): Boolean;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiReadStringFromStream(S: TStream; var Str: String): Boolean; overload;{$ENDIF}
+function  LMDAnsiReadStringFromStream(S: TStream; var Str: AnsiString): Boolean;  {$IFDEF LMDCOMP12} overload;{$ENDIF}
+function  LMDWideReadStringFromStream(S: TStream; var Str: WideString): Boolean;
+function  LMDReadStringFromStream(S: TStream; var Str: TLMDString): Boolean;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiH2D(const S: String): Integer; overload;{$ENDIF}
+function  LMDAnsiH2D(const S: AnsiString): Integer; {$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideH2D(const S: WideString): Integer;
+function  LMDH2D(const S: TLMDString): Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiH2DDef(const S: String; Def: Integer): Integer; overload;{$ENDIF}
+function  LMDAnsiH2DDef(const S: AnsiString; Def: Integer): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideH2DDef(const S: WideString; Def: Integer): Integer;
+function  LMDH2DDef(const S: TLMDString; Def: Integer): Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiStrStartsWith(Source, Seq: PChar ): Boolean; overload;{$ENDIF}
+function  LMDAnsiStrStartsWith(Source, Seq: PAnsiChar ): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideStrStartsWith(Source, Seq: PWideChar
+                               ): Boolean;
+function  LMDStrStartsWith(Source, Seq: PLMDChar
+                           ): Boolean;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiContainsAt(const Source: String; Index: Integer; const Seq: String): Boolean; overload;{$ENDIF}
+function  LMDAnsiContainsAt(const Source: AnsiString; Index: Integer; const Seq: AnsiString): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideContainsAt(const Source: WideString; Index: Integer;
+                            const Seq: WideString): Boolean;
+function  LMDContainsAt(const Source: TLMDString; Index: Integer;
+                        const Seq: TLMDString): Boolean;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiLastPos(const SubStr, Strn: String): Integer; overload;{$ENDIF}
+function  LMDAnsiLastPos(const SubStr, Strn: AnsiString): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideLastPos(const SubStr, Strn: WideString): Integer;
+function  LMDLastPos(const SubStr, Strn: TLMDString): Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiExtractStr(var S: String; SPos, SLen: Integer): String; overload;{$ENDIF}
+function  LMDAnsiExtractStr(var S: AnsiString; SPos, SLen: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideExtractStr(var S: WideString; SPos, SLen: Integer): WideString;
+function  LMDExtractStr(var S: TLMDString; SPos, SLen: Integer): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiUpperCase(const Str: String): String; overload;{$ENDIF}
+function  LMDAnsiUpperCase(const Str: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideUpperCase(const Str: WideString): WideString;
+function  LMDUpperCase(const Str: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiLowerCase(const Str: String): String; overload;{$ENDIF}
+function  LMDAnsiLowerCase(const Str: AnsiString): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideLowerCase(const Str: WideString): WideString;
+function  LMDLowerCase(const Str: TLMDString): TLMDString;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiUpperCaseChar(C: Char): Char; overload;{$ENDIF}
+function  LMDAnsiUpperCaseChar(C: AnsiChar): AnsiChar;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideUpperCaseChar(C: WideChar): WideChar;
+function  LMDUpperCaseChar(C: TLMDChar): TLMDChar;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiLowerCaseChar(C: Char): Char; overload;{$ENDIF}
+function  LMDAnsiLowerCaseChar(C: AnsiChar): AnsiChar;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideLowerCaseChar(C: WideChar): WideChar;
+function  LMDLowerCaseChar(C: TLMDChar): TLMDChar;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiStringToStream(const Str: String; Stream: TStream): Integer; overload;{$ENDIF}
+function  LMDAnsiStringToStream(const Str: AnsiString; Stream: TStream): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideStringToStream(const Str: WideString; Stream: TStream): Integer;
+function  LMDStringToStream(const Str: TLMDString; Stream: TStream): Integer;
+
+{$IFDEF LMDCOMP12}function  LMDAnsiStreamToString(Stream: TStream; Size: Int64): String; overload;{$ENDIF}
+function  LMDAnsiStreamToString(Stream: TStream; Size: Integer): AnsiString;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function  LMDWideStreamToString(Stream: TStream; Size: Integer): WideString;
+function  LMDStreamToString(Stream: TStream; Size: Integer): TLMDString;
+
+function LMDSameText(const S1, S2: TLMDString): Boolean;
+{$IFDEF LMDCOMP12}function LMDAnsiSameText(const Str1, Str2: String): Boolean; overload;{$ENDIF}
+function LMDAnsiSameText(const Str1, Str2: AnsiString): Boolean;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+
+function LMDCompareStr(const S1, S2: TLMDString): Integer;
+{$IFDEF LMDCOMP12}function LMDAnsiCompareStr(const S1, S2: String): Integer; overload;{$ENDIF}
+function LMDAnsiCompareStr(const S1, S2: AnsiString): Integer;{$IFDEF LMDCOMP12} overload; {$ENDIF}
+function LMDWideCompareStr(const S1, S2: WideString): Integer;
+
+{$ifdef LMDCOMP12}
+function LMDAnsiCharInSet(const AChar: Char; ASet: TSysCharSet): Boolean; overload; inline;
+{$else}
+ {$endif}
+function LMDAnsiCharInSet(const AChar: AnsiChar; ASet: TSysCharSet): Boolean; {$ifdef LMDCOMP12} overload; {$else}{$endif} {$ifdef LMD_INLINE}inline;{$endif}
+function LMDWideCharInSet(const AChar: WideChar; ASet: TSysCharSet): Boolean; {$ifdef LMD_INLINE}inline;{$endif}
+function LMDCharInSet(const AChar: TLMDChar; ASet: TSysCharSet): Boolean; {$ifdef LMD_INLINE}inline;{$endif}
+
+{AnsiString routines from ElStrUtils}
+{------------------------------------------------------------------------------}
+function LMDPrettyStrToCurr(const Value: String): Currency;
+function LMDAnsiReplace(var Str: String; SourceString, DestString: String): boolean;
+function LMDWideReplace(var Str: WideString; const SourceString, DestString: WideString): Boolean;
+function LMDIntToStrFmt(value: integer): String;
+
+implementation
+
+end.

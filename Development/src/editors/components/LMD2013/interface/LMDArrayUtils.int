@@ -1,0 +1,134 @@
+unit LMDArrayUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDArrayUtils unit ()
+---------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  LMDTypes,
+  LMDProcs,
+  Math;
+
+type
+  //Operation which  TLMDArrayFunc should perform
+  TLMDArrayOperation = (//callback should one element of array to another: Arr[AIdx1] := Arr[AIdx2]
+                        aoAssign,
+                        //callback should compare two elements of array and return
+                        //the difference as Integer: result := Arr[AIdx1] - Arr[AIdx2]
+                        aoCompare,
+                        //callback should swap two elements of array: Swap(Arr, AIdx1, AIdx2)
+                        aoSwap,
+                        //callback should set size (AIdx1=Size) of array: SetSize(Arr, AIdx1)
+                        aoSetSize,
+                        //callback should return size of array
+                        aoGetSize);
+
+  //Callback which does some work on one or two elements at AIdx1, AIdx2
+  //of some 'virtual' array (or some array-like structure)
+  //See LMDArray* functions for usage
+  TLMDArrayFunc = function(AIdx1, AIdx2: Integer; AOp: TLMDArrayOperation): Integer of object;
+
+//Char array
+
+//Same as .Net System.Array.Copy. ASrc and ADst may be same array,
+//AStart..AStart+ALength and ADstStart may overlap
+procedure LMDCharArrayCopy(var ASrc: TLMDCharArray; AStart: Integer;
+                           var ADst: TLMDCharArray; ADstStart: Integer;
+                           ACount: Integer);  overload;
+
+procedure LMDCharArrayCopy(const ASrc: TLMDString; AStart: Integer;
+                           var ADst: TLMDCharArray; ADstStart: Integer;
+                           ACount: Integer);  overload;
+
+//Int array
+
+//Search AVal in array using binary search algorithm. If fails, then return -1
+function  LMDIntArrayBinarySearch(AVal: Integer; const Arr: TLMDIntArray): Integer; overload;
+//This function determines the lowest position before which AVal can be inserted in the Arr and still preserve its ordering
+function  LMDIntArrayLowerBound(AVal: Integer; const Arr: TLMDIntArray): Integer; overload;
+//This function determines the highest position before which AVal can be inserted in the Arr and still preserve its ordering
+function  LMDIntArrayUpperBound(AVal: Integer; const Arr: TLMDIntArray): Integer; overload;
+
+//Same as upper overloaded function, but searches in bounds: [AStart..AEnd]
+function  LMDIntArrayBinarySearch(AStart, AEnd, AVal: Integer; const Arr: TLMDIntArray): Integer;overload;
+//Same as upper overloaded function, but searches in bounds: [AStart..AEnd]
+function  LMDIntArrayLowerBound(AStart, AEnd, AVal: Integer; const Arr: TLMDIntArray): Integer; overload;
+//Same as upper overloaded function, but searches in bounds: [AStart..AEnd]
+function  LMDIntArrayUpperBound(AStart, AEnd, AVal: Integer; const Arr: TLMDIntArray): Integer; overload;
+
+//Inserts AIns value at AIdx position into Arr
+procedure LMDIntArrayInsertOne(AIdx: Integer; AIns: Integer; var Arr: TLMDIntArray);
+
+//Makes free space in Arr from AIdx, resizing Arr and moving its contents from AIdx forward
+procedure LMDIntArrayInsert(AIdx: Integer; ACount: Integer; var Arr: TLMDIntArray);
+//Removes ACount values from AIdx pos from Arr, moving its contents and resizing Arr
+procedure LMDIntArrayDelete(AIdx, ACount: Integer; var Arr: TLMDIntArray);
+
+//Same as .Net System.Array.Copy. ASrc and ADst may be same array,
+//AStart..AStart+ALength and ADstStart may overlap
+procedure LMDIntArrayCopy(var ASrc: TLMDIntArray;
+                          AStart: Integer;
+                          var ADst: TLMDIntArray;
+                          ADstStart: Integer; ACount: Integer);
+
+//Sorts Arr in bounds [AStart..AEnd] using short-sort algorithm (optimized for short arrays)
+procedure LMDIntArrayShortSort(AStart, AEnd: Integer; Arr: TLMDIntArray);
+
+//Common arrays
+
+//Same as LMDIntArrayCopy, but uses AOps callback to do real work
+procedure LMDArrayCopy(AStart: Integer; ADstStart: Integer; ALength: Integer;
+                       AOps: TLMDArrayFunc);
+//Same as LMDIntArrayDelete, but uses AOps callback to do real work
+procedure LMDArrayDelete(AIdx, ACount: Integer; AOps: TLMDArrayFunc);
+//Same as LMDIntArrayShortSort, but uses AOps callback to do real work
+procedure LMDArrayShortSort(AStart, AEnd: Integer; AOps: TLMDArrayFunc);
+//Same as LMDIntArrayInsert, but uses AOps callback to do real work
+procedure LMDArrayInsert(AIdx, ACount: Integer; AOps: TLMDArrayFunc);
+
+function LMDArrayLowerBound(AOps: TLMDArrayFunc): Integer; overload;
+function LMDArrayLowerBound(AStart, AEnd: Integer; AOps: TLMDArrayFunc): Integer; overload;
+function LMDArrayUpperBound(AOps: TLMDArrayFunc): Integer; overload;
+function LMDArrayUpperBound(AStart, AEnd: Integer; AOps: TLMDArrayFunc): Integer; overload;
+
+implementation
+
+end.

@@ -1,0 +1,783 @@
+unit LMDRegExpr;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDREGEXPR unit - Core Regular Expression Library (AH)
+------------------------------------------------------
+This unit implements the core Regular Expression library used in all LMD
+Innovative packages. This code is based on TRegExpr code by Andrey V. Sorokin,
+see description below for more info. Used with author agreement.
+
+ToDo
+-------
+Implement \S, \W, \D working in ranges ([...]).
+* Unicode character properties \p(Lu), \p(Ll) etc
+
+Changes
+-------
+
+Release 8.0 (February 2006)
+ - Initial Release
+
+
+--------------------------------------------------------------------------------
+TLMDRegExpr class library
+Delphi Regular Expressions
+
+Copyright (c) 1999-2004 Andrey V. Sorokin, St.Petersburg, Russia
+
+You may use this software in any kind of development,
+including comercial, redistribute, and modify it freely,
+under the following restrictions :
+1. This software is provided as it is, without any kind of
+  warranty given. Use it at Your own risk. The author is not
+  responsible for any consequences of use of this software.
+2. The origin of this software may not be mispresented, You
+  must not claim that You wrote the original software. If
+  You use this software in any kind of product, it would be
+  appreciated that there in a information box, or in the
+  documentation would be an acknowledgement like
+
+   Partial Copyright (c) 2004 Andrey V. Sorokin
+                              http://RegExpStudio.com
+                              mailto:anso@mail.ru
+
+3. You may not have any income from distributing this source
+  (or altered version of it) to other developers. When You
+  use this product in a comercial package, the source may
+  not be charged seperatly.
+4. Altered versions must be plainly marked as such, and must
+  not be misrepresented as being the original software.
+5. RegExp Studio application and all the visual components as
+  well as documentation is not part of the TLMDRegExpr library
+  and is not free for usage.
+
+                                  mailto:anso@mail.ru
+                                  http://RegExpStudio.com
+                                  http://anso.da.ru/
+
+###############################################################################}
+
+interface
+
+// ======== Define options for TRegExpr engine
+{$DEFINE LMD_RE_PCODE_DUMP}// p-code dumping (see Dump method)
+
+uses
+  Classes, SysUtils,
+  LMDCustomComponent, LMDFiles, LMDStrings, LMDTypes, LMDUnicode, LMDArrayUtils;
+
+type
+
+  TLMDRegexSource = class
+  protected
+    FBuffer: TLMDIntArray;
+    FBufferSize: Integer;
+    FBoundGap: Integer;
+
+    FBufferStart: Integer;
+    FBufferEnd: Integer;
+
+    FIdxStart, FIdxEnd: Integer;
+
+    procedure FillBuffer; virtual; abstract;
+    constructor Create(ABufSize, AInitCount: Integer);
+  public
+
+    Count, BaseIndex: Integer;
+
+    //Set external buffer to use
+    procedure SetBuffer(ABuffer: TLMDIntArray);
+
+    //Resets contents of char buffer for case when contents of
+    //char source has changed
+    procedure ResetBuffer; virtual;
+
+    function  GetCode(AIdx: Integer): Integer;
+    property  Codes[AIdx: Integer]: Integer read GetCode; default;
+  end;
+
+  TLMDRegexStringSource = class(TLMDRegexSource)
+  protected
+    FStr: TLMDString;
+    procedure FillBuffer; override;
+  public
+    constructor Create(const AStr: TLMDString);
+  end;
+
+  TLMDSetOfByte = set of Byte;
+
+  TLMDCharRange = record
+    Min: Integer;
+    Max: Integer;
+  end;
+
+  TLMDCharSet = class
+  private
+    FRangesCount: Integer;
+    FRanges:      array of TLMDCharRange;
+    FHaveRanges:  Boolean;
+    FInverted: Boolean;
+
+    {$IFDEF LMD_UNICODE}
+    FCategories: TLMDUnicodeCategories;
+    {$ENDIF}
+    FHaveCategories: Boolean;
+
+    procedure CheckNotInverted;
+  public
+    AnsiSet:   TLMDSetOfByte;
+    IsAnsiSet: Boolean;
+
+    constructor Create; overload;
+    constructor Create(ACh: Integer); overload;
+    constructor Create(const AStr: TLMDString); overload;
+    constructor Create(ACat: TLMDUnicodeCategory); overload;
+    constructor Create(ACats: TLMDUnicodeCategories); overload;
+    constructor Create(AMin, AMax: Integer); overload;
+
+    function  Contains(ACh: Integer): Boolean; overload;
+
+    function  Contains(ACh: TLMDChar): Boolean; overload;
+    function  ContainsAll(const AStr: TLMDString): Boolean;
+
+    procedure IncludeChar(ACh: Integer);
+    procedure IncludeChars(const AStr: TLMDString);
+
+    procedure IncludeCat(ACat: TLMDUnicodeCategory);
+    procedure IncludeCats(ACats: TLMDUnicodeCategories);
+
+    procedure IncludeRange(AMin, AMax: Integer);
+
+    procedure Clear;
+
+    procedure Invert;
+
+    procedure Assign(AOther: TLMDCharSet);
+  end;
+
+  TLMDInvertCaseFunction = function(const ACh: Integer): Integer of object;
+
+  TLMDBoyerMooreSearch = class
+  private
+    FPattern:    TLMDIntArray;
+    FPatternInv: TLMDIntArray;
+
+    FSkip:   TLMDIntArray;
+    FSuffix: TLMDIntArray;
+
+    FIgnoreCase: Boolean;
+
+    FSkipTableSize, FSkipHashMask, FPatEnd: Integer;
+
+    FInvertCase: TLMDInvertCaseFunction;
+
+    function InvertCase(ACh: Integer): Integer;
+    function GetSkipIndex(ACh: Integer): Integer;
+  public
+    constructor Create(ASkipTableSize, ASkipHashMask: Integer; AInvertCase: TLMDInvertCaseFunction);
+    procedure Prepare(const APattern: TLMDIntArray; AIgnoreCase: Boolean);
+
+    function Search(const AInput: TLMDRegexSource; AOffset: Integer; ACount: Integer=-1): Integer;
+
+  end;
+
+  //In codes-mode, this function resolves string code name to integer code value
+  TLMDIntCodeResolveFunction = function(const ACodeName: TLMDString): Integer of object;
+  TLMDREOp = type Integer; // internal p-code type
+
+  TLMDRegexNode = class
+  public
+    Op:      TLMDREOp;
+    TinySet: TLMDIntArray;
+
+    ExactStr:      TLMDIntArray;
+    ExactStrInvC:  TLMDIntArray;
+    ExactChar:     Integer; //First char of ExactStr, for speed
+    ExactCharInvC: Integer;
+    ExactVarId:    Integer;
+
+    SetHash: TLMDCharSet;
+
+    BackRef: Integer;
+
+    MinBrace: Integer;
+    MaxBrace: Integer;
+
+    LoopTo: TLMDRegexNode;
+    NextOp: TLMDRegexNode;
+
+    PrevNode: TLMDRegexNode;
+    NextNode: TLMDRegexNode;
+
+    constructor Create(AOp: TLMDREOp);
+    destructor Destroy; override;
+  end;
+
+  TLMDRegExp = class;
+  TLMDRegExprReplaceFunction = function(ARegExpr: TLMDRegExp): TLMDString of object;
+
+  //Callback to get external variable for regexp ( $0...$9 ).
+  TLMDRegExprVariableGetter = procedure(AId: Integer;
+                                        var ARes: TLMDIntArray) of object;
+
+  TLMDRegExp = class
+  protected
+    FInput: TLMDRegexSource;
+    FOwnsInput: Boolean;
+    FCodesResolver: TLMDIntCodeResolveFunction;
+
+    FVarGetter:     TLMDRegExprVariableGetter;
+    FVariablesList: TList;//Nodes list, referred to external variables
+    FVarsOptsOk:   Boolean; //External variables loaded and expression rebuilt with them
+
+    FStartp: TLMDIntArray; // founded expr starting points
+    FEndp:   TLMDIntArray; // founded expr end points
+
+    FLoopStack:    TLMDIntArray; // state before entering loop
+    FLoopStackIdx: Integer; // 0 - out of all loops
+
+    // The "internal use only" fields to pass info from compile
+    // to execute that permits the execute phase to run lots faster on
+    // simple cases.
+    // Regstart and reganch permit very fast decisions on suitable starting points
+    // for a match, cutting down the work a lot.  Regmust permits fast rejection
+    // of lines that cannot possibly match.  The regmust tests are costly enough
+    // that regcomp() supplies a regmust only if the r.e. contains something
+    // potentially expensive (at present, the only such thing detected is * or +
+    // at the start of the r.e., which can involve a lot of backup).
+    FBMSearch:     TLMDBoyerMooreSearch;
+    FRegStart:     TLMDRegexNode; // Node that _must_ begin a match;
+    FRegAnch:      Boolean;
+    FRegmustExact: TLMDRegexNode; // string (pointer into program) that match must include, or nil
+    FFirstCharSet: TLMDSetOfByte;
+    FFirstCharSetHasUnicode: Boolean;
+
+    // work variables for Exec's routins - save stack in recursion}
+    FReginput:   Integer; // String-input pointer.
+    FSavedReginput: Integer;
+    FInputStart: Integer; // Pointer to first char of input string.
+    FInputEnd:   Integer; // Pointer to char AFTER last char of input string
+    FNeedMore: Boolean;
+
+    // work variables for compiler's routines
+    FExpr:     TLMDString; // source of compiled r.e.
+    FParse:    Integer;  // Input-scan indes.
+    FParseEnd: Integer;
+    FSubexpCount:  Integer; // count.
+    FIgnoredChars: TLMDCharSet;
+    FRangeSet: TLMDCharSet;
+
+    FLastError: Integer; // see Error, LastError
+
+    FExprIsCompiled: Boolean; // true if r.e. successfully compiled
+
+    FModifiers:     Integer; // modifiers
+    FCompModifiers: Integer; // compiler's copy of modifiers
+    FProgModifiers: Integer; // modifiers values from last programm compilation
+    FCompiledFlags: Integer;
+
+    FSpaceChars:     TLMDString;
+    FWordChars:      TLMDString;
+    FWordSeparators: TLMDString;
+    FLineSeparators: TLMDString;
+
+    FWordCharsSet: TLMDCharSet;
+    FWordSepsSet: TLMDCharSet;
+    FLineSeparatorsSet: TLMDCharSet;
+    FDigitsSet: TLMDCharSet;
+    FHexDigCharSet: TLMDCharSet;
+
+    FLinePairedSeparatorAssigned: Boolean;
+    FLinePairedSeparatorHead, FLinePairedSeparatorTail: TLMDChar;
+
+    FInvertCase: TLMDInvertCaseFunction;
+
+    FProgrammFirst: TLMDRegexNode;
+    FProgrammLast:  TLMDRegexNode;
+
+    procedure SetSubExpCountLow(ACount: Integer);
+    procedure SetInput(const AInput: TLMDRegexSource; AOwnIt: Boolean);
+    function CompModifier(AMod: Integer): Boolean;
+    function HexDig(ch: TLMDChar): Integer;
+    function UnQuoteChar(var AIdx: Integer; const AStr: TLMDString;
+                         AStrEnd: Integer): TLMDChar;
+
+    function TryParseUnicodeCat(var AIdx: Integer; var ACats: TLMDUnicodeCategories;
+                                const AStr: TLMDString): Boolean;
+
+    function ParseIntCode(var AIdx: Integer; const AStr: TLMDString): Integer;
+
+    function InvertCase(ACh: Integer): Integer;
+    procedure SetInvertCaseFn(AInvertCase: TLMDInvertCaseFunction);
+
+    // Mark programm as have to be [re]compiled
+    procedure InvalidateProgramm;
+
+    // Check if we can use precompiled r.e. or
+    // [re]compile it if something changed
+    function IsProgrammOk: Boolean;
+
+    function GetExpression: TLMDString;
+    procedure SetExpression(const s: TLMDString);
+
+    function GetModifierStr: TLMDString;
+
+    // Parse AModifiers string and return true and set AModifiersInt
+    // if it's in format 'ismxrg-ismxrg'.
+    function ParseModifiersStr(const AStr: TLMDString; AStart, AEnd: Integer; var AModifiersInt: Integer): Boolean;
+
+    procedure SetModifierStr(const AModifiers: TLMDString);
+
+    function GetModifier(AIndex: Integer): Boolean;
+    procedure SetModifier(AIndex: Integer; ASet: Boolean);
+
+    procedure CheckInCodesMode(const AConstruct: TLMDString);
+    procedure CheckNotInCodesMode(const AConstruct: TLMDString);
+
+    // Default handler raise exception ERegExpr with
+    // Message = ErrorMsg (AErrorID), ErrorCode = AErrorID
+    // and CompilerErrorPos = value of property CompilerErrorPos.
+    procedure Error(AErrorID: Integer; AErrPos: Integer=-1); virtual; // error handler.
+
+    {==================== Compiler section ===================}
+
+    // compile a regular expression into internal code
+    function CompileRegExpr: Boolean;
+
+    procedure PrepareVarsOpts;
+
+    // set the next-pointer at the end of a node chain
+    procedure Tail(ALinkTo: TLMDRegexNode; ANode: TLMDRegexNode);
+
+    // regoptail - regtail on operand of first argument; nop if operandless
+    procedure OpTail(ALinkTo: TLMDRegexNode; ANode: TLMDRegexNode);//Tail for BRANCH's arg
+
+    // regnode - emit a node, return location
+    function EmitNode(AOp: TLMDREOp): TLMDRegexNode;
+
+    // insert an operator in front of already-emitted operand
+    // Means changing the operand.
+    procedure InsertOperator(AOp: TLMDREOp; var AOpnd: TLMDRegexNode);
+
+    function ParseNumExpr(AStart, AEnd: Integer): Integer;
+
+    // regular expression, i.e. main body or parenthesized thing
+    function ParseReg(AParenNo: Integer; var AFlagp: Integer): TLMDRegexNode;
+
+    // one alternative of an | operator
+    function ParseBranch(var AFlagp: Integer): TLMDRegexNode;
+
+    // something followed by possible [*+?]
+    function ParsePiece(var AFlagp: Integer): TLMDRegexNode;
+
+    // the lowest level
+    function ParseAtom(var AFlagp: Integer): TLMDRegexNode;
+
+    procedure AdvanceParse;
+    function  NextParse: Integer;
+    procedure AdvanceParseEx(var ParseIdx: Integer);
+    function  NextParseEx(ParseIdx: Integer): Integer;
+
+    // current pos in r.e. - for error hanling
+    function GetCompilerErrorPos: Integer;
+
+    {===================== Mathing section ===================}
+
+    // repeatedly match something simple, report how many
+    function RegRepeat(ANode: TLMDRegexNode; AMax: Integer): Integer;
+
+    // recursively matching routine
+    function MatchPrim(ANode: TLMDRegexNode): Boolean;
+
+    procedure ClearMatches;
+
+    // Exec for AInputString
+    function ExecPrim(AOffset, ACount: Integer): Boolean;
+
+    function GetSubExprMatchCount: Integer;
+    function GetMatchPos(Idx: Integer): Integer;
+    function GetMatchLen(Idx: Integer): Integer;
+    function GetMatch(Idx: Integer): TLMDString;
+
+    procedure SetWordChars(const AStr: TLMDString);
+    procedure SetWordSeparators(const AStr: TLMDString);
+    procedure SetSpaceChars(const AStr: TLMDString);
+    procedure SetLineSeparators(const AStr: TLMDString);
+    procedure SetLinePairedSeparator(const AStr: TLMDString);
+    function  GetLinePairedSeparator: TLMDString;
+
+    procedure AddWordSet(ASet: TLMDCharSet);
+    procedure AddWordSepsSet(ASet: TLMDCharSet);
+    procedure AddSpaceSet(ASet: TLMDCharSet);
+    procedure AddLineSepSet(ASet: TLMDCharSet);
+    procedure AddDigitsSet(ASet: TLMDCharSet);
+    procedure AddHexDigitsSet(ASet: TLMDCharSet);
+    procedure AddIgnoredCharSet(ASet: TLMDCharSet);
+
+    procedure CheckInputSourceIsString;
+
+    function GetInputText: TLMDString;
+    procedure SetInputText(const AStr: TLMDString);
+
+    function GetInputSource: TLMDRegexSource;
+    procedure SetInputSource(ASrc: TLMDRegexSource);
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    function CompiledSubExpCount: Integer;
+    class function SubExpMaxCount: Integer;
+    // Regular expression.
+    // For optimization, TRegExpr will automatically compiles it into 'P-code'
+    // (You can see it with help of Dump method) and stores in internal
+    // structures. Real [re]compilation occures only when it really needed -
+    // while calling Exec[Next], Substitute, Dump, etc
+    // and only if Expression or other P-code affected properties was changed
+    // after last [re]compilation.
+    // If any errors while [re]compilation occures, Error method is called
+    // (by default Error raises exception - see below)
+    property Expression: TLMDString Read GetExpression Write SetExpression;
+
+    // Set/get default values of r.e.syntax modifiers. Modifiers in
+    // r.e. (?ismx-ismx) will replace this default values.
+    // If you try to set unsupported modifier, Error will be called
+    // (by defaul Error raises exception ERegExpr).
+    property ModifierStr: TLMDString Read GetModifierStr Write SetModifierStr;
+
+    // Modifier /i - caseinsensitive, initialized from RegExprModifierI
+    property ModifierI: Boolean index 1 Read GetModifier Write SetModifier;
+
+    // Modifier /s - '.' works as any char (else as [^\n]),
+    // , initialized from RegExprModifierS
+    property ModifierS: Boolean index 3 Read GetModifier Write SetModifier;
+
+    // Switching off modifier /g switchs all operators in
+    // non-greedy style, so if ModifierG = False, then
+    // all '*' works as '*?', all '+' as '+?' and so on.
+    // , initialized from RegExprModifierG
+    property ModifierG: Boolean index 4 Read GetModifier Write SetModifier;
+
+    // Treat string as multiple lines. That is, change `^' and `$' from
+    // matching at only the very start or end of the string to the start
+    // or end of any line anywhere within the string.
+    // , initialized from RegExprModifierM
+    property ModifierM: Boolean index 5 Read GetModifier Write SetModifier;
+
+    // Modifier /x - eXtended syntax, allow r.e. text formatting,
+    // see description in the help. Initialized from RegExprModifierX
+    property ModifierX: Boolean index 6 Read GetModifier Write SetModifier;
+
+    // Modifier /a - found expresion should be acnhored to search start
+    //(see http://muffin.doit.org/docs/api/gnu.regexp.RE.html#REG_ANCHORINDEX)
+    property ModifierA: Boolean index 7 Read GetModifier Write SetModifier;
+
+    // Modifier /c - binary integer codes-mode
+    // In this mode only those constructions work:
+    //  (), [], ? (greedy option), +?{} (iterators), (?x) - extented mode and inline comments
+    //  ^$, {some_code_name with spaces} or some_code_name_no_spaces.
+    // All constructions as \s\S\w\W\d\D\b\B\p\P\U\x\X and arbitary chars does not work,
+    // all functions as Replace/Substitute/Split/GetMatch does not work too.
+    // Also, any modifiers except (?x) and ModifierX, ModifierG, ModifierA does not work in this mode.
+    //
+    //To convert code names to real int codes, event CodesResolver used.
+    property ModifierC: Boolean index 8 Read GetModifier Write SetModifier;
+
+    property CodesResolver: TLMDIntCodeResolveFunction read FCodesResolver write FCodesResolver;
+    property VariablesGetter: TLMDRegExprVariableGetter read FVarGetter write FVarGetter;
+
+    property InputText: TLMDString read GetInputText write SetInputText;
+    property InputSource: TLMDRegexSource read GetInputSource write SetInputSource;
+
+    function Exec: Boolean; overload;
+    function Exec(AOffset: Integer): Boolean; overload;
+    function Exec(AOffset, ACount: Integer): Boolean; overload;
+    function Exec(AOffset, ACount: Integer; var ANeedMoreSource: Boolean): Boolean; overload;
+
+    // find next match:
+    //    ExecNext;
+    // works same as
+    //    if MatchLen [0] = 0 then ExecPos (MatchPos [0] + 1)
+    //     else ExecPos (MatchPos [0] + MatchLen [0]);
+    // but it's more simpler !
+    // Raises exception if used without preceeding SUCCESSFUL call to
+    // Exec* (Exec, ExecPos, ExecNext). So You always must use something like
+    // if Exec (InputString) then repeat { proceed results} until not ExecNext;
+    function ExecNext: Boolean; overload;
+
+    // Returns ATemplate with '$&' or '$0' replaced by whole r.e.
+    // occurence and '$n' replaced by occurence of subexpression #n.
+    // Since v.0.929 '$' used instead of '\' (for future extensions
+    // and for more Perl-compatibility) and accept more then one digit.
+    // If you want place into template raw '$' or '\', use prefix '\'
+    // Example: '1\$ is $2\\rub\\' -> '1$ is <Match[2]>\rub\'
+    // If you want to place raw digit after '$n' you must delimit
+    // n with curly braces '{}'.
+    // Example: 'a$12bc' -> 'a<Match[12]>bc'
+    // 'a${1}2bc' -> 'a<Match[1]>2bc'.
+    function Substitute(const ATemplate: TLMDString): TLMDString;
+
+    // Split AInputStr into APieces by r.e. occurencies
+    // Internally calls Exec[Next]
+    procedure Split(APieces: TLMDStrings);
+
+    function  Replace(const AReplaceStr: TLMDString;
+                      AUseSubstitution: Boolean = False): TLMDString;
+
+    function  ReplaceEx(AReplaceFunc: TLMDRegExprReplaceFunction): TLMDString;
+
+    // Number of subexpressions has been found in last Exec* call.
+    // If there are no subexpr. but whole expr was found (Exec* returned True),
+    // then MatchCount=0, if no subexpressions nor whole
+    // r.e. found (Exec* returned false) then MatchCount=-1.
+    // Note, that some subexpr. may be not found and for such
+    // subexpr. MathPos=MatchLen=-1 and Match=''.
+    // For example: Expression := '(1)?2(3)?';
+    //  Exec ('123'): MatchCount=2, Match[0]='123', [1]='1', [2]='3'
+    //  Exec ('12'): MatchCount=1, Match[0]='12', [1]='1'
+    //  Exec ('23'): MatchCount=2, Match[0]='23', [1]='', [2]='3'
+    //  Exec ('2'): MatchCount=0, Match[0]='2'
+    //  Exec ('7') - return False: MatchCount=-1
+    property MatchCount: Integer Read GetSubExprMatchCount;
+
+    // pos of entrance subexpr. #Idx into tested in last Exec*
+    // string. First subexpr. have Idx=1, last - MatchCount,
+    // whole r.e. have Idx=0.
+    // Returns -1 if in r.e. no such subexpr. or this subexpr.
+    // not found in input string.
+    property MatchPos[Idx: Integer]: Integer Read GetMatchPos;
+
+    // len of entrance subexpr. #Idx r.e. into tested in last Exec*
+    // string. First subexpr. have Idx=1, last - MatchCount,
+    // whole r.e. have Idx=0.
+    // Returns -1 if in r.e. no such subexpr. or this subexpr.
+    // not found in input string.
+    // Remember - MatchLen may be 0 (if r.e. match empty string) !
+    property MatchLen[Idx: Integer]: Integer Read GetMatchLen;
+
+    // == copy (InputString, MatchPos [Idx], MatchLen [Idx])
+    // Returns '' if in r.e. no such subexpr. or this subexpr.
+    // not found in input string.
+    property Match[Idx: Integer]: TLMDString Read GetMatch;
+
+    // Returns ID of last error, 0 if no errors (unusable if
+    // Error method raises exception) and clear internal status
+    // into 0 (no errors).
+    function LastError: Integer;
+
+    // Returns Error message for error with ID = AErrorID.
+    function ErrorMsg(AErrorID: Integer): TLMDString; virtual;
+
+    // Returns pos in r.e. there compiler stopped.
+    // Usefull for error diagnostics
+    property CompilerErrorPos: Integer Read GetCompilerErrorPos;
+
+    // Contains chars, treated as /s (initially filled with RegExprSpaceChars
+    // global constant)
+    property SpaceChars: TLMDString Read FSpaceChars Write SetSpaceChars;
+
+    // Contains chars, treated as /w (initially filled with RegExprWordChars
+    // global constant)
+    property WordChars: TLMDString Read FWordChars Write SetWordChars;
+
+    property WordSeparators: TLMDString Read FWordSeparators Write SetWordSeparators;
+
+    // line separators (like \n in Unix)
+    property LineSeparators: TLMDString Read FLineSeparators Write SetLineSeparators;
+
+    // paired line separator (like \r\n in DOS and Windows).
+    // must contain exactly two chars or no chars at all
+    property LinePairedSeparator: TLMDString Read GetLinePairedSeparator Write SetLinePairedSeparator;
+
+    // Converts Ch into upper case if it in lower case or in lower
+    // if it in upper (uses current system local setings)
+    class function InvertCaseFunction(const Ch: Integer): Integer;
+
+    // Set this property if you want to override case-insensitive functionality.
+    // Create set it to RegExprInvertCaseFunction (InvertCaseFunction by default)
+    property InvertCaseFn: TLMDInvertCaseFunction Read FInvertCase Write SetInvertCaseFn;
+
+    // [Re]compile r.e. Usefull for example for GUI r.e. editors (to check
+    // all properties validity).
+    procedure Compile;
+
+    {$IFDEF LMD_RE_PCODE_DUMP}
+    // dump a compiled regexp in vaguely comprehensible form
+    function Dump: TLMDString;
+    {$ENDIF}
+
+    function  GetFirstCharSetAnsi(var HasUnicode: Boolean): TLMDSetOfByte;
+    //External vars changed. At first Exec, we will rebulid them, and optimization info too.
+    procedure InvalidateVariables;
+    //Does expression use external variable references? $0-$9
+    function  HasVariables: Boolean;
+    //Max id for external variable
+    function  MaxVariableId: Integer;
+    //Get found internal group bounds, as variable.
+    function  GetVarByID(AId: Integer; var AStart, ACount: Integer): Boolean;
+  end;
+
+type
+  // obsolete from LMD VCL 2007 on
+  PPCRECalloutBlock = Pointer;
+  TLMDCalloutEvent = procedure(Sender: TObject; const Data: PPCRECalloutBlock) of object;
+
+  TLMDRegOptions = class(TPersistent)
+  private
+    FFlags: Integer;
+    FOnChange: TNotifyEvent;
+    function GetCaseLess: Boolean;
+    function GetExtended: Boolean;
+    function GetMultiLine: Boolean;
+    function GetSingleLine: Boolean;
+    function GetUngreedy: Boolean;
+    function GetUTF8: Boolean;
+    procedure SetCaseLess(const Value: Boolean);
+    procedure SetExtended(const Value: Boolean);
+    procedure SetMultiLine(const Value: Boolean);
+    procedure SetSingleLine(const Value: Boolean);
+    procedure SetUngreedy(const Value: Boolean);
+    procedure SetUTF8(const Value: Boolean);
+    procedure TriggerChange;
+  protected
+    property Flags: Integer read FFlags;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  public
+    constructor Create;
+  published
+    property eroCaseLess: Boolean read GetCaseLess write SetCaseLess default True;
+    property eroSingleLine: Boolean read GetSingleLine write SetSingleLine default True;
+    property eroMultiLine: Boolean read GetMultiLine write SetMultiLine default False;
+    property eroExtendedMode: Boolean read GetExtended write SetExtended default True;
+    property eroUngreedyMode: Boolean read GetUngreedy write SetUngreedy default False;
+    property eroUTF8: Boolean read GetUTF8 write SetUTF8 default False;
+  end;
+
+  TLMDRegExpHeader = record
+    Id: Longint;
+    Flags: Integer;
+  end;
+
+  TLMDRegExpr = class(TLMDCustomComponent)
+  protected
+    FRegExprEngine: TLMDRegExp;
+    FOptions: TLMDRegOptions;
+    FOnCalloutEvent: TLMDCalloutEvent;
+    procedure Compile;
+    function GetMatch(i: Integer): TLMDString;
+    function GetMatchLen(i: Integer): integer;
+    function GetMatchPos(i: Integer): integer;
+    function GetNumMatches: Integer;
+    function GetExpr: TLMDRegExString;
+    procedure SetExpr(const Value: TLMDRegExString);
+    function GetInputText: TLMDString;
+    procedure SetInputText(const Value: TLMDString);
+    procedure DoChange(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure Study; // deprecated;
+
+    procedure SaveToStream(AStream: TStream);
+    procedure LoadFromStream(AStream: TStream);
+    procedure SaveToFile(AFileName: TLMDString);
+    procedure LoadFromFile(AFileName: TLMDString);
+
+    function Exec: boolean; overload;
+    function Exec(const AInputText: TLMDString): Boolean; overload;
+
+    function ExecNext: Boolean;
+    function ExecPos(AStartOffs: Integer): boolean;
+
+    procedure Split(AInputText: TLMDString; AResult: TLMDStrings); overload;
+    procedure Split(AResult: TLMDStrings); overload;
+
+    function Substitute(const ATemplate: TLMDString): TLMDString;
+
+    function Replace(const AReplace: TLMDString; AUseTemplates: Boolean): TLMDString; overload;
+    function Replace(const AInputText: TLMDString; const AReplace: TLMDString; AUseTemplates: Boolean): TLMDString; overload;
+
+    property Match[i: Integer]: TLMDString read GetMatch;
+    property MatchPos[i: Integer]: integer read GetMatchPos;
+    property MatchLen[i: Integer]: integer read GetMatchLen;
+    property MatchCount: Integer read GetNumMatches;
+
+  published
+    property About;
+    property Options: TLMDRegOptions read FOptions;
+
+    property Expression: TLMDRegExString read GetExpr write SetExpr;
+    property InputText: TLMDString read GetInputText Write SetInputText;
+
+    property OnCallout: TLMDCalloutEvent read FOnCalloutEvent write FOnCalloutEvent;
+  end;
+
+  ELMDRegExprError = class(Exception)
+  public
+    ErrorCode: Integer;
+    CompilerErrorPos: Integer;
+  end;
+
+  ELMDCharSetError = class(Exception);
+
+ // true if string AInputString match regular expression ARegExpr
+ // ! will raise exeption if syntax errors in ARegExpr
+function LMDExecRegExpr(const ARegExpr, AInputStr: TLMDString): Boolean;
+
+function LMDExecMatchesRegExpr(const ARegExpr, AInputStr: TLMDString; AMatches: TLMDStrings): Boolean;
+
+// Split AInputStr into APieces by r.e. ARegExpr occurencies
+procedure LMDSplitRegExpr(const ARegExpr, AInputStr: TLMDString;
+                       APieces: TLMDStrings);
+
+// Returns AInputStr with r.e. occurencies replaced by AReplaceStr
+// If AUseSubstitution is true, then AReplaceStr will be used
+// as template for Substitution methods.
+// For example:
+//  ReplaceRegExpr ('({-i}block|var)\s*\(\s*([^ ]*)\s*\)\s*',
+//   'BLOCK( test1)', 'def "$1" value "$2"', True)
+//  will return:  def 'BLOCK' value 'test1'
+//  ReplaceRegExpr ('({-i}block|var)\s*\(\s*([^ ]*)\s*\)\s*',
+//   'BLOCK( test1)', 'def "$1" value "$2"')
+//   will return:  def "$1" value "$2"
+function LMDReplaceRegExpr(const ARegExpr, AInputStr, AReplaceStr: TLMDString;
+                           AUseSubstitution: Boolean = False): TLMDString;
+
+// Replace all metachars with its safe representation,
+// for example 'abc$cd.(' converts into 'abc\$cd\.\('
+// This function usefull for r.e. autogeneration from
+// user input
+function LMDQuoteRegExprMetaChars(const AStr: TLMDString): TLMDString;
+
+implementation
+
+end.

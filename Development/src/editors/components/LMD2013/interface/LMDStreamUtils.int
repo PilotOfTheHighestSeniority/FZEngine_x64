@@ -1,0 +1,71 @@
+unit LMDStreamUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDStreamUtils unit (RM)
+------------------------
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Forms, Graphics, Controls, SysUtils,
+  LMDClass, LMDGraph, LMDWave, LMDStrings, LMDProcs;
+
+procedure LMDBmpSaveDIBStream(Stream:TStream; Bitmap: TBitmap; Colors: Integer);
+
+{Writing Procedures}
+procedure stWriteByte(Stream:TStream; aValue:Byte);
+procedure stWriteInteger(Stream:TStream; aValue:LongInt);
+procedure stWriteWord(Stream:TStream; aValue:Word);
+procedure stWriteString(Stream:TStream; const aValue:String);
+procedure stWriteStringList(Stream:TStream; aValue:TStrings; Compressed:Boolean);
+procedure stWriteWave(Stream:TStream; aValue:TLMDWave; Compressed:Boolean);
+procedure stWriteBitmap(Stream:TStream; aValue:TBitmap; Compressed:Boolean; Colors:Integer);
+
+{Reading Functions/Procs}
+function stReadInteger(Stream:TStream):LongInt;
+function stReadByte(Stream:TStream):Byte;
+function stReadWord(Stream:TStream):Word;
+function stReadString(Stream:TStream):String;
+procedure stReadStringList(Stream:TStream; aValue:TStrings; Compressed:Boolean);
+procedure stReadWave(Stream:TStream; aValue:TLMDWave; Compressed:Boolean);
+procedure stReadBitmap(Stream:TStream; aValue:TBitmap; Compressed:Boolean);
+
+implementation
+
+end.

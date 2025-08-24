@@ -1,0 +1,130 @@
+unit LMDUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUtils unit (RM, JH, AH)
+--------------------------
+Main, nonvisual utility routines.
+
+Changes
+-------
+Release 8.05 (February 2008)
++ LMDSetForeGroundWindow method
+
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, Windows, Forms, Graphics, Controls, Messages,
+  Types, Math, TypInfo, LMDTypes, LMDClass, LMDProcs, LMDStrings;
+
+{general drawing}
+function  LMDAlphaBlend(DC: HDC; p2, p3, p4, p5: Integer; DC6: HDC; p7, p8, p9, p10: Integer; p11: TBlendFunction): BOOL; stdcall;
+function  LMDTransparentBlt(DC: HDC; p2, p3, p4, p5: Integer; DC6: HDC; p7, p8, p9, p10: Integer; p11: UINT): BOOL; stdcall;
+// does not really fit here, but is used by designtime only controls in LMDRTL
+procedure LMDDrawTriangle(aCanvas: TCanvas; x,y,size: integer; Col: TColor; Down, Enabled:Boolean);
+{General font routines}
+{----------------------------------------------------------------------------}
+function LMDIsTrueTypeFont(aFont:TFont):Boolean;
+function LMDIsTrueTypeFontCheck(aCanvas:TCanvas):Boolean;
+function LMDGetFontHeight(aFont:TFont):Integer;
+
+{Form/Application related functions}
+{------------------------------------------------------------------------------}
+procedure LMDActivatePrevInstance;
+function LMDSetForegroundWindow(HWnd: THandle): boolean;
+procedure LMDWait(ms: LongWord);
+
+{Misc routines for controls}
+{----------------------------------------------------------------------------}
+function LMDIsChild(Parent, Child: TControl):Boolean;
+// use LMDSetEnableState to set Enabled property all childs of the given container control
+procedure LMDSetEnabledState(Container:TWinControl; aValue: Boolean);
+function  LMDInvalidateRect(hWnd: HWND; const lpRect: TRect; bErase: BOOL): BOOL;
+function  LMDCenterChild(frmParent, frmchild: TCustomForm; flag:Boolean=True):TModalResult;
+procedure LMDCenterForm(frm:TCustomForm);
+procedure LMDCenterWindow(Wnd: HWnd; AtTop: Boolean=false);
+//4.0
+procedure LMDCenterChildWindow(Parent,Child:Hwnd; AtTop: Boolean);
+procedure LMDPositionWindow(Wnd:Hwnd; aRect:TRect; APos:TLMDDlgPosition; AtTop:Boolean);
+function LMDDlgGetTargetRect(aRel:TLMDDlgPosRel):TRect;
+
+function LMDShowModal(aClass:TFormClass; owner:TComponent):TModalResult;
+
+{System Menu}
+{------------------------------------------------------------------------------}
+procedure LMDExplodeForm(aForm:TCustomForm);
+procedure LMDExplodeFormExt(aForm:TCustomForm; X,Y, Steps, Delay:Integer);
+procedure LMDExplodeForm2(aForm:TCustomForm);
+procedure LMDExplodeFormExt2(aForm:TCustomForm; X,Y, Steps, smWidth, smHeight,
+                             Delay:Integer; flag:Boolean);
+
+function LMDGetOwnerForm(Component: TComponent): TForm;
+function LMDGetOwnerFrameForm(Component: TComponent): TWinControl;
+
+{Unicode hint support}
+{------------------------------------------------------------------------------}
+function LMDConvertVCLHint(const Hint: TLMDString): String;
+function LMDConvertUnicodeHint(const AHint: String): TLMDString;
+{$ifdef LMD_UNICODE}
+procedure LMDConvertVCLHintShow(const InHint: String; const FHint:TLMDString; var Message: TCMHintShow);
+function LMDWideGetShortHint(Hint: WideString): WideString;
+{$endif LMD_UNICODE}
+
+{Loading and saving of CustomColor-Lists}
+{------------------------------------------------------------------------------}
+procedure LMDLoadCustomColorList(IniFile:TObject; const Section:String; aList:TStrings);
+procedure LMDSaveCustomColorList(IniFile:TObject; const Section:String; aList:TStrings);
+procedure LMDLoadCustomColorFromIniFile(const filename:String; const Section:String; aList:TStrings);
+procedure LMDSaveCustomColorToIniFile(const Filename:String; const Section:String; aList:TStrings);
+
+function LMDAllocateHWND(Obj: TObject; WndMethod: TLMDWndMethod): HWND; overload;
+function LMDAllocateHWND(Obj: TObject; WndMethod: TLMDWndMethod; AWindowClass, AWindowName: String): HWND; overload;
+
+procedure LMDDeallocateHWND(Wnd: HWND);
+
+// Clipboard formats utilities
+function LMDGetClipboardFormatName(AFormat: integer): string;
+function LMDGetClipboardFormatIndex(const FormatName: string): integer;
+function LMDHasClipboardFormat(Handle: THandle; Index: integer): boolean;
+
+function LMDConvertBreaksFormat(Text : TLMDString) : TLMDString;
+function LMDGetTextFromClipBoard: TLMDString;
+procedure LMDCopyTextToClipboard(aText: TLMDString; aConvertBreaksFmt: boolean = false);
+
+
+implementation
+
+end.

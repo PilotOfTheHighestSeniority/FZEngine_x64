@@ -1,0 +1,325 @@
+unit ElStatBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElStatBar unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils,
+  Classes,
+  ElImgFrm,
+  Windows,
+  Messages,
+  Graphics,
+  Forms,
+  Controls,
+  CommCtrl,
+  Imglist,
+  Math,
+  Types,
+  UxTheme, Themes,
+  LMDProcs,
+  LMDThemes, LMDClass,
+  LMDHTMLUnit,
+  LMDTypes,
+  LMDObjectList,
+  LMDGraphUtils,
+  {$ifdef LMD_UNICODE}
+  LMDUnicode,
+  {$endif}
+
+  ElXPThemedControl,
+  ElIni,
+  ElVCLUtils;
+
+type
+  TElStatusPanelBevel = (epbLowered, epbNone, epbRaised);
+  TElStatusPanelStyle = (epsText, epsControl, epsOwnerDraw);
+
+  TElStatusBar = class;
+
+  TElStatusPanel = class(TCollectionItem)
+  private
+    FImageIndex : Integer;
+    FHint: TLMDString;
+    FAlignment   : TAlignment;
+    FBevel       : TElStatusPanelBevel;
+    FStyle       : TElStatusPanelStyle;
+    FText        : TLMDString;
+    FWidth       : Integer;
+    FControl     : TControl;
+    FOldParent   : TWinControl;
+    FOldBounds   : TRect;
+    FCtlVisible,
+    FOldVisible,
+    FVisible     : Boolean;
+    FOwner       : TElStatusBar;
+    FSavedWidth  : Integer;
+    FResizable   : Boolean;
+    FAutoSize    : Boolean;
+
+    FIsHTML      : Boolean;
+
+    procedure SetImageIndex(newValue : Integer);
+    procedure SetAutoSize(newValue : Boolean);
+    procedure SetVisible(newValue : Boolean);
+    procedure SetAlignment(newValue : TAlignment);
+    procedure SetBevel(newValue : TElStatusPanelBevel);
+    procedure SetStyle(newValue : TElStatusPanelStyle);
+    procedure SetText(newValue: TLMDString);
+    procedure SetWidth(newValue : Integer);
+    procedure SetControl(newValue : TControl);
+    function GetLeft : Integer;
+    function GetRight : Integer;
+    function GetPanelRect : TRect;
+
+    procedure SetIsHTML(Value: Boolean);
+
+  protected
+    procedure SaveWidth;
+    procedure RestoreWidth;
+    procedure UpdateControl; virtual;
+    function  CurWidth : integer;
+    function  CalcAutoSize : integer;
+  public
+    constructor Create(Collection : TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source : TPersistent); override;
+    function GetRealWidth: Integer;
+
+    property AutoSize : Boolean read FAutoSize write SetAutoSize;  { Published }
+    property Left : Integer read GetLeft;
+    property Right : Integer read GetRight;
+    property PanelRect : TRect read GetPanelRect;
+  published
+    property ImageIndex : Integer read FImageIndex write SetImageIndex default -1;
+    property Resizable : Boolean read FResizable write FResizable default true;
+    property Alignment : TAlignment read FAlignment write SetAlignment default taLeftJustify;
+    property Bevel     : TElStatusPanelBevel read FBevel write SetBevel default epbLowered;
+    property Style     : TElStatusPanelStyle read FStyle write SetStyle default epsText;
+    property Text      : TLMDString read FText write SetText;
+    property Width     : Integer read FWidth write SetWidth default 100;
+    property Control   : TControl read FControl write SetControl;
+    property Visible   : Boolean read FVisible write SetVisible default true;
+    property Hint      : TLMDString read FHint write FHint;
+
+    property IsHTML    : Boolean read FIsHTML write SetIsHTML default false;
+
+  end;
+
+  TElPanelEvent = procedure(Sender : TObject; Panel : TElStatusPanel) of object;
+
+  TElStatusPanels = class(TCollection)
+  private
+    FStatusBar : TElStatusBar;
+    function GetItems(Index : integer) : TElStatusPanel;
+    procedure SetItems(Index : integer; newValue : TElStatusPanel);
+  protected
+    function GetOwner : TPersistent; override;
+    procedure Update(Item : TCollectionItem); override;
+  public
+    constructor Create(StatusBar : TElStatusBar);
+    function Add: TElStatusPanel;
+    function LastVisiblePanel: TElStatusPanel;
+    property Items[Index : integer] : TElStatusPanel read GetItems write SetItems; default;
+  end;
+
+  TElStatusBar = class(TElXPThemedControl)
+  private
+    FImageList: TCustomImageList;
+    FHChLink: TChangeLink;
+    FBevel : TElStatusPanelBevel;
+    FStorage : TElIniFile;
+    FStoragePath : string;
+    FResizablePanels : Boolean;
+    FPressed : Boolean;
+    FHintPanel,
+    FPressedPanel,
+    FResizePanel : TElStatusPanel;
+    FSimpleText : TLMDString;
+    FSimplePanel : Boolean;
+    FSizeGrip : Boolean;
+    FOnPanelResize : TElPanelEvent;
+    FOnPanelDraw : TElPanelEvent;
+    FOnPanelClick : TElPanelEvent;
+    FOnPanelDblClick : TElPanelEvent;
+
+    FPanels : TElStatusPanels;
+    FOldCursor : TCursor;
+    FDelta : integer;
+    FLine : integer;
+    FLineVis : boolean;
+    FIgnoreSize : boolean;
+    FSimpleTextIsHTML: Boolean;
+    FRender: TLMDHTMLRender;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+
+    FImgFormChLink : TImgFormChangeLink;
+    FImgForm: TElImageForm;
+
+    {$ifdef LMD_UNICODE}
+    FHint: TLMDString;
+    {$endif}
+    procedure SetPanels(Value : TElStatusPanels);
+    procedure SetSimpleText(newValue : TLMDString);
+    procedure SetSimplePanel(newValue : Boolean);
+    procedure SetSizeGrip(newValue : Boolean);
+    procedure ImageFormChange(Sender : TObject);
+    procedure SetImageForm(newValue : TElImageForm);
+    procedure WMERASEBKGND(var Msg : TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMLButtonDown(var Msg : TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Msg : TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMSize(var Msg : TWMSize); message WM_SIZE;
+    procedure WMMouseMove(var Msg : TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMLButtonDblClk(var Msg : TWMLButtonDblClk); message WM_LBUTTONDBLCLK;
+    procedure WMNCHitTest(var Message : TWMNCHITTEST); message WM_NCHITTEST;
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    procedure CMHintShow(var Msg : TCMHintShow); message CM_HINTSHOW;
+    procedure IntHintShow(var HintInfo : THintInfo);
+    procedure DrawDragLine(Restore : boolean);
+    procedure SetBevel(newValue : TElStatusPanelBevel);
+
+    procedure SetSimpleTextIsHTML(Value: Boolean);
+    procedure SetImageList(newValue : TCustomImageList);
+
+  protected
+    // function GetThemedClassName: TLMDThemedItem; override;
+
+    procedure TriggerPanelResizeEvent(Panel : TElStatusPanel); virtual;
+    procedure TriggerPanelDrawEvent(Panel : TElStatusPanel); virtual;
+    procedure TriggerPanelDblClickEvent(Panel : TElStatusPanel); virtual;
+    procedure TriggerPanelClickEvent(Panel : TElStatusPanel); virtual;
+    procedure Paint; override;
+    procedure DrawPanel(Panel : TElStatusPanel); virtual;
+    procedure UpdatePanels; virtual;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image
+        : TBitmap); virtual;
+    procedure IntLButtonDown(X, Y : integer);
+    procedure IntLButtonUp(X, Y : integer);
+    procedure IntMouseMove(X, Y : integer);
+    procedure InitDragLine;
+    procedure DeinitDragLine;
+    procedure Resize;
+    override;
+    {$ifdef LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    {$endif}
+    procedure Loaded; override;
+    procedure ImagesChanged(Sender : TObject); virtual;
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor  Destroy; override;
+    function PanelAtPoint(Pos : TPoint) : TElStatusPanel; virtual;
+    property Canvas;
+    procedure Save;
+    procedure Restore;
+  published
+    property Images : TCustomImageList read FImageList write SetImageList;
+    property Panels : TElStatusPanels read FPanels write SetPanels;
+    property SimpleText : TLMDString read FSimpleText write SetSimpleText;
+    property SimplePanel : Boolean read FSimplePanel write SetSimplePanel default true;
+
+    property SimpleTextIsHTML: Boolean read FSimpleTextIsHTML write SetSimpleTextIsHTML default False;
+
+    property SizeGrip : Boolean read FSizeGrip write SetSizeGrip default true;
+    property ResizablePanels : Boolean read FResizablePanels write FResizablePanels default False;
+    property Storage : TElIniFile read FStorage write FStorage;
+    property StoragePath : string read FStoragePath write FStoragePath;
+    property Bevel : TElStatusPanelBevel read FBevel write SetBevel default epbNone;  { Published }
+
+    property ImageForm   : TElImageForm read FImgForm write SetImageForm;
+
+    {$ifdef LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+    {$endif}
+
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property Align nodefault;
+    property Color nodefault;
+    property DragCursor;
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor default False;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property Visible;
+    property OnPanelResize : TElPanelEvent read FOnPanelResize write FOnPanelResize;
+    property OnPanelDraw : TElPanelEvent read FOnPanelDraw write FOnPanelDraw;
+    property OnPanelClick : TElPanelEvent read FOnPanelClick write FOnPanelClick;
+    property OnPanelDblClick : TElPanelEvent read FOnPanelDblClick write FOnPanelDblClick;
+
+    property OnHTMLImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+
+    property OnClick;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+
+    property OnContextPopup;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property BevelKind;
+    property DoubleBuffered default False;
+    property DragKind;
+  end;
+
+{$ifdef LMD_UNICODE}
+function ConvertHintTextW(Hint : string): WideString;
+{$endif}
+
+implementation
+
+end.

@@ -1,0 +1,81 @@
+unit pLMDCommon;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD-Tools common designtime services unit (RM)
+---------------------------------------------
+Common routines for all Packs / used at Designtime
+
+Changes
+-------
+Release 8.0 (September 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Windows, Classes, Controls, Graphics, Stdctrls;
+
+const
+  sLMDCategoryName = 'LMD-Tools'; // do not localize
+
+type
+  TLMDDsgnGlobalEditorOption=(geoBrushEditor,
+                              geoCaptionEditor,
+                              geoHintEditor,
+                              geoHotKeyEditor,
+                              geoStringEditor,
+                              geoFontOI,
+                              geoBooleanOI,
+                              geoSetOI,
+                              geoWideStringEditor);
+  TLMDDsgnGlobalEditorOptions=set of TLMDDsgnGlobalEditorOption;
+
+  TLMDToolsEditorOption = (leoInstallLabeledControls,
+                           leoInstallDesignEditorControls);
+  TLMDToolsEditorOptions = set of TLMDToolsEditorOption;
+
+var
+  LMDGLOBALEDITOROPTIONS: TLMDDsgnGlobalEditorOptions;
+  LMDTOOLSEDITOROPTIONS: TLMDToolsEditorOptions;
+
+// Helper Routine to load JPEG from Resource
+procedure LMDDsgnGetJPEGResource(Instance:THandle; const aName: string; aPicture: TPicture);
+procedure LMDDsgnRefreshOptions;
+
+// Load/save custom color list in Delphi/CBuilder IDE
+procedure LMDComLoadDelphiCustomColor(aList:TStrings);
+procedure LMDComSaveDelphiCustomColor(aList:TStrings);
+
+implementation
+
+end.

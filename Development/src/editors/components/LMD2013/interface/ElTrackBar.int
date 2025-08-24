@@ -1,0 +1,347 @@
+unit ElTrackBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTrackBar unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Math, Windows, Messages, Graphics, Controls, Forms, ExtCtrls, StdCtrls,
+  Types, Classes, Themes, CommCtrl,
+  ElXPThemedControl, ElVCLUtils, ElImgFrm, ElHintWnd,
+
+  LMDClass, LMDThemes, LMDUtils, LMDTypes, LMDHTMLUnit, LMDSysIn;
+
+type
+
+    TElTrackBarOrientation = (toHorizontal, toVertical);
+
+    TElTrackTickPosition = (tpNone, tpAbove, tpBelow, tpBoth);
+
+    TElTrackBarPart = (tbpNowhere, tbSelMarkStart, tbSelMarkEnd, tbpTicksAbove, tbpTicksBelow, tbpTrack, tbpThumb);
+
+    TElTrackThumbType = (tstPointerTop, tstPointerBottom, tstBox);
+
+    TTickMarkMode = (tmmAuto, tmmManual);
+
+    TElTrackHitTestEvent     = procedure(Sender : TObject; X, Y : integer; var Part : TElTrackBarPart; var DefaultTest : boolean) of object;
+    TElTrackDrawPartEvent    = procedure(Sender : TObject; Canvas : TCanvas; R : TRect; Part : TElTrackBarPart; Enabled, Focused, Pressed : boolean; var DefaultDraw : boolean) of object;
+    TElTrackChangeEvent      = procedure(Sender : TObject; NewPos : integer) of object;
+    TElTrackChangingEvent    = procedure(Sender : TObject; var NewPos : integer; var AllowChange : boolean) of object;
+    TElTrackHintNeededEvent  = procedure(Sender : TObject; TrackPosition :Integer; var Hint: TElFString) of object;
+    TElTickMarkPositionEvent = procedure(Sender : TObject; PrevPos : integer; var TickPos : integer) of object;
+
+    TElTrackBar = class(TElXPThemedControl)
+    protected
+      FMouseOverPart: TElTrackBarPart;
+      FActiveBorderType: TElFlatBorderType;
+      FInactiveBorderType: TElFlatBorderType;
+      FTransparent: Boolean;
+      FOrientation: TElTrackBarOrientation;
+      FMax: Integer;
+      FMin: Integer;
+      FPage: Integer;
+      FShowTrackHint: Boolean;
+      FThumbPos : integer;
+      FMouseDown : boolean;
+      FImgFormChLink: TImgFormChangeLink;
+      FImgForm: TElImageForm;
+      FTickPosition: TElTrackTickPosition;
+      FOffsetLeft: Integer;
+      FOffsetRight: Integer;
+      FOnDrawPart: TElTrackDrawPartEvent;
+      FOwnerDraw: Boolean;
+      FOnChange: TElTrackChangeEvent;
+      FOnChanging: TElTrackChangingEvent;
+      FOnTrackHintNeeded: TElTrackHintNeededEvent;
+      FThumbType: TElTrackThumbType;
+      FTickWidth: Integer;
+      FSelStart: Integer;
+      FSelEnd: Integer;
+      FOnTickMark: TElTickMarkPositionEvent;
+      FFrequency: Integer;
+      FTickMarkMode: TTickMarkMode;
+      FTickColor: TColor;
+      FTrackColor: TColor;
+      FTrackFrameColor: TColor;
+      FTrackWidth: Integer;
+      FTrackSelColor: TColor;
+      FShowSelection: Boolean;
+      FSelectionMarkSize: Integer;
+      FHintWnd: TElHintWindow;
+      FThumbWidth: Integer;
+      FThumbVisible: Boolean;
+      FDown,
+      FDragging : boolean;
+      FDragPos  : TPoint;
+      FSavePosition : integer;
+      FSaveThumb : TRect;
+      FSaveCapture  : HWND;
+      FPosition: Integer;
+      FOnHitTest: TElTrackHitTestEvent;
+      FDownTimer : TTimer;
+      FThumbColor: TColor;
+      FOnTrack: TElTrackChangeEvent;
+      FFlat: Boolean;
+      FLineBorderActiveColor: TColor;
+      FLineBorderInactiveColor: TColor;
+      FThumbActiveBorderType: TElFlatBorderType;
+      FThumbInactiveBorderType: TElFlatBorderType;
+      {$ifdef LMD_UNICODE}
+      FHint: TLMDString;
+      {$endif}
+      FBorderColorDkShadow: TColor;
+      FBorderColorFace: TColor;
+      FBorderColorHighlight: TColor;
+      FBorderColorShadow: TColor;
+      FBorderColorWindow: TColor;
+
+      procedure SetActiveBorderType(const Value: TElFlatBorderType);
+      procedure SetInactiveBorderType(const Value: TElFlatBorderType);
+      procedure WMGetDlgCode(var Msg: TWMGetDlgCode); message WM_GETDLGCODE;
+      function GetPosition: Integer;
+      procedure SetOrientation(newValue: TElTrackBarOrientation);
+      procedure SetMax(newValue: Integer);
+      procedure SetMin(newValue: Integer);
+      procedure SetPage(newValue: Integer);
+      procedure SetPosition(newValue: Integer);
+      procedure DoSetMax(newValue : Integer; Redraw : boolean);
+      procedure DoSetMin(newValue : Integer; Redraw : boolean);
+      procedure DoSetPage(newValue : Integer; Redraw : boolean);
+      procedure DoSetPosition(newValue : Integer; Redraw : boolean);
+      function AdjustThumbPos: Integer;
+      procedure SetImageForm(newValue: TElImageForm); virtual;
+      procedure ImageFormChange(Sender : TObject);
+      procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+      procedure SetTickPosition(Value: TElTrackTickPosition);
+      procedure SetOffsetLeft(Value: Integer);
+      procedure SetOffsetRight(Value: Integer);
+      procedure TriggerDrawPartEvent(Canvas : TCanvas; R : TRect; Part :
+          TElTrackBarPart; Enabled, Focused, Pressed : boolean; var DefaultDraw :
+          boolean); virtual;
+      procedure SetOwnerDraw(Value: Boolean);
+      procedure TriggerChangeEvent(NewPos : integer); virtual;
+      procedure TriggerChangingEvent(var NewPos : integer; var AllowChange : boolean);
+          virtual;
+      function GetAutoThumbSize: Integer; virtual;
+      procedure CreateParams(var Params : TCreateParams); override;
+      procedure SetTransparent(newValue : Boolean); virtual;
+      procedure SetThumbType(Value: TElTrackThumbType);
+      procedure WMEraseBkgnd(var Msg : TWMEraseBkGnd); message WM_ERASEBKGND;
+      procedure SetTickWidth(Value: Integer);
+      procedure SetSelStart(Value: Integer);
+      procedure SetSelEnd(Value: Integer);
+      procedure TriggerTickMarkPositionEvent(PrevPos : integer; var TickPos :
+          integer); virtual;
+      procedure SetFrequency(Value: Integer);
+      procedure SetTickMarkMode(Value: TTickMarkMode);
+      procedure SetTickColor(Value: TColor);
+      procedure SetTrackColor(Value: TColor);
+      procedure SetTrackFrameColor(Value: TColor);
+      procedure SetTrackWidth(Value: Integer);
+      procedure SetTrackSelColor(Value: TColor);
+      procedure SetShowSelection(Value: Boolean);
+      procedure SetSelectionMarkSize(Value: Integer);
+      function CalcThumbRect: TRect;
+      procedure ShowHintAt(APosition, X, Y: Integer);
+      procedure SetThumbWidth(Value: Integer);
+      procedure SetThumbVisible(Value: Boolean);
+      procedure DrawThumb(Canvas : TCanvas; Rect : TRect);
+      procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+      procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+      procedure TriggerHitTestEvent(X, Y : integer; var Part : TElTrackBarPart; var
+          DefaultTest : boolean); virtual;
+      procedure TriggerTrackHintNeededEvent(TrackPosition :Integer; var Hint :TLMDString); virtual;
+      procedure OnDownTimer(Sender :TObject);
+      procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+          override;
+      procedure WMKillFocus(var Message: TWMSetFocus); message WM_KILLFOCUS;
+      procedure IFMRepaintChildren(var Message: TMessage); message
+          IFM_REPAINTCHILDREN;
+      procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message
+          WM_WINDOWPOSCHANGED;
+      procedure SetThumbColor(Value: TColor);
+      procedure TriggerTrackEvent(NewPos : integer); virtual;
+      procedure WMMouseWheel(var Msg: TWMMouseWheel); message WM_MOUSEWHEEL;
+      // function GetThemedClassName: TLMDThemedItem; override;
+      procedure CMEnter(var Msg: TCMEnter); message CM_ENTER;
+      procedure CMExit(var Msg: TCMExit); message CM_EXIT;
+      procedure CMMouseLeave(var Message : TMessage); message CM_MOUSELEAVE;
+      procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+      procedure SetFlat(Value: Boolean);
+      {$ifdef LMD_UNICODE}
+      procedure SetHint(Value: TLMDString);
+      procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+      {$endif}
+      procedure SetLineBorderActiveColor(Value: TColor); virtual;
+      procedure SetLineBorderInactiveColor(Value: TColor); virtual;
+      procedure SetThumbActiveBorderType(const Value: TElFlatBorderType);
+      procedure SetThumbInactiveBorderType(const Value: TElFlatBorderType);
+      procedure SetBorderColorDkShadow(Value: TColor);
+      procedure SetBorderColorFace(Value: TColor);
+      procedure SetBorderColorHighlight(Value: TColor);
+      procedure SetBorderColorShadow(Value: TColor);
+      procedure SetBorderColorWindow(Value: TColor);
+      procedure WndProc(var Message : TMessage); override;
+      public
+      constructor Create(AOwner : TComponent); override;
+      procedure Paint; override;
+      destructor Destroy; override;
+      function GetHitTest(X, Y : integer): TElTrackBarPart;
+
+      property Tracking : boolean read FDragging;
+    published
+      property Orientation: TElTrackBarOrientation read FOrientation write
+          SetOrientation default toHorizontal;
+
+      property ImageForm: TElImageForm read FImgForm write SetImageForm;
+      property Max: Integer read FMax write SetMax default 20;
+      property Min: Integer read FMin write SetMin default 0;
+      property Page: Integer read FPage write SetPage default 5;
+      property Position: Integer read GetPosition write SetPosition default 0;
+      property ShowTrackHint: Boolean read FShowTrackHint write FShowTrackHint
+          default false;
+      property TickPosition: TElTrackTickPosition read FTickPosition write
+          SetTickPosition default tpAbove;
+      property OffsetLeft: Integer read FOffsetLeft write SetOffsetLeft default 5;
+      property OffsetRight: Integer read FOffsetRight write SetOffsetRight default 5;
+      property Transparent: Boolean read FTransparent write SetTransparent default false;
+      property OwnerDraw: Boolean read FOwnerDraw write SetOwnerDraw default false;
+
+      property ThumbType: TElTrackThumbType read FThumbType write SetThumbType
+          default tstPointerTop;
+      property TickWidth: Integer read FTickWidth write SetTickWidth default 3;
+      property SelStart: Integer read FSelStart write SetSelStart default 0;
+      property SelEnd: Integer read FSelEnd write SetSelEnd default 0;
+      property Frequency: Integer read FFrequency write SetFrequency default 2;
+      property TickMarkMode: TTickMarkMode read FTickMarkMode write SetTickMarkMode
+          default tmmAuto;
+      property TickColor: TColor read FTickColor write SetTickColor default clBtnText;
+      property TrackColor: TColor read FTrackColor write SetTrackColor default
+          clWindow;
+      property TrackFrameColor: TColor read FTrackFrameColor write SetTrackFrameColor
+          default clBtnShadow;
+      property TrackWidth: Integer read FTrackWidth write SetTrackWidth default 10;
+      property TrackSelColor: TColor read FTrackSelColor write SetTrackSelColor default clHighlight;
+      property ShowSelection: Boolean read FShowSelection write SetShowSelection default false;
+      property SelectionMarkSize: Integer read FSelectionMarkSize write
+          SetSelectionMarkSize default 3;
+      property ThumbWidth: Integer read FThumbWidth write SetThumbWidth default 9;
+      property ThumbVisible: Boolean read FThumbVisible write SetThumbVisible default
+          true;
+      property Flat: Boolean read FFlat write SetFlat default false;
+      property ActiveBorderType: TElFlatBorderType read FActiveBorderType write
+          SetActiveBorderType default fbtSunken;
+      property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write
+          SetInactiveBorderType default fbtSunkenOuter;
+      property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+          SetLineBorderActiveColor default clBlack;
+      property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+          SetLineBorderInactiveColor default clBlack;
+
+      property OnDrawPart: TElTrackDrawPartEvent read FOnDrawPart write FOnDrawPart;
+      property OnChange: TElTrackChangeEvent read FOnChange write FOnChange;
+      property OnChanging: TElTrackChangingEvent read FOnChanging write FOnChanging;
+      property OnTickMark: TElTickMarkPositionEvent read FOnTickMark write
+          FOnTickMark;
+      property OnHitTest: TElTrackHitTestEvent read FOnHitTest write FOnHitTest;
+      property OnTrackHintNeeded: TElTrackHintNeededEvent read FOnTrackHintNeeded write
+          FOnTrackHintNeeded;
+      property ThumbColor: TColor read FThumbColor write SetThumbColor default
+          clBtnFace;
+      property OnTrack: TElTrackChangeEvent read FOnTrack write FOnTrack;
+      property ThumbActiveBorderType: TElFlatBorderType read FThumbActiveBorderType
+          write SetThumbActiveBorderType default fbtRaisedInner;
+      property ThumbInactiveBorderType: TElFlatBorderType read
+          FThumbInactiveBorderType write SetThumbInactiveBorderType default
+          fbtRaisedInner;
+
+      {$ifdef LMD_UNICODE}
+      property Hint: TLMDString read FHint write SetHint;
+      {$endif}
+
+      property Anchors;
+      property Constraints;
+      property DragKind;
+      property Align;
+      property Color;
+      property Ctl3D;
+      property Enabled;
+      property ParentColor;
+      property ParentShowHint;
+      property ShowHint;
+
+      property TabOrder;
+      property TabStop;
+      property Visible;
+      property ThemeMode;
+      property ThemeGlobalMode;
+
+      property OnStartDock;
+      property OnEndDock;
+      property OnContextPopup;
+      property OnDragDrop;
+      property OnDragOver;
+      property OnEndDrag;
+      property OnEnter;
+      property OnExit;
+      property OnMouseDown;
+      property OnMouseUp;
+      property OnMouseMove;
+      property OnKeyDown;
+      property OnKeyPress;
+      property OnKeyUp;
+      property OnStartDrag;
+      property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+          SetBorderColorDkShadow default cl3DDkShadow;
+      property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+          default clBtnFace;
+      property BorderColorHighlight: TColor read FBorderColorHighlight write
+          SetBorderColorHighlight default clBtnHighlight;
+      property BorderColorShadow: TColor read FBorderColorShadow write
+          SetBorderColorShadow default clBtnShadow;
+      property BorderColorWindow: TColor read FBorderColorWindow write
+          SetBorderColorWindow default clWindow;
+    end;
+
+implementation
+
+end.

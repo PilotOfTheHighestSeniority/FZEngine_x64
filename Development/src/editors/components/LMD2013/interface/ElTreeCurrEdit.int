@@ -1,0 +1,165 @@
+unit ElTreeCurrEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreeCurrEdit unit
+-------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+12 February, 2008 (EK)
+ - Validation support added;
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  Controls,
+  Forms,
+  Graphics,
+  SysUtils,
+  Classes,
+  Types,
+
+  LMDProcs,
+  LMDTypes,
+  LMDStrings,
+  LMDVldBase,
+
+  ElStyleMan,
+  {$ifndef NO_CALC_IN_CURREDIT}
+  ElCalc,
+  {$endif}
+  ElTree,
+  ElHeader,
+  ElCurrEdit,
+  ElTreeInplaceEditors;
+
+type
+  THackInplaceCurrencyEdit = class(TElCurrencyEdit)
+    procedure DoExit; override;
+    procedure KeyDown(var Key : Word; ShiftState : TShiftState); override;
+  end;
+  TElTreeInplaceCurrencyEdit = class(TElTreeInplaceEditor)
+  private
+  {$ifndef NO_CALC_IN_CURREDIT}
+    FCalcDlgButtonVisible: Boolean;
+  {$endif}
+    SaveIntWndProc : array[1..2] of TWndMethod;
+    SaveWndProc: TWndMethod;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+    procedure EditorWndProc(var Message : TMessage);
+    procedure IntEditorWndProc2(var Message : TMessage);
+    procedure IntEditorWndProc1(var Message : TMessage);
+    procedure SetNegativeSignColor(Value: TColor);
+    function GetNegativeSignColor: TColor;
+    procedure SetSign(Value: Boolean);
+    function GetSign: Boolean;
+    procedure SetEnableSign(Value: Boolean);
+    function GetEnableSign: Boolean;
+    procedure SetNegativeValueTextColor(Value: TColor);
+    function GetNegativeValueTextColor: TColor;
+    procedure SetDecimalPlaces(Value: Byte);
+    function GetDecimalPlaces: Byte;
+    procedure SetUseSystemDecimalPlaces(Value: Boolean);
+    function GetUseSystemDecimalPlaces: Boolean;
+    procedure SetCurrencySymbol(Value: TLMDString);
+    function GetCurrencySymbol: TLMDString ;
+    procedure SetCurrencySymbolPosition(Value: TElCurrencySymbolPosition);
+    function GetCurrencySymbolPosition: TElCurrencySymbolPosition;
+    procedure SetUseSystemCurrencySymbol(Value: Boolean);
+    function GetUseSystemCurrencySymbol: Boolean;
+  protected
+    FIgnoreKillFocus : boolean;
+    procedure AdjustBounds; override;
+    function GetEditor: TElCurrencyEdit;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted : boolean); override;
+    function GetVisible: Boolean; override;
+    procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+        boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+    procedure SetEditorParent; override;
+    procedure RealWndProc(var Message : TMessage);
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure OnCalcDlg(Sender : TObject);
+    procedure OnCalcDlgClose(Sender : TObject);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    property Editor: TElCurrencyEdit read GetEditor;
+  published
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property Font;
+    property Sign: Boolean read GetSign write SetSign;
+    property EnableSign: Boolean read GetEnableSign write SetEnableSign;
+    property NegativeSignColor: TColor read GetNegativeSignColor write
+      SetNegativeSignColor;
+    property NegativeValueTextColor: TColor read GetNegativeValueTextColor write
+      SetNegativeValueTextColor;
+    property DecimalPlaces: Byte read GetDecimalPlaces write SetDecimalPlaces;
+    property UseSystemDecimalPlaces: Boolean read GetUseSystemDecimalPlaces write
+      SetUseSystemDecimalPlaces;
+    property CurrencySymbol: TLMDString read GetCurrencySymbol write
+    SetCurrencySymbol;
+    property CurrencySymbolPosition: TElCurrencySymbolPosition read
+      GetCurrencySymbolPosition write SetCurrencySymbolPosition;
+    property UseSystemCurrencySymbol: Boolean read GetUseSystemCurrencySymbol write
+      SetUseSystemCurrencySymbol;
+  {$ifndef NO_CALC_IN_CURREDIT}
+    property CalcDlgButtonVisible: Boolean read FCalcDlgButtonVisible write
+      FCalcDlgButtonVisible stored True;
+  {$endif}
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,124 @@
+unit ElObjList;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElObjList unit
+--------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Classes, LMDObjectList, ElIni, LMDTypes;
+
+type
+  TElObjectListItem = class;
+
+  TElObjectListItemClass = class of TElObjectListItem;
+
+  TElObjListSortCompare = function(Item1,
+                                   Item2: TElObjectListItem;
+                                   Cargo: Pointer): Integer;
+
+  {:
+  }
+  TElObjectList = class (TLMDObjectList)
+  private
+    FLastID: Cardinal;
+    FListItemClass: TElObjectListItemClass;
+    FOwner: TPersistent;
+    function GetItems(Index: Integer): TElObjectListItem;
+    procedure SetItems(Index: Integer; Value: TElObjectListItem);
+  protected
+    function GetOwner: TPersistent; override;
+  public
+    constructor Create(Owner : TPersistent; ListItemClass :
+        TElObjectListItemClass);
+    function Add: TElObjectListItem;
+    procedure AddItem(Item : TElObjectListItem);
+    procedure AfterLoad(IniFile : TElIniFile; KeyName : string); virtual;
+    procedure AfterSave(IniFile : TElIniFile; KeyName : string); virtual;
+    procedure Assign(Source : TPersistent); override;
+    procedure BeforeLoad(IniFile : TElIniFile; KeyName : string); virtual;
+    procedure BeforeSave(IniFile : TElIniFile; KeyName : string); virtual;
+    function First: TElObjectListItem;
+    function IndexOf(Item: TElObjectListItem): Integer;
+    function IndexOfBack(StartIndex: integer; Item: TElObjectListItem): Integer;
+    function IndexOfFrom(StartIndex: integer; Item: TElObjectListItem): Integer;
+    procedure Insert(Index: Integer; Item: TElObjectListItem);
+    function Last: TElObjectListItem;
+    procedure Sort(Compare: TElObjListSortCompare; Cargo:Pointer);
+    property Items[Index: Integer]: TElObjectListItem read GetItems write
+        SetItems; default;
+    property ListItemClass: TElObjectListItemClass read FListItemClass write
+        FListItemClass;
+  published
+    property LastID: Cardinal read FLastID;
+  end;
+
+  {:
+  }
+  TElObjectListItem = class (TPersistent)
+  private
+    FID: Cardinal;
+    FList: TElObjectList;
+    FLoading: Boolean;
+  protected
+    function GetOwner: TPersistent; override;
+  public
+    constructor Create(List : TElObjectList); virtual;
+    destructor Destroy; override;
+    procedure AfterLoad(IniFile : TElIniFile; KeyName : string); virtual;
+    procedure AfterSave(IniFile : TElIniFile; KeyName : string); virtual;
+    procedure BeforeLoad(IniFile : TElIniFile; KeyName : string); virtual;
+    procedure BeforeSave(IniFile : TElIniFile; KeyName : string); virtual;
+    property ID: Cardinal read FID;
+    property List: TElObjectList read FList;
+    property Loading: Boolean read FLoading write FLoading;
+  end;
+
+  {:
+  }
+  TElHeteroObjectList = class (TElObjectList)
+  public
+    procedure BeforeLoad(IniFile : TElIniFile; KeyName : string); override;
+    procedure BeforeSave(IniFile : TElIniFile; KeyName : string); override;
+  end;
+
+implementation
+
+end.

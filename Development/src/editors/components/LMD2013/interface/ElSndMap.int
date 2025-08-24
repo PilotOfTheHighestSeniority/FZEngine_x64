@@ -1,0 +1,121 @@
+unit ElSndMap;
+
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElSndMap unit
+-------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+
+  Windows,
+  Messages,
+  ElRegUtils,
+  mmSystem,
+
+Types,
+
+  SysUtils,
+  Classes,
+  ElComponent,
+  ElIni,
+  LMDSysIn,
+  TypInfo;
+
+type
+
+  TElSoundName = type string;  // RM September 2004
+
+  TElSoundMap = class(TElComponent)
+  private
+    FSchemes : TStringList;
+    FStorage : TElIniFile;
+    FStoragePath : string;
+    FScheme : string;
+    FApplicationKey : string;
+    FApplicationName : string;
+    FRegIni,
+      ARegIni : TElIniFile;
+    FEventKeys : TStringList;
+    FMute : Boolean;
+    function GetEventLabels(EventKey : string) : string;
+    procedure SetEventLabels(EventKey : string; newValue : string);
+
+    function GetEnabled(EventKey : string) : boolean;
+    procedure SetEnabled(EventKey : string; newValue : boolean);
+
+    function GetSchemes : TStringList;
+    function GetEventKeys : TStringList;
+    function GetEventValues(EventKey : string) : string;
+    procedure SetEventValues(EventKey : string; newValue : string);
+    procedure SetApplicationName(newValue : string);
+    procedure SetApplicationKey(newValue : string);
+    procedure SetScheme(newValue : string);
+    procedure SetStorage(newValue : TElIniFile);
+    procedure SetStoragePath(newValue : string);
+  protected
+    { Protected declarations }
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Play(EventKey : string);
+    procedure Add(EventKey, EventLabel, EventValue : string; Enabled : boolean);
+    procedure Delete(EventKey : string);
+    procedure Loaded; override;
+    property EventKeys : TStringList read GetEventKeys; { Published }
+    property EventLabel[EventKey : string] : string read GetEventLabels write SetEventLabels; { Published }
+    property EventValue[EventKey : string] : string read GetEventValues write SetEventValues; { Published }
+    property EventEnabled[EventKey : string] : boolean read GetEnabled write SetEnabled; { Published }
+    property Schemes : TStringList read GetSchemes;
+  published
+    property Mute : Boolean read FMute write FMute; { Published }
+    property ApplicationName : string read FApplicationName write SetApplicationName; { Published }
+    property ApplicationKey : string read FApplicationKey write SetApplicationKey; { Published }
+    property Scheme : string read FScheme write SetScheme;
+    property StoragePath : string read FStoragePath write SetStoragePath; { Published }
+    property Storage : TElIniFile read FStorage write SetStorage;
+  end; { TElSoundMap }
+
+implementation
+
+end.

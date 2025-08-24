@@ -1,0 +1,132 @@
+unit ElDailyTip;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElDailyTip unit
+---------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Controls, Forms, Math, TypInfo, Graphics,
+  ExtCtrls,  Types, StdCtrls,  
+
+  LMDElConst, LMDHTMLUnit, LMDTypes,
+
+  ElPopBtn, ElBtnCtl, ElStrPool,
+  ElStyleMan, ElXPThemedControl, ElComponent, ElHTMLLbl, ElCheckCtl,
+  ElCLabel, ElLabel;
+
+type
+  TElDailyTipForm = class(TForm)
+    OkBtn : TElPopupButton;
+    NextBtn : TElPopupButton;
+    Panel1 : TPanel;
+    Panel2 : TPanel;
+    Image1 : TImage;
+    Panel3 : TPanel;
+    Panel4 : TPanel;
+    TipCaptionLabel: TElLabel;
+    Panel5 : TPanel;
+    TipNumLabel : TElLabel;
+    TipText: TElHTMLLabel;
+    NextTimeCB: TElCheckBox;
+    procedure NextBtnClick(Sender : TObject);
+  private
+    MinNum,
+      CurNum,
+      MaxNum : integer;
+    FStringPool : TElstringPool;
+  public
+    { Public declarations }
+  end;
+
+  TElDailyTipDialog = class(TElBaseDlgComponent)
+  private
+    FCaption: TLMDString;
+    FOnBeforeShow  : TNotifyEvent;
+    FShowNextTime : Boolean;
+    FStartID : Integer;
+    FEndID : Integer;
+    FShowTipNumber : boolean;
+    FStringPool    : TElStringPool;
+    FIsHTML        : boolean;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FLinkColor: TColor;
+    FLinkStyle: TFontStyles;
+    procedure SetStringPool(newValue : TElstringPool);
+    procedure SetStartID(newValue : Integer);
+    procedure SetEndID(newValue : Integer);
+    procedure SetIsHTML(newValue : boolean);
+  protected
+    FUseXPThemes: Boolean;
+    FStyleManager: TElStyleManager;
+    FStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+    public
+    function Execute:Boolean;override;
+    constructor Create(AOwner : TComponent); override;
+    procedure Notification(AComponent : TComponent; operation : TOperation); override;
+    published
+    property ShowNextTime : Boolean read FShowNextTime write FShowNextTime;
+    property StartID : Integer read FStartID write SetStartID default 10001;
+    property EndID : Integer read FEndID write SetEndID default 10001;
+    property ShowTipNumber : boolean read FShowTipNumber write FShowTipNumber default true;
+    property StringPool : TElStringPool read FStringPool write SetStringPool;
+    property Caption: TLMDString read FCaption write FCaption;
+    property IsHTML : boolean read FIsHTML write SetIsHTML;
+    property OnImageNeeded: TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnLinkClick: TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnBeforeShow     : TNotifyEvent read FOnBeforeShow write FOnBeforeShow;
+    property LinkColor: TColor read FLinkColor write SetLinkColor;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle;
+    property StyleManager: TElStyleManager read FStyleManager write SetStyleManager;
+    property StyleName: string read FStyleName write SetStyleName;
+    property UseXPThemes: Boolean read FUseXPThemes write FUseXPThemes default true;
+  end;
+
+var
+  ElDailyTipForm : TElDailyTipForm;
+
+implementation
+
+end.

@@ -1,0 +1,49 @@
+unit LMDBaseControl;
+{$I lmdcmps.inc}
+
+{
+  ##############################################################################
+  # Author:     LMD Innovative ()
+  # Created:    1996
+  # Description:  Unit is deprecated!
+  #     Please remove it from you (header) file interfaces
+  # State:    release
+  # Comments:
+  ##############################################################################
+}
+interface
+uses
+  Classes, Controls, Menus, Messages,
+  intfLMDBase, LMDClass, LMDTypes ;
+
+type
+  {-------------------- TLMDBaseControl ---------------------------------------}
+  TLMDBaseControl = class(TGraphicControl, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FOnMouseEnter,
+    FOnMouseExit:TNotifyEvent;
+    //FOnResize: TNotifyEvent;
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+  protected
+    procedure DrawDashedFrame;
+    procedure FillControl;
+    function GetEmpty: Boolean; virtual;
+    procedure MouseEnter; virtual;
+    procedure MouseExit; virtual;
+    procedure Paint; override;
+  public
+    constructor Create(aOwner: TComponent); override;
+    destructor Destroy; override;
+    function getLMDPackage:TLMDPackageID;virtual;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored false;
+    property OnMouseEnter: TNotifyEvent read FOnMouseEnter write FOnMouseEnter;
+    property OnMouseExit: TNotifyEvent read FOnMouseExit write FOnMouseExit;
+    //property OnResize: TNotifyEvent read FOnResize write FOnResize;
+  end;
+
+implementation
+
+end.

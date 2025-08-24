@@ -1,0 +1,87 @@
+unit LMDVldWinControlAdapter;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDVldWinControlAdapter unit (AH)
+--------------------------------
+
+Changes
+-------
+Release 2012.0 (October 2011)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  Classes, Controls, Graphics, SysUtils, Messages, LMDVldBase, LMDHookComponent,
+  LMDTypes;
+
+type
+  TLMDVldWinControlAdapter = class(TComponent, ILMDValidatedControl)
+  private
+    FControl: TWinControl;
+    FValidator: TLMDValidationEntity;
+    FValidationMsgString: String;
+    FErrorIndication: Boolean;
+    FOnValidationError: TLMDValidationErrorEvent;
+    FHook: TLMDHookComponent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    procedure HookMessages(Sender: TObject; var Message: TMessage; var Handled: Boolean);
+    procedure SetControl(const Value: TControl);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    function GetValidationMsgString: TLMDString;
+    function GetControl: TControl;
+    function GetControlBackBrush: TBrush;
+    function GetControlFont: TFont;
+    function GetValueToValidate: TLMDString;
+    function SupportsDefaultIndication: boolean;
+    function GetValidator: TLMDValidationEntity;
+
+    procedure SetValidationMsgString(val: TLMDString);
+    procedure RespondToError(ErrorLevel: TLMDErrorLevel);
+    procedure SetValidator(Validator: TLMDValidationEntity);
+
+    property ControlFont: TFont read GetControlFont;
+    property ControlBackBrush: TBrush read GetControlBackBrush;
+    property ValidationMsgString: TLMDString read GetValidationMsgString write SetValidationMsgString;
+    property Control: TControl read GetControl write SetControl;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read FOnValidationError write SetOnValidationError;
+  end;
+
+implementation
+
+end.

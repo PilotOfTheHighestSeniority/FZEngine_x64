@@ -1,0 +1,277 @@
+unit ElMathParser;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD MathParser (AH, VB)
+-----------------------
+Math expression parser with customazible list of math functions.
+
+Changes
+-------
+Release 6.0 (May 2007)
+  Released
+
+Fixes for 5.0 (Dec 2005) (VB)
+  ArgumentDelimiters changed to ','
+  - Sqrt function implementation added
+  - SetVariables method added
+  - Arguments index fixed
+
+###############################################################################}
+
+Interface
+
+uses
+  Classes,SysUtils, Math, LMDTypes,
+  StrUtils, Variants, 
+  LMDElConst, LMDObjectList, LMDUnicodeStrings;
+
+type
+  EElMathException = class(Exception);
+
+  TElMathParserErrorEvent = procedure(Sender: TObject; AError: String) of object;
+
+  TTokenType = (DELIMITER, NUMBER, VARIABLE, COMMAND, CHARS, NONE);
+
+  TElArgument = class(TPersistent)
+  private
+    FError: Integer;
+    FName: TLMDString;
+  public
+    constructor Create(AName: TLMDString);
+    procedure AssignValue(AValue: Variant); virtual; abstract;
+    function IsValid: Boolean;
+    property Name: TLMDString read FName;
+  end;
+
+  TElIntegerArgument = class(TElArgument)
+  protected
+    FValue: Integer;
+  public
+    procedure AssignValue(AValue: Variant); override;
+    property Value: Integer read FValue;
+  end;
+
+  TElFloatArgument = class(TElArgument)
+  protected
+    FValue: Extended;
+  public
+    procedure AssignValue(AValue: Variant); override;
+    property Value: Extended read FValue;
+  end;
+
+  TElStringArgument = class(TElArgument)
+  protected
+    FValue: TLMDString;
+  public
+    procedure AssignValue(AValue: Variant); override;
+    property Value: TLMDString read FValue;
+  end;
+
+  TElArgumentList = class(TLMDObjectList)
+  private
+    function GetArg(Index: Integer): TElArgument;
+    procedure PutArg(Index: Integer; const Value: TElArgument);
+  public
+    property Arguments[Index: Integer]: TElArgument read GetArg write PutArg; default;
+  end;
+
+  TElFunction = class(TPersistent)
+  protected
+    FName: TLMDString;
+    FResult: Variant;
+    FArgumentList: TElArgumentList;
+    function Get(Index: Integer): TElArgument;
+    function GetArgumentCount: Integer;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Execute; virtual; abstract;
+    property Name: TLMDString read FName;
+    property ArgumentCount: Integer read GetArgumentCount;
+    property Arguments[Index: Integer]: TElArgument read Get; default;
+    property Result: Variant read FResult;
+  end;
+
+  TElSinFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElLogFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElCosFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElTanFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElCotFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElACosFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElASinFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElLnFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElLog10Function = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElATanFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElExpFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElPowerFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElSqrtFunction = class(TElFunction)
+  public
+    constructor Create;
+    procedure Execute; override;
+  end;
+
+  TElFunctionList = class(TLMDObjectList)
+  private
+    FCaption: TLMDString;
+  protected
+    function GetFunction(Index: Integer): TElFunction;
+    procedure PutFunction(Index: Integer; const Value: TElFunction);
+  public
+    function LookUpFunction(AName: TLMDString): TElFunction;
+    property Caption: TLMDString read FCaption write FCaption;
+    property Functions[Index: Integer]: TElFunction read GetFunction write PutFunction; default;
+  end;
+
+  TElMathFunctionList = class(TElFunctionList)
+  public
+    constructor Create;
+  end;
+
+  TElFunctionListGroups = class(TLMDObjectList)
+  private
+    function GetList(Index: Integer): TElFunctionList;
+    procedure PutList(Index: Integer; const Value: TElFunctionList);
+  public
+    function LookUpFunction(AName: TLMDString): TElFunction;
+    property FunctionLists[Index: Integer]: TElFunctionList read GetList write PutList; default;
+  end;
+
+  TElMathParser = class(TPersistent)
+  private
+    procedure SetExpr(const Value: TLMDString);
+  protected
+    FCommand: TElFunction;
+    FExpr: TLMDString;
+    Prog: Integer;
+    Token: TLMDString;
+    TokType: TTokenType;
+    FVariables: TLMDStrings;
+    FFunctionListGroups: TElFunctionListGroups;
+    FArgumentDelimiters: TLMDString;
+    FOnParseError: TElMathParserErrorEvent;
+
+    function EvalExp: Extended;
+    function IsAlpha(c: TLMDChar): Boolean;
+    function IsDelimiter(c: TLMDChar): Boolean;
+    function IsDigit(c: TLMDChar): Boolean;
+    function IsSpace(c: TLMDChar): Boolean;
+    function IsQuote(c: TLMDChar): Boolean;
+    function GetResult: Variant;
+    function LookUp(S: String): TElFunction;
+    procedure Atom(var Res: Extended);
+    procedure EvalExp2(var Res: Extended);
+    procedure EvalExp3(var Res: Extended);
+    procedure EvalExp4(var Res: Extended);
+    procedure EvalExp5(var Res: Extended);
+    procedure EvalExp6(var Res: Extended);
+    procedure GetToken;
+    procedure PutBack;
+    procedure SError(Num: Byte);
+    procedure SetVariables(const Value:TLMDStrings);
+  public
+    constructor Create; overload;
+    constructor Create(const AExpr: string); overload;
+    destructor Destroy; override;
+    property Expression: TLMDString read FExpr Write SetExpr;
+    property Result: Variant read GetResult;
+    property FunctionListGroups: TElFunctionListGroups read FFunctionListGroups write FFunctionListGroups;
+    property Variables: TLMDStrings read FVariables Write SetVariables;
+    property ArgumentDelimiters: TLMDString read FArgumentDelimiters write FArgumentDelimiters;
+    property OnParseError: TElMathParserErrorEvent read FOnParseError write FOnParseError;
+  end;
+
+const
+  CArgumentDelimiters = ';';
+
+implementation
+
+end.

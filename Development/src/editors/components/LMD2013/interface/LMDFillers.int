@@ -1,0 +1,419 @@
+unit LMDFillers;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD VCL Series 2010
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 69 15347696
+
+################################################################################
+
+LMDFillers unit (EN/VB)
+--------------------
+
+Changes
+-------
+
+Release 10.0X (January 2010)
+ - Initial Release
+###############################################################################}
+
+
+interface
+
+uses Classes, Types, Graphics, LMDGraphUtils;
+
+type
+  TLMDColorChannel = class (TObject)
+  private
+    FBasePoint: TPoint;
+    FLengthN: Integer;
+    FLengthT: Integer;
+    FValues: array of byte;
+    FVectorN: TPoint;
+    FVectorT: TPoint;
+    function GetBasePoint: TPoint; virtual;
+    function GetFixedValues(Index: Integer): Byte;
+    function GetStartValue: Byte; virtual;
+    function GetValueByPosAndDist(ADist, APos: integer): Byte; virtual;
+    function GetValueCount: Integer;
+    function GetEndValue: Byte; virtual;
+    function GetVectorN: TPoint; virtual;
+    function GetVectorT: TPoint; virtual;
+    procedure SetBasePoint(Value: TPoint); virtual;
+    procedure SetFixedValues(Index: Integer; const Value: Byte);
+    procedure SetLengthN(Value: Integer); virtual;
+    procedure SetLengthT(Value: Integer); virtual;
+    procedure SetStartValue(Value: Byte); virtual;
+    procedure SetValueCount(NewCount: Integer);
+    procedure SetEndValue(Value: Byte); virtual;
+    procedure SetVectorN(Value: TPoint); virtual;
+    procedure SetVectorT(Value: TPoint); virtual;
+    property LengthN: Integer read FLengthN write SetLengthN;
+    property LengthT: Integer read FLengthT write SetLengthT;
+  protected
+    procedure BoundRect(ARect: TRect); virtual;
+    procedure SetPosition(AObject: TObject); virtual;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function Value(APoint: TPoint): Byte; virtual;
+    property BasePoint: TPoint read GetBasePoint write SetBasePoint;
+    property FixedValues[Index: Integer]: Byte read GetFixedValues write
+            SetFixedValues;
+    property StartValue: Byte read GetStartValue write SetStartValue;
+    property ValueCount: Integer read GetValueCount write SetValueCount;
+    property EndValue: Byte read GetEndValue write SetEndValue;
+    property VectorN: TPoint read GetVectorN write SetVectorN;
+    property VectorT: TPoint read GetVectorT write SetVectorT;
+  end;
+
+  TLMDContainerColorChannel = class (TLMDColorChannel)
+  private
+    FComponentFillerList: TList;
+    function GetBasePoint: TPoint; override;
+    function GetItem(Index: Integer): TLMDColorChannel; virtual;
+    function GetStartValue: Byte; override;
+    function GetEndValue: Byte; override;
+    function GetVectorN: TPoint; override;
+    function GetVectorT: TPoint; override;
+    procedure SetBasePoint(Value: TPoint); override;
+    procedure SetItem(Index: Integer; Value: TLMDColorChannel); virtual;
+    procedure SetLengthN(Value: Integer); override;
+    procedure SetLengthT(Value: Integer); override;
+    procedure SetStartValue(Value: Byte); override;
+    procedure SetEndValue(Value: Byte); override;
+    procedure SetVectorN(Value: TPoint); override;
+    procedure SetVectorT(Value: TPoint); override;
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    procedure Add(AComponentFiller: TLMDColorChannel); virtual;
+    function Count: Integer; virtual;
+    procedure Delete(AComponentFiller: TLMDColorChannel); virtual;
+    property Item[Index: Integer]: TLMDColorChannel read GetItem write SetItem;
+  end;
+
+  TLMDMixedColorChannel = class (TLMDContainerColorChannel)
+  private
+    FWeight: array of byte;
+    function GetWeight(Index: Integer): Byte;
+    procedure SetWeight(Index: Integer; NewValue: Byte);
+  public
+    destructor Destroy; override;
+    procedure Add(AComponentFiller: TLMDColorChannel); override;
+    procedure Delete(AComponentFiller: TLMDColorChannel); override;
+    function Value(APoint: TPoint): Byte; override;
+    property Weight[Index: Integer]: Byte read GetWeight write SetWeight;
+  end;
+
+  TLMDCompositeColorChannel = class (TLMDContainerColorChannel)
+  private
+    FFillerRects: array of TRect;
+    function GetFillerRect(Index: Integer): TRect;
+    procedure SetFillerRect(Index: Integer; Value: TRect);
+  protected
+    procedure SetBasePoint(Value: TPoint); override;
+  public
+    destructor Destroy; override;
+    procedure Add(AComponentFiller: TLMDColorChannel); override;
+    procedure Delete(AComponentFiller: TLMDColorChannel); override;
+    function Value(APoint: TPoint): Byte; override;
+    property FillerRect[Index: Integer]: TRect read GetFillerRect write SetFillerRect;
+  end;
+
+  TLMDSolidColorChannel = class (TLMDColorChannel)
+  public
+    function Value(APoint: TPoint): Byte; override;
+  end;
+
+  TLMDVerticalColorChannel = class (TLMDColorChannel)
+  public
+    function Value(APoint: TPoint): Byte; override;
+  end;
+
+  TLMDHorizontalColorChannel = class (TLMDColorChannel)
+  public
+    function Value(APoint: TPoint): Byte; override;
+  end;
+
+  TLMDEllipseColorChannel = class (TLMDColorChannel)
+  private
+    FAxis1: Integer;
+    FAxis2: Integer;
+    FFirstAxisDirection: TPoint;
+    FLengthNt: Integer;
+    procedure SetAxis1(Value: Integer);
+    procedure SetAxis2(Value: Integer);
+    procedure SetFirstAxisDirection(Value: TPoint);
+    procedure SetLengthN(Value: Integer); override;
+    procedure SetLengthT(Value: Integer); override;
+    procedure SetParam;
+  protected
+    procedure SetPosition(AObject: TObject); override;
+  public
+    function Value(APoint: TPoint): Byte; override;
+    property Axis1: Integer read FAxis1 write SetAxis1;
+    property Axis2: Integer read FAxis2 write SetAxis2;
+    property FirstAxisDirection: TPoint read FFirstAxisDirection write SetFirstAxisDirection;
+  end;
+
+  TLMDDirectedColorChannel = class (TLMDColorChannel)
+  private
+    function GetDirection: TPoint;
+    procedure SetDirection(Value: TPoint);
+  protected
+    procedure BoundRect(ARect: TRect); override;
+  public
+    property Direction: TPoint read GetDirection write SetDirection;
+  end;
+
+  TLMDLineColorChannel = class (TLMDDirectedColorChannel)
+  protected
+    procedure SetPosition(AObject: TObject); override;
+  public
+    function Value(APoint: TPoint): Byte; override;
+  end;
+
+  TLMDBandColorChannel = class (TLMDDirectedColorChannel)
+  private
+    FWidth: Integer;
+  protected
+    procedure BoundRect(ARect: TRect); override;
+    procedure SetPosition(AObject: TObject); override;
+  public
+    function Value(APoint: TPoint): Byte; override;
+    property Width: Integer read FWidth write FWidth;
+  end;
+
+  TLMDRectangleColorChannel = class (TLMDColorChannel)
+  public
+    function Value(APoint: TPoint): Byte; override;
+  end;
+
+  TLMDFiller = class (TObject)
+  private
+    function GetColorCount: Integer;
+    function GetFixedAlpha(Index: Integer): Byte;
+    function GetFixedColors(Index: Integer): TColor;
+    procedure SetColorCount(Value: Integer);
+    procedure SetFixedAlpha(Index: Integer; Value: Byte);
+    procedure SetFixedColors(Index: Integer; Value: TColor);
+  protected
+    FUseRelativeUnits: boolean;
+    FRedChannel: TLMDColorChannel;
+    FGreenChannel: TLMDColorChannel;
+    FBlueChannel: TLMDColorChannel;
+    FAlphaChannel: TLMDColorChannel;
+    function GetBasePoint: TPoint; virtual;
+    function GetStartColor: TColor; virtual;
+    function GetEndColor: TColor; virtual;
+    function GetVectorN: TPoint; virtual;
+    function GetVectorT: TPoint; virtual;
+    procedure SetBasePoint(Value: TPoint); virtual;
+    procedure SetStartColor(Value: TColor); virtual;
+    procedure SetEndColor(Value: TColor); virtual;
+    function GetStartAlpha: Byte; virtual;
+    function GetEndAlpha: Byte; virtual;
+    procedure SetStartAlpha(Value: Byte); virtual;
+    procedure SetEndAlpha(Value: Byte); virtual;
+    procedure SetVectorN(Value: TPoint); virtual;
+    procedure SetVectorT(Value: TPoint); virtual;
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    function CreateFrom(aFiller: TLMDFiller): TLMDFiller;
+    function Clone(aCopyColorsAndAlpha: boolean = true): TLMDFiller;
+    procedure ChangeColorBrightness(aPercent: integer; aIndex: integer = -1);
+    //Replaces colors starting from aIndex (-1 or 0 means that all entries of aOldColor will be replaced)
+    procedure ReplaceColor(aOldColor, aNewColor: TColor; aIndex: integer = -1);
+    procedure SetNewColor(aColor: TColor; aIndex: integer = -1);
+    //procedure ChangeAlpha(aFiller: TLMDFiller; aIndex: integer = -1);
+    procedure AssignTo(aDestFiller: TLMDFiller; aCopyColorsAndAlpha: boolean = true); reintroduce; virtual;
+    procedure BoundRect(ARect: TRect); virtual;
+    procedure CopyColorsAndAlphaFrom(aFiller: TLMDFiller; aReverse: Boolean = false);
+    procedure Draw(ABitmap24: TBitmap); virtual;
+    procedure SetPosition(AObject: TObject); virtual;
+    property BasePoint: TPoint read GetBasePoint write SetBasePoint;
+    property StartColor: TColor read GetStartColor write SetStartColor;
+    property EndColor: TColor read GetEndColor write SetEndColor;
+    property StartAlpha: Byte read GetStartAlpha write SetStartAlpha;
+    property EndAlpha: Byte read GetEndAlpha write SetEndAlpha;
+    property RedChannel: TLMDColorChannel read FRedChannel write FRedChannel;
+    property GreenChannel: TLMDColorChannel read FGreenChannel write
+            FGreenChannel;
+    property BlueChannel: TLMDColorChannel read FBlueChannel write FBlueChannel;
+    property AlphaChannel: TLMDColorChannel read FAlphaChannel write
+            FAlphaChannel;
+    property VectorN: TPoint read GetVectorN write SetVectorN;
+    property VectorT: TPoint read GetVectorT write SetVectorT;
+    property ColorCount: Integer read GetColorCount write SetColorCount;
+    property FixedAlpha[Index: Integer]: Byte read GetFixedAlpha write
+            SetFixedAlpha;
+    property FixedColors[Index: Integer]: TColor read GetFixedColors write
+            SetFixedColors;
+    property UseRelativeUnits: boolean read FUseRelativeUnits write FUseRelativeUnits;
+  end;
+
+  TLMDFillerClass = class of TLMDFiller;
+
+  TLMDContainerFiller = class (TLMDFiller)
+  private
+    FFillerList: TList;
+    function GetCount: Integer;
+    function GetItem(Index: Integer): TLMDFiller;
+    procedure SetItem(Index: Integer; Value: TLMDFiller);
+  public
+    procedure Add(AFiller: TLMDFiller); virtual;
+    procedure AssignTo(aDestFiller: TLMDFiller; aCopyColorsAndAlpha: boolean = true); override;
+    constructor Create; override;
+    procedure Clear(aFreeItems: boolean = false);
+    destructor Destroy; override;
+    procedure Delete(AFiller: TLMDFiller); overload; virtual;
+    procedure Delete(aFillerIndex: integer); overload; virtual;
+    property Count: Integer read GetCount;
+    property Item[Index: Integer]: TLMDFiller read GetItem write SetItem;
+  end;
+
+  TLMDCompositeFiller = class (TLMDContainerFiller)
+  private
+    function GetFillerRect(Index: Integer): TRect;
+    procedure SetFillerRect(Index: Integer; Value: TRect);
+  protected
+    procedure SetBasePoint(Value: TPoint); override;
+  public
+    procedure AssignTo(aDestFiller: TLMDFiller; aCopyColorsAndAlpha: boolean = true); override;
+    constructor Create; override;
+    property FillerRect[Index: Integer]: TRect read GetFillerRect write SetFillerRect;
+  end;
+
+  TLMDMixedFiller = class (TLMDContainerFiller)
+  private
+    function GetWeight(Index: Integer): Byte;
+    procedure SetWeight(Index: Integer; NewValue: Byte);
+  protected
+  public
+    procedure AssignTo(aDestFiller: TLMDFiller; aCopyColorsAndAlpha: boolean = true); override;
+    constructor Create; override;
+    property Weight[Index: Integer]: Byte read GetWeight write SetWeight;
+  end;
+
+  TLMDSolidFiller = class (TLMDFiller)
+  private
+    function GetColor: TColor;
+    procedure SetColor(Value: TColor);
+  public
+    constructor Create; override;
+    property Color: TColor read GetColor write SetColor;
+  end;
+
+  TLMDEllipseFiller = class (TLMDFiller)
+  private
+    FAxis1: Integer;
+    FAxis2: Integer;
+    FFirstAxisDirection: TPoint;
+    procedure SetAxis1(Value: Integer);
+    procedure SetAxis2(Value: Integer);
+    procedure SetFirstAxisDirection(Value: TPoint);
+  public
+    procedure AssignTo(aDestFiller: TLMDFiller; aCopyColorsAndAlpha: boolean = true); override;
+    constructor Create; override;
+    property Axis1: Integer read FAxis1 write SetAxis1;
+    property Axis2: Integer read FAxis2 write SetAxis2;
+    property FirstAxisDirection: TPoint read FFirstAxisDirection write
+            SetFirstAxisDirection;
+  end;
+
+  TLMDRoundFiller = class (TLMDEllipseFiller)
+  private
+    function GetRadius: Integer;
+    procedure SetRadius(Value: Integer);
+  public
+    procedure AssignTo(aDestFiller: TLMDFiller; aCopyColorsAndAlpha: boolean = true); override;
+    property Radius: Integer read GetRadius write SetRadius;
+  end;
+
+  TLMDLineFiller = class (TLMDFiller)
+  private
+    function GetDirection: TPoint;
+    procedure SetDirection(Value: TPoint);
+  public
+    constructor Create; override;
+    property Direction: TPoint read GetDirection write SetDirection;
+  end;
+
+  TLMDVerticalGradient = class (TLMDFiller)
+  private
+    function GetHeight: Integer;
+    procedure SetHeight(Value: Integer);
+  public
+    constructor Create; override;
+    property Height: Integer read GetHeight write SetHeight;
+  end;
+
+  TLMDHorizontalGradient = class (TLMDFiller)
+  private
+    function GetHeight: Integer;
+    procedure SetHeight(Value: Integer);
+  public
+    constructor Create; override;
+    property Height: Integer read GetHeight write SetHeight;
+  end;
+
+  TLMDBandFiller = class (TLMDFiller)
+  private
+    function GetDirection: TPoint;
+    function GetWidth: Integer;
+    procedure SetDirection(Value: TPoint);
+    procedure SetWidth(Value: Integer);
+  public
+    constructor Create; override;
+    property Direction: TPoint read GetDirection write SetDirection;
+    property Width: Integer read GetWidth write SetWidth;
+  end;
+
+  TLMDRectangleFiller = class (TLMDFiller)
+  public
+    constructor Create; override;
+  end;
+
+implementation
+
+end.

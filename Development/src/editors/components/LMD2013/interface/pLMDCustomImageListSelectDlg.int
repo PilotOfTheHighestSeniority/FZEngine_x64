@@ -1,0 +1,95 @@
+unit pLMDCustomImageListSelectDlg;
+{$I lmdcmps.Inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDCustomImageListSelectDlg Unit (RM)
+--------------------------------------
+
+Changes
+-------
+Release 8.0 (November 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  DesignIntf, 
+  Windows, Consts, Classes, Graphics, Forms, Controls, Messages, Dialogs, Buttons,
+  TypInfo, StdCtrls, ExtCtrls, ComCtrls, ImgList,
+  LMDCustomImageList, LMDCont;
+
+type
+  TLMDCustImgListSelectDlg = class(TForm)
+    LMDSimplePanel2: TPanel;
+    Label1: TLabel;
+    cmb: TComboBox;
+    LMDSimplePanel1: TPanel;
+    btnOk: TButton;
+    btnCancel: TButton;
+    Button2: TButton;
+    ll: TListView;
+    ImageList1: TImageList;
+    lv: TListBox;
+    Header: THeaderControl;
+    procedure lbDrawItem(Control: TWinControl; Index: Integer; Rect: TRect;
+      State: TOwnerDrawState);
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure cmbChange(Sender: TObject);
+    procedure lbDblClick(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+    procedure FormActivate(Sender: TObject);
+    procedure llClick(Sender: TObject);
+    procedure lvCustomDrawItem(Sender: TCustomListView; Item: TListItem;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+  private
+    tmp:TBitmap;
+    FSelect:Boolean;
+    FDesigner: IDesigner;
+    procedure SetMultiSelect(aValue:Boolean);
+    procedure SetImageList(aValue:TCustomImageList);
+    procedure GetLists(const S: string);
+    procedure AddItem(const sType:String; sCount:Integer; const sName:String; sData:TObject);
+  public
+    FImageList: TCustomImageList;
+    procedure AddImageLists;
+    procedure SetLabels;
+    procedure SetListIndex(nr:Integer);
+    property Design: IDesigner read FDesigner write FDesigner;
+    property ImageList:TCustomImageList read FImageList write SetImageList;
+    property MultiSelect:Boolean read FSelect write SetMultiSelect;
+  end;
+
+implementation
+
+end.

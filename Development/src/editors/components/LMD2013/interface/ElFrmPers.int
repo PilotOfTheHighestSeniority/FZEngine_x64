@@ -1,0 +1,181 @@
+unit ElFrmPers;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElFrmPers unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,
+  SysUtils,
+  Windows,
+  Messages,
+  Graphics,
+  Controls,
+  Forms,
+  Menus,
+  StdCtrls,
+  ExtCtrls,
+  Types,
+  ElHook,
+  LMDUtils,
+  ElVCLUtils,
+{$ifdef LMD_UNICODE}
+  LMDUnicodeStrings,
+{$endif}
+  ElComponent,
+  ElMTree,
+  TypInfo,
+  LMDUnicode,
+  LMDStrings,
+  ElTopmost,
+  ElIni;
+
+type
+  TElFormPersist = class;
+
+  TElPersistOption = (epoState, epoPosition, epoProperties, epoActiveControl, epoSize);
+  TElPersistOptions = set of TElPersistOption;
+
+  TElMinMaxInfo = class(TPersistent)
+  private
+    FInfo : TMinMaxInfo;
+    FOwner : TElFormPersist;
+    procedure SetInfo(index : integer; Value : integer);
+    function GetInfo(index : integer) : integer;
+  published
+    property MaxPosX : Integer index 0 read GetInfo write SetInfo default 0;
+    property MaxPosY : Integer index 1 read GetInfo write SetInfo default 0;
+    property MaxSizeX : Integer index 2 read GetInfo write SetInfo default 0;
+    property MaxSizeY : Integer index 3 read GetInfo write SetInfo default 0;
+    property MaxTrackX : Integer index 4 read GetInfo write SetInfo default 0;
+    property MaxTrackY : Integer index 5 read GetInfo write SetInfo default 0;
+    property MinTrackX : Integer index 6 read GetInfo write SetInfo default 0;
+    property MinTrackY : Integer index 7 read GetInfo write SetInfo default 0;
+  end;
+  // Fake class. Do not remove!
+  TElStoredProps = class
+  end;
+
+  TElFormPersist = class(TElComponent)
+  private
+    FTopMost : Boolean;
+    ATopmost : TElTopmost;
+    FPersistOptions : TElPersistOptions;
+    FActive : Boolean;
+    FMinMaxInfo : TElMinMaxInfo;
+    FProps : TElMTree;
+    FStorage : TElIniFile;
+    FStoragePath : string;
+    FOnSave : TNotifyEvent;
+    FOnRestore : TNotifyEvent;
+    FHook : TElHook;
+    //FOnShow : TNotifyEvent;
+    //FOnDestroy : TNotifyEvent;
+    //FOnHide : TNotifyEvent;
+    // Fake field.
+    FStoredProps : TElStoredProps;
+    FSaveSize : TRect;
+    RealDims: TRect;
+    FFormSaved: Boolean;
+    //FPosChanging : boolean;
+    procedure SetStorage(newValue : TElIniFile);
+    procedure SetMinMaxInfo(newValue : TElMinMaxInfo);
+    procedure SetActive(newValue : Boolean);
+    procedure OnHook(Sender : TObject; var Msg : TMessage; var Handled : boolean);
+    procedure OnAfterHook(Sender : TObject; var Msg : TMessage; var Handled : boolean);
+    //procedure FormShow(Sender : TObject);
+    //procedure FormHide(Sender : TObject);
+    //procedure FormDestroy(Sender : TObject);
+    procedure ReadPropsList(Stream : TStream);
+    procedure WritePropsList(Stream : TStream);
+    procedure OnSavePropData(Sender : TObject; Item : TElMTreeItem; Stream : TStream);
+    procedure OnLoadPropData(Sender : TObject; Item : TElMTreeItem; Stream : TStream);
+    procedure OnDelPropData(Sender : TObject; Item : TElMTreeItem; Data : pointer);
+    function GetPropsToStore : TElMTree;
+    procedure SetTopMost(Value : Boolean);
+  protected
+    FFlipped: Boolean;
+    procedure TriggerSaveEvent; virtual;
+    procedure TriggerRestoreEvent; virtual;
+    procedure InfoChanged;
+    procedure Notification(AComponent : TComponent; Operation : TOperation); override;
+    procedure UpdatePosition;
+    procedure DefineProperties(Filer : TFiler); override;
+    procedure Loaded; override;
+    procedure SetFlipped(Value: Boolean);
+    procedure DoFlip(Flip : boolean);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Save;
+    procedure Restore;
+    procedure SavePosition;
+    procedure RestorePosition;
+    procedure SaveProps;
+    procedure RestoreProps;
+    property PropsToStore : TElMTree read GetPropsToStore;
+    property Flipped: Boolean read FFlipped write SetFlipped;
+  published
+    property Storage : TElIniFile read FStorage write SetStorage;
+    property StoragePath : string read FStoragePath write FStoragePath;
+    property OnSave : TNotifyEvent read FOnSave write FOnSave;
+    property OnRestore : TNotifyEvent read FOnRestore write FOnRestore;
+    property MinMaxInfo : TElMinMaxInfo read FMinMaxInfo write SetMinMaxInfo;
+    property Active : Boolean read FActive write SetActive default True;
+    property PersistOptions : TElPersistOptions read FPersistOptions write FPersistOptions;
+    property StoredProps : TElStoredProps read FStoredProps;
+    property TopMost : Boolean read FTopMost write SetTopMost;
+  end;
+
+type
+  TElStoreType = (estComp, estProp, estCollection);
+
+type
+  TElPropData = record
+  PropType : TElStoreType;
+    Store : boolean;
+    Name : String;
+  end;
+  PElPropData = ^TElPropData;
+  implementation
+
+end.

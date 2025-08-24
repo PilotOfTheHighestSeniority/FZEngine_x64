@@ -1,0 +1,76 @@
+unit intfLMDBackGround;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+intfLMDBackGround unit (RM)
+---------------------------
+Interface for the semi-transparency feature of LMD-Tools.
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+interface
+
+uses
+  Windows, Graphics, Controls, Classes,  
+  intfLMDBase;
+
+type
+  ILMDBackground = interface(IInterface)
+    ['{0068598D-C5C6-488F-8E00-D813525C9163}']
+    function BackBitmap: TBitmap;
+    function BackBitmapCheck: Boolean;
+    function BackDrawArea(Canvas: TCanvas; const dest: TRect; const src: TPoint;
+                          flags:Word=0): Boolean;
+    function isTransparentSet: Boolean;
+    function BackMapPoint(const aValue: TPoint):TPoint;
+    function BackBitmapPalette: HPalette;
+    procedure BackUpdate;
+    function BackControl (index: Integer): TControl;
+    function BackControlCount: Integer;
+  end;
+
+  //helpers which can be used by controls implementing the ILMDBackground
+  function LMDBackBitmap (aControl: TControl): TBitmap;
+  function LMDBackBitmapCheck (aControl: TControl): Boolean;
+  function LMDBackDrawArea(aControl: TControl; Canvas: TCanvas; const dest: TRect; const src: TPoint;
+                        flags:Word): Boolean;
+  function LMDBackMapPoint(aControl: TControl; const aValue: TPoint):TPoint;
+  function LMDBackBitmapPalette(aControl: TControl): HPalette;
+  procedure LMDBackUpdate (aControl: TControl); overload;
+  procedure LMDBackUpdate (notComponent: TComponent; aControl: TControl); overload;
+
+implementation
+
+end.

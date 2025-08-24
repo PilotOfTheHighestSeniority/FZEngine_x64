@@ -1,0 +1,249 @@
+unit ElFontCombo;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElFontCombo unit
+----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Graphics, Printers, StdCtrls, SysUtils, Classes,Themes,Types,
+  LMDTypes, LMDProcs, LMDThemes, LMDClass, LMDDebugUnit, LMDGraphUtils,
+  ElVCLUtils, ElFontListBox, ElCombos;
+
+type
+    TElFontComboBox = class(TCustomElComboBox)
+    protected
+      FOptions: TElFontComboOptions;
+      FSampleText: TLMDString;
+      FFontPitch : TFontPitch;
+      FSampleMode: TElFontSampleMode;
+      FFontDevice: TElFontDevice;
+      FFontName  : string;
+      ListFilled : boolean;
+      FManualEdit: Boolean;
+      FItemIndex: Integer;
+
+      procedure SetFontName(Value: TFontName);
+      procedure SetOptions(Value: TElFontComboOptions);
+      procedure SetSampleText(Value: TLMDString);
+      procedure SetFontPitch(Value: TFontPitch);
+      procedure SetSampleMode(Value: TElFontSampleMode);
+      procedure CreateWnd; override;
+      function GetItemText(index : integer): TLMDString;
+      function GetItemWidth(Index: Integer): Integer; override;
+
+      procedure MeasureItem(Index: Integer; var Height: Integer); override;
+      procedure DrawItem(Index: Integer; Rect: TRect; State: TOwnerDrawState); override;
+      procedure SetFontDevice(Value: TElFontDevice);
+
+      procedure AddFont(Font : TFontName; FontType : integer);
+      function GetFontName: TFontName;
+      procedure Loaded; override;
+      procedure DefineProperties(Filer: TFiler); override;
+      procedure SetManualEdit(Value: Boolean);
+      procedure Paint; override;
+      procedure SetEditRect(Value : TRect); override;
+      function GetItemIndex: Integer;
+      public
+      procedure RebuildFontList;
+      constructor Create(AOwner : TComponent); override;
+      destructor Destroy; override;
+      procedure DoChange; override;
+      function FontIndex(AFontName : TFontName):integer;
+      function FontNameByIndex(AFontIndex : integer):TFontName;
+    published
+      property FontName: TFontName read GetFontName write SetFontName;
+      property Options: TElFontComboOptions read FOptions write SetOptions;
+      property SampleText: TLMDString read FSampleText write SetSampleText;
+      property FontPitch: TFontPitch read FFontPitch write SetFontPitch;
+      property SampleMode: TElFontSampleMode read FSampleMode write SetSampleMode;
+      property FontDevice: TElFontDevice read FFontDevice write SetFontDevice;
+      property ManualEdit: Boolean read FManualEdit write SetManualEdit default false;
+      property ItemIndex: Integer read GetItemIndex write FItemIndex;
+
+      property ReadOnly;
+      property ShowGripper;
+      property ButtonArrowColor;
+
+      property CanDrop;
+      property DropDownCount;
+      property DropDownWidth;
+      property ListTransparentSelection;
+      property ListColor;
+      property ListImageForm;
+      property ListInvertSelection;
+      property Sorted;
+      property UseBackground;
+      property OnDropDown;
+      property AdjustDropDownPos;
+      property ShowLineHint;
+      property HorizontalScroll;
+      property DropDownAlignment;
+
+      // inherited from TCustomElButtonEdit
+      property AlignBottom;
+      property TopMargin;
+      property LeftMargin;
+      property RightMargin;
+      property AutoSize;
+      property BorderSides;
+      property Transparent;
+      property HandleDialogKeys;
+      property FocusedSelectColor;
+      property FocusedSelectTextColor;
+      property HideSelection;
+      property HideSelectColor;
+      property HideSelectTextColor;
+      property HighlightAlphaLevel;
+
+  property ImageForm;
+  property OnMouseEnter;
+      property OnMouseLeave;
+      property OnResize;
+      property OnChange;
+      property OnSelectionChange;
+
+      property LinkedControl;
+      property LinkedControlPosition;
+      property LinkedControlSpacing;
+      property UseDisabledColors;
+      property DisabledColor;
+      property DisabledFontColor;
+
+      // inherited from TCustomElEdit
+      property Flat;
+      property ActiveBorderType;
+      property InactiveBorderType;
+      property LineBorderActiveColor;
+      property LineBorderInactiveColor;
+
+      property UseSystemMenu;
+
+      property Alignment;
+
+      property Background;
+      property ButtonCaption;
+      property ButtonClickSound;
+      property ButtonDownSound;
+      property ButtonUpSound;
+      property ButtonSoundMap;
+      property ButtonColor;
+      property ButtonEnabled;
+      property ButtonFlat;
+      property ButtonHint;
+      property ButtonOldStyled;
+      property ButtonShortcut;
+      property ButtonTransparent;
+      property ButtonThinFrame;
+      property ButtonShowBorder;
+      property ButtonVisible;
+      property ButtonWidth;
+
+      property AltButtonCaption;
+      property AltButtonClickSound;
+      property AltButtonDownSound;
+      property AltButtonUpSound;
+      property AltButtonSoundMap;
+      property AltButtonColor;
+      property AltButtonDown;
+      property AltButtonEnabled;
+      property AltButtonFlat;
+      property AltButtonGlyph;
+      property AltButtonHint;
+      property AltButtonIsSwitch;
+      property AltButtonIcon;
+      property AltButtonNumGlyphs;
+      property AltButtonOldStyled;
+      property AltButtonPopupPlace;
+      property AltButtonPosition;
+      property AltButtonPullDownMenu;
+      property AltButtonShowBorder;
+      property AltButtonShortcut;
+      property AltButtonThinFrame;
+      property AltButtonTransparent;
+      property AltButtonUseIcon;
+      property AltButtonVisible;
+      property AltButtonWidth;
+      property AltButtonPngGlyph;
+      property AltButtonUsePng;
+      property OnAltButtonClick;
+
+      // VCL properties
+      property BorderStyle;
+      property Enabled;
+      property TabStop default True;
+      property TabOrder;
+      property PopupMenu;
+      property Color;
+      property ParentColor;
+      property Align;
+      property Font;
+      property ParentFont;
+      property ParentShowHint;
+      property ShowHint;
+      property Visible;
+      property OnEnter;
+      property OnExit;
+      property OnClick;
+      property OnDblClick;
+      property OnKeyDown;
+      property OnKeyPress;
+      property OnKeyUp;
+      property OnStartDrag;
+      property OnDragDrop;
+      property OnDragOver;
+  property OnEndDock;
+  property OnEndDrag;
+      property OnMouseDown;
+      property OnMouseMove;
+      property OnMouseUp;
+  property OnStartDock;
+  property Anchors;
+      property Constraints;
+      property DockOrientation;
+      property Floating;
+      property DoubleBuffered;
+      property DragKind;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,345 @@
+unit LMDThemesWindowsXP;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThemesWindowsXP unit (VB)
+----------------------------
+TWindowsXPThemeManager, TWindowsXPThemeMetrics, TWindowsXPTheme,
+TWindowsXPThemePart
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (XX 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, SysUtils, Graphics, CommCtrl, Types, UxTheme,
+  LMDTypes,
+  LMDRtlxConst, LMDIniCtrl, LMDDebugUnit, LMDThemesEngine, LMDThemesMain,
+  LMDThemesGeneral, LMDThemesWindowsXPConsts, LMDThemesWindowsXPTypes,
+  LMDThemesWindowsXPUtils, LMDThemes;
+
+type
+  //EWindowsXPThemeError = class(EThemeError);
+
+  TWindowsXPTheme = class;
+
+  TWindowsXPThemePart = class(TThemePart)
+  private
+    FBoolProps: array [0..XPBoolPropCount - 1] of boolean;
+    FColorProps: array [0..XPColorPropCount - 1] of TColor;
+    FIntProps: array [0..XPIntPropCount - 1] of integer;
+    FMarginsProps: array [0..XPMarginsPropCount - 1] of TMargins;
+    FPointProps: array [0..XPPointPropCount - 1] of TPoint;
+    FSizeProps: array [0..XPSizePropCount - 1] of TXPSize;
+    FStrProps: array [0..XPStrPropCount - 1] of string;
+    FSection: string;
+
+    FBgType: TXPBgType;
+    FBorderType: TXPBorderType;
+    FContentAlignment: TXPContentAlignment;
+    FFillType: TXPFillType;
+    FGlyphType: TXPGlyphType;
+    FHAlign: TXPHAlign;
+    FIconEffect: TXPIconEffect;
+    FImageLayout: TXPImageLayout;
+    FImageSelect: TXPImageSelect;
+    FOffsetType: TXPOffsetType;
+    FSizingType: TXPSizingType;
+    FTextShadowType: TXPShadowType;
+    FTrueSizeScalingType: TXPImageSelect;
+    FVAlign: TXPVAlign;
+
+    FProps: TBits;
+
+    function GetAvailable(Index: integer): boolean;
+    function GetBgType: TXPBgType;
+    function GetBoolProp(Tag: integer): boolean;
+    function GetBorderType: TXPBorderType;
+    function GetColorProp(Tag: integer): TColor;
+    function GetContentAligment: TXPContentAlignment;
+    function GetDefined(Index: integer): boolean;
+    function GetFillType: TXPFillType;
+    function GetGlyphType: TXPGlyphType;
+    function GetHAlign: TXPHAlign;
+    function GetIconEffect: TXPIconEffect;
+    function GetImageLayout: TXPImageLayout;
+    function GetImageSelect: TXPImageSelect;
+    function GetIntProp(Tag: integer): integer;
+    function GetMarginsProp(Tag: integer): TXPMargins;
+    function GetOffsetType: TXPOffsetType;
+    function GetPointProp(Tag: integer): TPoint;
+    function GetSizeProp(Tag: integer): TXPSize;
+    function GetSizingType: TXPSizingType;
+    function GetStrProp(Tag: integer): string;
+    function GetTextShadowType: TXPShadowType;
+    function GetTrueSizeScalingType: TXPImageSelect;
+    function GetVAlign: TXPVAlign;
+    procedure SetDefined(Index: integer; const Value: boolean);
+  protected
+    FGlyphImage: TBitmap;
+    FImage: TBitmap;
+    FImage1: TBitmap;
+    FImage2: TBitmap;
+    FImage3: TBitmap;
+    FImage4: TBitmap;
+    FImage5: TBitmap;
+    FGlyphRects: TXPRectArray;
+    FImageRects: TXPRectArray;
+    FImage1Rects: TXPRectArray;
+    FImage2Rects: TXPRectArray;
+    FImage3Rects: TXPRectArray;
+    FImage4Rects: TXPRectArray;
+    FImage5Rects: TXPRectArray;
+
+    procedure DivideImage(Image: TBitmap; Count: integer; var Rects: TXPRectArray); virtual;
+    procedure DivideImages; virtual;
+    procedure DrawBorderFillBackground(DC: HDC; StateID: integer;
+      const R: TRect; ClipRect: PRect); virtual;
+    procedure DrawGradientBackground(DC: HDC; StateID: integer;
+      R: TRect; ClipRect: PRect; Vertical: boolean); virtual;
+    procedure DrawImageFileBackground(DC: HDC; StateID: integer;
+      const R: TRect; ClipRect: PRect); virtual;
+    procedure DrawImageGlyph(DC: HDC; StateID: integer; R: TRect;
+      ClipRect: PRect); virtual;
+    procedure DrawSolidBackground(DC: HDC; StateID: integer;
+      const R: TRect; ClipRect: PRect); virtual;
+    procedure DrawStretchedImage(DC: HDC; DstRect: TRect; ClipRect: PRect;
+      Image: TBitmap; SrcRect: TRect; TransparentColor: TColor);
+    procedure DrawTiledImage(DC: HDC; DstRect: TRect; ClipRect: PRect;
+      Image: TBitmap; SrcRect: TRect; TransparentColor: TColor);
+    procedure DrawTrueSizedImage(DC: HDC; DstRect: TRect; ClipRect: PRect;
+      Image: TBitmap; SrcRect: TRect; TransparentColor: TColor);
+    function GetStateRectIndex(StateID: integer): integer; virtual;
+    procedure ParseScheme(const Scheme: TLMDIniCtrl; Section: string); virtual;
+    procedure SelectImage(DC: HDC; R: TRect; SelectType: TXPImageSelect;
+      var Image: TBitmap; var Rects: PXPRectArray); virtual;
+    procedure SetupInternals; virtual;
+
+    function ImageByIndex(index: integer): TBitmap;
+    function RectsArrayByIndex(index: integer): PXPRectArray;
+  public
+    constructor Create(Theme: TWindowsXPTheme; Parent: TWindowsXPThemePart;
+      ASection: string); reintroduce; virtual;
+    destructor Destroy; override;
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+    procedure DrawThemeEdge(DC: HDC; StateID: integer; const DestRect: TRect;
+      Edge: cardinal; Flags: cardinal; ContentRect: PRect); override;
+    procedure DrawThemeIcon(DC: HDC; StateID: integer; const Rect: TRect;
+      ImageList: THandle; ImageIndex: integer); override;
+    procedure DrawThemeText(DC: HDC; StateID: integer; Text: PLMDChar;
+      CharCount: integer;  TextFlags: cardinal; TextFlags2: cardinal;
+      const ARect: TRect); override;
+    procedure GetThemeBackgroundContentRect(DC: HDC; StateID: integer;
+      const BoundingRect: TRect; out ContentRect: TRect); override;
+    procedure GetThemeBackgroundExtent(DC: HDC; StateID: integer;
+      const ContentRect: TRect; out ExtentRect: TRect); override;
+    procedure GetThemeBackgroundRegion(DC: HDC; StateID: integer;
+      const Rect: TRect; out Region: HRgn); override;
+
+    procedure GetThemeBool(StateID: integer; PropID: integer;
+      out Value: boolean); override;
+    procedure GetThemeColor(StateID: integer; PropID: integer;
+      out Color: ColorRef); override;
+    procedure GetThemeEnumValue(StateID: integer; PropID: integer;
+      out Value: integer); override;
+    procedure GetThemeFilename(StateID: integer; PropID: integer;
+      ThemeFileName: PWideChar; MaxNameChars: integer); override;
+    procedure GetThemeFont(DC: HDC; StateID: integer; PropID: integer;
+      var Font: TLogFontW); override;
+    procedure GetThemeInt(StateID: integer; PropID: integer;
+      out Value: integer); override;
+    procedure GetThemeIntList(StateID: integer; PropID: integer;
+      out List: TThemeIntList); override;
+    procedure GetThemeMargins(DC: HDC; StateID: integer;
+      PropID: integer;  var Margins: TMargins); override;
+    procedure GetThemeMetric(DC: HDC; StateID: integer; PropID: integer;
+      out Value: integer); override;
+    procedure GetThemePartSize(DC: HDC; StateID: integer; Rect: PRect;
+      SizeType: TThemeSize; out Size: TSize); override;
+    procedure GetThemePosition(StateID: integer; PropID: integer;
+      out Point: TPoint); override;
+    procedure GetThemePropertyOrigin(StateID: integer; PropID: integer;
+      var Origin: integer); override;
+    procedure GetThemeRect(StateID: integer; PropID: integer;
+      out Rect: TRect); override;
+    procedure GetThemeString(StateID: integer; PropID: integer;
+      Buffer: PWideChar; MaxBufferChars: integer); override;
+
+    procedure GetThemeTextExtent(DC: HDC; StateID: integer;
+      Text: PLMDChar; CharCount: integer; TextFlags: cardinal;
+      BoundingRect: PRect; out ExtentRect: TRect); override;
+    procedure GetThemeTextMetrics(DC: HDC; StateID: integer;
+      out Metrics: TTextMetricW); override;
+    procedure HitTestThemeBackground(DC: HDC; StateID: integer;
+      Options: cardinal; const Rect: TRect; Region: HRgn; Test: TPoint;
+      out HitTestCode: word); override;
+    function IsThemeBackgroundPartiallyTransparent(StateID: integer): boolean; override;
+    function IsThemePartStateDefined(StateID: integer): boolean; override;
+
+    function GetSection: string; override;
+
+    property Available[Index: integer]: boolean read GetAvailable;
+    property Defined[Index: integer]: boolean read GetDefined write SetDefined;
+
+    property BgType: TXPBgType read GetBgType;
+    property BoolProp[Tag: integer]: boolean read GetBoolProp;
+    property BorderType: TXPBorderType read GetBorderType;
+    property ColorProp[Tag: integer]: TColor read GetColorProp;
+    property ContentAlignment: TXPContentAlignment read GetContentAligment;
+    property FillType: TXPFillType read GetFillType;
+    property GlyphType: TXPGlyphType read GetGlyphType;
+    property HAlign: TXPHAlign read GetHAlign;
+    property IconEffect: TXPIconEffect read GetIconEffect;
+    property ImageLayout: TXPImageLayout read GetImageLayout;
+    property ImageSelect: TXPImageSelect read GetImageSelect;
+    property IntProp[Tag: integer]: integer read GetIntProp;
+    property MarginsProp[Tag: integer]: TXPMargins read GetMarginsProp;
+    property OffsetType: TXPOffsetType read GetOffsetType;
+    property PointProp[Tag: integer]: TPoint read GetPointProp;
+    property SizeProp[Tag: integer]: TXPSize read GetSizeProp;
+    property SizingType: TXPSizingType read GetSizingType;
+    property StrProp[Tag: integer]: string read GetStrProp;
+    property TextShadowType: TXPShadowType read GetTextShadowType;
+    property TrueSizeScalingType: TXPImageSelect read GetTrueSizeScalingType;
+    property VAlign: TXPVAlign read GetVAlign;
+  end;
+
+  TWindowsXPTheme = class(TTheme)
+  public
+    function GetThemeSysBool(BoolID: integer): boolean; override;
+    function GetThemeSysColor(ColorID: integer): ColorRef; override;
+    function GetThemeSysColorBrush(ColorID: integer): HBrush; override;
+    function GetThemeSysFont(FontID: integer; out Font: LogFontW): HResult; override;
+    function GetThemeSysInt(IntID: integer; out Value: integer): HResult; override;
+    function GetThemeSysSize(SizeID: integer): integer; override;
+    procedure GetThemeSysString(StringID: integer;  Value: PWideChar; MaxStringChars: integer); override;
+  end;
+
+  TWindowsXPThemeMetrics = class
+  private
+    FBools: array [TMT_FIRSTBOOL..TMT_LASTBOOL] of boolean;
+    FBoolsDefined: array [TMT_FIRSTBOOL..TMT_LASTBOOL] of boolean;
+    FBrushes: array [TMT_FIRSTCOLOR..TMT_LASTCOLOR] of HBrush;
+    FBrushesDefined: array [TMT_FIRSTCOLOR..TMT_LASTCOLOR] of boolean;
+    FColors: array [TMT_FIRSTCOLOR..TMT_LASTCOLOR] of ColorRef;
+    FColorsDefined: array [TMT_FIRSTCOLOR..TMT_LASTCOLOR] of boolean;
+    FFonts: array [TMT_FIRSTFONT..TMT_LASTFONT] of LogFont;
+    FFontsDefined: array [TMT_FIRSTFONT..TMT_LASTFONT] of boolean;
+    FInts: array [TMT_FIRSTINT..TMT_LASTINT] of integer;
+    FIntsDefined: array [TMT_FIRSTINT..TMT_LASTINT] of boolean;
+    FSizes: array [TMT_FIRSTSIZE..TMT_LASTSIZE] of integer;
+    FSizesDefined: array [TMT_FIRSTSIZE..TMT_LASTSIZE] of boolean;
+    FStrings: array [TMT_FIRSTSTRING..TMT_LASTSTRING] of string;
+    FStringsDefined: array [TMT_FIRSTSTRING..TMT_LASTSTRING] of boolean;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure ClearMetrics;
+    procedure ParseMetrics(const Scheme: TLMDIniCtrl);
+
+    function GetBool(BoolID: integer): boolean;
+    function GetColor(ColorID: integer): ColorRef;
+    function GetColorBrush(ColorID: integer): HBrush;
+    function GetFont(FontID: integer): LogFont;
+    function GetInt(IntID: integer): integer;
+    function GetSize(SizeID: integer): integer;
+    function GetString(StringID: integer): string;
+  end;
+
+  TWindowsXPThemeGlobalsPart = class(TWindowsXPThemePart)
+  public
+    procedure DrawThemeBackground(DC: HDC; StateID: integer; const Rect: TRect;
+      ClipRect: PRect); override;
+    procedure GetThemeBackgroundContentRect(DC: HDC; StateID: integer;
+      const BoundingRect: TRect; out ContentRect: TRect); override;
+    procedure GetThemeBackgroundExtent(DC: HDC; StateID: integer;
+      const ContentRect: TRect; out ExtentRect: TRect); override;
+    procedure HitTestThemeBackground(DC: HDC; StateID: integer;
+      Options: cardinal; const Rect: TRect; Region: HRgn; Test: TPoint;
+      out HitTestCode: word); override;
+    function IsThemeBackgroundPartiallyTransparent(StateID: integer): boolean; override;
+    function IsThemePartStateDefined(StateID: integer): boolean; override;
+  end;
+
+  TWindowsXPThemeGlobals = class(TWindowsXPTheme)
+  private
+    FPartID: integer;
+  protected
+    function FindPart(PartID: integer): TThemePart; override;
+  public
+    constructor Create(Manager: TThemeManager); override;
+    property PartID: integer read FPartID;
+  end;
+
+  TWindowsXPThemeManager = class(TThemeManager)
+  private
+    FFileHandle: HInst;
+    FDelFileName: string;
+    FMetrics: TWindowsXPThemeMetrics;
+    FSchemeIni: TLMDIniCtrl;
+    FThemesIni: TLMDIniCtrl;
+  protected
+    function CreateTheme(ThemeName: WideString): TTheme; override;
+    function GetDisplayName: WideString; override;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+
+    procedure Open(FileName: WideString); override;
+    procedure Close; override;
+
+    procedure Activate(ColorScheme: WideString); override;
+    procedure ChangeColorScheme(ColorScheme: WideString); override;
+    procedure Deactivate; override;
+
+    function GetColorSchemeDisplayName(SchemeName: WideString): WideString; override;
+
+    procedure GetThemeDocumentationProperty(ThemeName: PWideChar;
+      PropertyName: PWideChar; Value: PWideChar; MaxValueChars: integer); override;
+    function GetThemeSysColor(Theme: TThemeHandle; ColorID: integer): ColorRef; override;
+    function GetThemeSysColorBrush(Theme: TThemeHandle; ColorID: integer): HBrush; override;
+    function ThemeManagerHandle: TThemeManagerHandle; override;
+
+    property FileHandle: HInst read FFileHandle;
+  end;
+
+implementation
+
+end.

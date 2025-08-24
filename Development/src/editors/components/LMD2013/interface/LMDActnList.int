@@ -1,0 +1,123 @@
+unit LMDActnList;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDActnList unit (AH)
+---------------------
+Unicode ActionList
+
+Changes
+-------
+Release 9.0 (September 2008)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, ActnList, SysUtils, Menus, Controls, LMDObjectList, LMDUtils,
+  LMDTypes, LMDUnicodeControl, intfLMDBase;
+
+type
+  TLMDActionList = class(TActionList, ILMDComponent)
+  private
+    FReplacedClassesList: TLMDObjectList;
+    FAbout: TLMDAboutVar;
+  public
+    function GetReplacedActionClass(const AOriginal: TBasicActionClass): TBasicActionClass;
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function getLMDPackage:TLMDPackageID;virtual;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored false;
+  end;
+
+  {$IFNDEF LMDCOMP17}
+  ILMDUnicodeAction = interface(IInterface)
+    ['{F934E5AA-A7F1-477B-BD1D-06E991076F9D}']
+    function GetHint: WideString;
+    function GetCaption: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  end;
+
+  TLMDCustomUnicodeAction = class(TCustomAction, ILMDUnicodeAction)
+  private
+    FHint: WideString;
+    FCaption: WideString;
+    procedure SetCaption(const Value: WideString);
+    procedure SetHint(const Value: WideString);
+    function GetCaption: WideString;
+    function GetHint: WideString;
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDAction = class(TAction{$IFDEF LMDCOMP17})
+  private
+    FAbout: TLMDAboutVar;
+  {$ElSE}, ILMDUnicodeAction)
+  private
+    FAbout: TLMDAboutVar;
+    FHint: WideString;
+    FCaption: WideString;
+    procedure SetCaption(const Value: WideString);
+    procedure SetHint(const Value: WideString);
+    function GetCaption: WideString;
+    function GetHint: WideString;
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+  {$ENDIF}
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored false;
+    {$IFNDEF LMDCOMP17}
+    property Caption: WideString read GetCaption write SetCaption;
+    property Hint: WideString read GetHint write SetHint;
+    {$ENDIF}
+  end;
+
+{$IFNDEF LMDCOMP17}
+procedure LMDAssignAction(ADestination: ILMDUnicodeAction; Source: TPersistent);
+procedure LMDSetHintForTAction(AClients: TList; const AValue: WideString);
+procedure LMDSetCaptionForTAction(AClients: TList; const AValue: WideString);
+{$ENDIF}
+
+implementation
+
+end.

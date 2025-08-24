@@ -1,0 +1,133 @@
+unit LMDFormThemeProvider;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDFormThemeProvider unit (VB)
+------------------------------
+
+Changes
+-------
+Release 8.0 (May 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Graphics, Messages,
+  UxTheme, Themes, LMDTypes, LMDThemes, LMDThemesMain,
+  LMDBaseGraphicControl, LMDThemesEngine, LMDWndProcComponent;
+
+type
+  {------------------------- TLMDFormThemeProvider -----------------------------------}
+  TLMDNCButtonIDs = WP_SYSBUTTON..WP_MDIHELPBUTTON;
+  TLMDNCMetricIDs = WP_CAPTION..WP_SMALLFRAMEBOTTOM;
+  TLMDNCMetricIDSet = set of TLMDNCMetricIDs;
+  TLMDNCButtonIDSet = set of TLMDNCButtonIDs;
+
+  TLMDFormThemeProvider = class(TLMDWndProcComponent)
+  private
+    FOptions: TLMDFormThemeProviderOptions;
+    FUseGlobalOptions: boolean;
+
+    FBtnRects: array[TLMDNCButtonIDs, PBS_NORMAL..PBS_DISABLED] of TRect;
+    FMetrics: array[TLMDNCMetricIDs, FS_ACTIVE..FS_INACTIVE] of integer;
+
+    FContentMargins,
+    FCaptionMargins,
+    FSizingMargins: TMargins;
+
+    FFrameLeftID,
+    FFrameRightID,
+    FFrameBottomID,
+    FCaptionID: cardinal;
+
+    FLastPaintedBtnID: cardinal;
+
+    FButtonSet: TLMDNCButtonIDSet;
+
+    FWndActive: Boolean;
+
+    FTitleBarBmp: TBitmap;
+    FIconBitmap:TBitmap;
+
+    FPainting: boolean;
+    FNCDeltaRect: TRect;
+    FThemeAvailableWhenCreated: boolean;
+
+    FCanNullifyRegion: boolean;
+
+    FNCLButtonDownAreaID: cardinal;
+    FNCLButtonDown: boolean;
+    FNCMouseDownPos: TPoint;
+    FWindowMouseDownRect: TRect;
+
+    procedure PrepareTitleBarBmp;
+    procedure PrepareFormIconBitmap;
+    procedure PaintTitleBarTo(DC: HDC);
+    procedure PaintTitleBar;
+
+    procedure PaintNCArea;
+    procedure PaintNCAreaBgrTo(DC: HDC; StateID: cardinal);
+    procedure PaintButton(DC:HDC; BtnID, StateID: cardinal);
+    function UpdateButton(Msg: TMessage): cardinal;
+    procedure UpdateRegion;
+
+    procedure SetOptions(aValue: TLMDFormThemeProviderOptions);
+    procedure SetUseGlobalOptions(aValue: boolean);
+    function CurrentOptions: TLMDFormThemeProviderOptions;
+    function IsEnabled: boolean;
+  protected
+    procedure EnabledChanged; override;
+    procedure GetNCAreaThemeMetrics;
+    procedure GetButtonRects;
+    function GetButtonIDAtPos(x,y: integer): cardinal;
+    procedure WndProc(var Message: TMessage);override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure DoThemeChange;
+    procedure ReInit;
+    procedure UpdateControls;
+    procedure UpdateForm;
+  published
+    property About;
+    property Enabled;
+    property Options: TLMDFormThemeProviderOptions read FOptions write SetOptions default
+      [ftpShowSysButton, ftpThemedNCArea];
+    property UseGlobalOptions: boolean read FUseGlobalOptions write SetUseGlobalOptions
+      default true;
+  end;
+
+implementation
+
+end.

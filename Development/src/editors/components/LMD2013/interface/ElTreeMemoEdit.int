@@ -1,0 +1,139 @@
+unit ElTreeMemoEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElTreeMemoEdit unit
+-------------------
+
+
+Changes
+-------
+Release 7.0, 2008 (EK)
+ + Validation support added;
+ - Invalid typecaset fixed (elpack newgroup message "Bug" from Sanyin 14.05.2009)
+
+Release 6.0 (February 2007)
+ - Initial Release
+
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Messages, Controls, Forms, Graphics, SysUtils, Classes, Types,
+  StdCtrls, Math,
+  LMDThemes, UxTheme, Themes, LMDClass, LMDProcs, LMDGraph, LMDVldBase,
+  ElStyleMan, ElTree, ElHeader, ElEdits, ElTreeInplaceEditors, ElVCLUtils;
+
+type
+  TElTreeInplaceMemoEdit = class;
+
+  TMemoForm = class(TForm)
+  private
+    FTreeMemoEdit: TElTreeInplaceMemoEdit;
+    procedure WMMouseActivate(var Msg: TWMMouseActivate); message WM_MOUSEACTIVATE;
+  protected
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure WMNCHitTest(var Msg : TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMSetFocus(var Message: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMEnterSizeMove(var Message: TMessage); message WM_ENTERSIZEMOVE;
+    procedure WMExitSizeMove(var Message: TMessage); message WM_EXITSIZEMOVE;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message
+        WM_WINDOWPOSCHANGED;
+    procedure WMGetMinMaxInfo(var Message: TWMGetMinMaxInfo); message WM_GETMINMAXINFO;
+  public
+    constructor CreateNew(AOwner : TComponent; Dummy : integer =
+        0);  override;
+  end;
+
+  TElInpMemo = class(TElMemo)
+  private
+    FTreeMemoEdit: TElTreeInplaceMemoEdit;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+  protected
+    procedure Paint; override;
+  end;
+
+  TElTreeInplaceMemoEdit = class(TElTreeInplaceEditor)
+  private
+    FForm : TMemoForm;
+    FShowGripper: Boolean;
+    FIgnoreFocus: Boolean;
+    procedure SetHeight(value: Integer);
+    function GetHeight: Integer;
+    procedure SetShowGripper(Value: Boolean);
+    procedure SetStressShortCut(Value: TShortCut);
+    function GetStressShortCut: TShortCut;
+    function GetValidationMsgString: string;
+    function GetValidator: TLMDValidationEntity;
+    procedure SetValidationMsgString(const Value: string);
+    procedure SetValidator(const Value: TLMDValidationEntity);
+    function GetOnValidationError: TLMDValidationErrorEvent;
+    procedure SetOnValidationError(const Value: TLMDValidationErrorEvent);
+  protected
+    procedure SetFont(const Value: TFont);
+    procedure AdjustBounds; override;
+    function GetEditor: TElMemo;
+    procedure DoStartOperation; override;
+    procedure DoStopOperation(Accepted : boolean); override;
+    function GetVisible: Boolean; override;
+    procedure TriggerAfterOperation(var Accepted : boolean; var DefaultConversion :
+        boolean); override;
+    procedure TriggerBeforeOperation(var DefaultConversion : boolean); override;
+    procedure SetEditorParent; override;
+    function GetStyleManager: TElStyleManager;
+    function GetStyleName: string;
+    procedure SetStyleManager(Value: TElStyleManager);
+    procedure SetStyleName(const Value: string);
+  public
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure TriggerValidateResult(var InputValid: boolean); override;
+    property Editor: TElMemo read GetEditor;
+  published
+    property Font;
+    property Height: integer read GetHeight write SetHeight default 89;
+    property StyleManager: TElStyleManager read GetStyleManager write
+        SetStyleManager;
+    property StyleName: string read GetStyleName write SetStyleName;
+    property ShowGripper: Boolean read FShowGripper write SetShowGripper default
+        false;
+    property StressShortCut: TShortCut read GetStressShortCut write SetStressShortCut default 0;
+    property ValidationMsgString : string read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read GetOnValidationError write SetOnValidationError;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,145 @@
+unit ElCalendarDefs;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCalendarDefs unit
+-------------------
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses  Classes, SysUtils,
+     Types,
+     Controls,
+     Graphics,
+    {$IFDEF LMD_UNICODE}
+     Windows,
+     LMDUnicode,
+    {$endif}
+     LMDStrings,
+     LMDTypes;
+
+type
+
+  TElCalendarCellType = (cctDayName, cctWeekNum, cctToday, cctOtherMonth, cctWeekEnd, cctInPeriod, cctHoliday, cctEmpty, cctSelected);
+  TElCalendarCellTypes = set of TElCalendarCellType;
+
+  TBeforeCellDrawEvent = procedure(Sender : TObject; Canvas : TCanvas; RowNum, ColNum : integer; Date : TDateTime; CellType : TElCalendarCellTypes) of object;
+
+  TDayOfWeek = 0..6;
+
+  TElWeekEndDay = (Sun, Mon, Tue, Wed, Thu, Fri, Sat);
+
+  TElWeekEndDays = set of TElWeekEndDay;
+
+  TElHolidayEvent = procedure(Sender : TObject; ADay, AMonth, AYear : word; var IsHoliday : boolean) of object;
+
+  TElCustomCalendarNames = class(TPersistent)
+  protected
+    FLongMonthNames: TLMDStrings;
+    FShortMonthNames: TLMDStrings;
+    FLongDayNames: TLMDStrings;
+    FShortDayNames: TLMDStrings;
+    FOnChange: TNotifyEvent;
+    procedure SetLongMonthNames(const Value: TLMDStrings);
+    procedure SetLongDayNames(const Value: TLMDStrings);
+    procedure SetShortDayNames(const Value: TLMDStrings);
+    procedure SetShortMonthNames(const Value: TLMDStrings);
+    procedure DoChange(Sender: TObject);
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    procedure Assign(Source: TPersistent); override;
+    function GetShortDayNames(Index: integer): TLMDString;
+    function GetShortMonthNames(Index: integer): TLMDString;
+    function GetLongDayNames(Index: integer): TLMDString;
+    function GetLongMonthNames(Index: integer): TLMDString;
+  published
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property LongMonthNames: TLMDStrings read FLongMonthNames write SetLongMonthNames;
+    property ShortMonthNames: TLMDStrings read FShortMonthNames write SetShortMonthNames;
+    property LongDayNames: TLMDStrings read FLongDayNames write SetLongDayNames;
+    property ShortDayNames: TLMDStrings read FShortDayNames write SetShortDayNames;
+  end;
+
+  TElHoliday = class(TCollectionItem)
+  private
+    FDescription : AnsiString;
+    FFixedDate : Boolean;
+    FDay : Word;
+    FDayOfWeek : Word;
+    FMonth : Word;
+    FIsRest : Boolean;
+    procedure SetFixedDate(newValue : Boolean);
+    procedure SetDay(newValue : Word);
+    procedure SetDayOfWeek(newValue : Word);
+    procedure SetMonth(newValue : Word);
+    procedure SetIsRest(newValue : Boolean);
+  public
+    constructor Create(Collection : TCollection); override;
+    destructor Destroy; override;
+    procedure Assign(Source : TPersistent); override;
+    procedure SaveToStream(Stream : TStream);
+    procedure LoadFromStream(Stream : TStream);
+  published
+    property FixedDate : Boolean read FFixedDate write SetFixedDate default True;
+    property Day : Word read FDay write SetDay;
+    property DayOfWeek : Word read FDayOfWeek write SetDayOfWeek;
+    property Month : Word read FMonth write SetMonth;
+    property IsRest : Boolean read FIsRest write SetIsRest;
+    property Description : AnsiString read FDescription write FDescription;
+  end;
+
+  TElHolidays = class(TCollection)
+  private
+    FOwner : TPersistent;
+    function GetItems(Index : integer) : TElHoliday;
+    procedure SetItems(Index : integer; newValue : TElHoliday);
+  protected
+    function GetOwner : TPersistent; override;
+    procedure Update(Item : TCollectionItem); override;
+  public
+    constructor Create(AOwner : TComponent);
+    function Add : TElHoliday;
+    procedure SaveToStream(Stream : TStream);
+    procedure LoadFromStream(Stream : TStream);
+    property Items[Index : integer] : TElHoliday read GetItems write SetItems; default;
+  end;
+
+implementation
+
+end.

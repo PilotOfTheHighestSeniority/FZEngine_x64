@@ -1,0 +1,144 @@
+unit LMDUnicodeDialogs;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUnicodeDialogs unit (AH)
+---------------------------
+This unit contains unicode wrappers for TOpendDialog and TSaveDialog
+
+Changes
+-------
+Release 8.0 (May 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Graphics, SysUtils, Dialogs, CommDlg, Controls, Forms, Messages,
+  StdCtrls, ExtCtrls, Math, Buttons, LMDUnicodeControl, LMDUnicodeStrings, LMDUnicode,
+  LMDStrings, LMDTypes, intfLMDBase, LMDPngImage;
+
+type
+  TLMDOpenDialog = class(TOpenDialog, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+  public
+    function getLMDPackage: TLMDPackageID; virtual;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored false;
+  {$ifdef LMD_UNICODE}
+  private
+    FDefaultExt: TLMDString;
+    FFileName: TLMDString;
+    FFilter: TLMDString;
+    FInitialDir: TLMDString;
+    FTitle: TLMDString;
+    FFiles: TLMDMemoryStrings;
+    procedure SetDefaultExt(const Value: TLMDString);
+    function GetFiles: TLMDStrings;
+    procedure SetFileName(const Value: TLMDString);
+    function GetFileName: TLMDString;
+    procedure SetFilter(const Value: TLMDString);
+    procedure SetInitialDir(const Value: TLMDString);
+    procedure SetTitle(const Value: TLMDString);
+  protected
+    FHackOpenFileName: TOpenFileNameA;
+    function CanCloseUnicode(var OpenFileName: TOpenFileNameW): Boolean;
+    procedure GetFileNamesUnicode(var OpenFileName: TOpenFileNameW);
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure WndProc(var Message: TMessage); override;
+    function DoExecuteUnicode(AFunc: Pointer; AParentWnd: HWND): Boolean; overload;
+    function DoExecuteUnicode(AFunc: Pointer): Boolean; overload;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    {$IFDEF LMDCOMP9}
+    function Execute(ParentWnd: HWND): Boolean; overload; override;
+    {$ENDIF}
+    function Execute: Boolean; {$IFDEF LMDCOMP9}overload;{$ENDIF} override;
+    property Files: TLMDStrings read GetFiles;
+  published
+    property DefaultExt: TLMDString read FDefaultExt write SetDefaultExt;
+    property FileName: TLMDString read GetFileName write SetFileName;
+    property Filter: TLMDString read FFilter write SetFilter;
+    property InitialDir: TLMDString read FInitialDir write SetInitialDir;
+    property Title: TLMDString read FTitle write SetTitle;
+  {$endif}
+  end;
+
+  TLMDSaveDialog = class(TLMDOpenDialog)
+  public
+    {$IFDEF LMDCOMP9}
+    function Execute(ParentWnd: HWND): Boolean; overload; override;
+    {$ENDIF}
+    function Execute: Boolean;{$IFDEF LMDCOMP9}overload;{$ENDIF} override;
+  end;
+
+  TLMDPictureLoadEvent = procedure (Sender: TObject; Picture: TPicture; const FileName: string) of object;
+
+  TLMDOpenPictureDialog = class(TLMDOpenDialog)
+  private
+    FPreviewPanel: TPanel;
+    FPaintPane: TPanel;
+    FPreviewButton: TSpeedButton;
+    FImage: TImage;
+    FSizeLabel: TLabel;
+    FPreviewForm: TForm;
+    FPopupImage: TImage;
+    FPopupPanel: TPanel;
+    FOnPictureLoad: TLMDPictureLoadEvent;
+  protected
+    procedure DoSelectionChange; override;
+    procedure DoShow; override;
+    procedure DoPreviewClick(Sender: TObject);
+  public
+    constructor Create(AOwner: TComponent); override;
+    {$IFDEF LMDCOMP9}
+    function Execute(ParentWnd: HWND): Boolean; overload; override;
+    {$ENDIF}
+    function Execute: Boolean;{$IFDEF LMDCOMP9}overload;{$ENDIF} override;
+  published
+    property OnCustomPictureLoad: TLMDPictureLoadEvent read FOnPictureLoad write FOnPictureLoad;
+  end;
+
+  TLMDSavePictureDialog = class(TLMDOpenPictureDialog)
+  public
+    {$IFDEF LMDCOMP9}
+    function Execute(ParentWnd: HWND): Boolean; overload; override;
+    {$ENDIF}
+    function Execute: Boolean;{$IFDEF LMDCOMP9}overload;{$ENDIF} override;
+  end;
+
+implementation
+
+end.

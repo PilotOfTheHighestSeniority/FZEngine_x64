@@ -1,0 +1,389 @@
+unit ElRTTIInspector;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElRTTIInspector unit
+--------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+uses
+  SysUtils,
+  Windows,
+  Messages,
+  Classes,
+  Graphics,
+  Controls,
+  TypInfo,
+  Dialogs,
+  LMDTypes,
+  LMDElConst,
+  ElInspector,
+  LMDUnicodeStrings,
+  ElStack,
+  ElVCLUtils,
+  LMDObjectList,
+  ElPropTools,
+  ElInspectorEditors;
+
+type
+  TElPropertyData = class;
+  TElSetProperty = class;
+
+  TElTypeKinds = (etkProperties, etkMethods, etkAny);
+
+  TElInspectorProp = class(TElInspectorRegister)
+  protected
+    FName: string;
+    FParentClass: TClass;
+    FTypeInfo: PTypeInfo;
+  public
+    constructor Create(const AClass: TElClassInplaceEditor; const AInspData: TElClassInspectorData; const AParentClass: TClass; const AName: string; const ATypeInfo: PTypeInfo);
+    property Name: string read FName write FName;
+    property ParentClass: TClass read FParentClass write FParentClass;
+    property TypeInfo: PTypeInfo read FTypeInfo write FTypeInfo;
+  end;
+
+  TElInspectorInherits = class(TElInspectorRegister)
+  protected
+    FParentClass: TClass;
+  public
+    constructor Create(const AClass: TElClassInplaceEditor; const AInspData: TElClassInspectorData; const AParent: TClass);
+    property ParentClass: TClass read FParentClass write FParentClass;
+  end;
+
+  TElInspectorTypeKind = class(TElInspectorRegister)
+  protected
+    FTypeKind: TTypeKind;
+  public
+    constructor Create(const AClass: TElClassInplaceEditor; const AInspData: TElClassInspectorData; const ATypeKind: TTypeKind);
+    property TypeKind: TTypeKind read FTypeKind write FTypeKind;
+  end;
+
+  TElInspectorTypeInfo = class(TElInspectorRegister)
+  protected
+    FTypeInfo: PTypeInfo;
+  public
+    constructor Create(const AClass: TElClassInplaceEditor; const AInspData: TElClassInspectorData; const ATypeinfo: PTypeInfo);
+    property TypeInfo: PTypeInfo read FTypeInfo write FTypeInfo;
+  end;
+
+  TElRTTIClassList = class (TElInspectorClassesList)
+  public
+    function GetNeededData(const PropInfo: PPropInfo): TElInspectorRegister;
+    function GetNeededEditor(const AItem: TElInspectorItem): TElInspectorRegister; override;
+  end;
+
+  TElRTTIClassEnumerator = class (TElEnumerator)
+  protected
+    FCurrent: Integer;
+    FInstance: TObject;
+    FPropCount: Integer;
+    FPropList: PPropList;
+    FTypeKinds: TTypeKinds;
+  public
+    constructor Create;
+    function GetFirstItem: TElInspectorData; override;
+    function GetNextItem: TElInspectorData; override;
+    property Instance: TObject read FInstance write FInstance;
+    property TypeKinds: TTypeKinds read FTypeKinds write FTypeKinds default tkProperties;
+  end;
+
+  TElRTTISetEnumerator = class (TElEnumerator)
+  protected
+    FCurrent: Integer;
+    FInstance: TObject;
+    FParentSet: TElSetProperty;
+  public
+    function GetFirstItem: TElInspectorData; override;
+    function GetNextItem: TElInspectorData; override;
+    property Instance: TObject read FInstance write FInstance;
+  end;
+
+  TElInspectorRTTIDataSource = class(TElInspectorDataSource)
+  protected
+    FCategories: TElCategories;
+    FElRegClass: TElInspectorClassesList;
+    FInstance: TComponent;
+    FObjectInstance: TObject;
+    FStack: TElStack;
+    FTypeKinds: TTypeKinds;
+    FTreeList: TLMDObjectList;
+    FElTypeKinds: TElTypeKinds;
+    function GetCategories: TElCategories; override;
+    function GetRegClass: TElInspectorClassesList; override;
+    function IsInStack(AInstance: TObject): Boolean;
+    function PopInstance: TObject;
+    procedure SetElTypeKind(const Value: TElTypeKinds);
+    procedure PushInstance(AInstance: TObject);
+    procedure SetCategories(const Value: TElCategories); override;
+    procedure SetInspector(const Value: TElInspector);
+    procedure SetInstance(const Value: TComponent);
+    procedure SetObjectInstance(const Value: TObject);
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure ClearItemIndex; override;
+    function CreateEnumerator(Item: TElInspectorData): TElEnumerator; override;
+    procedure DestroyEnumerator(AEnum: TElEnumerator); override;
+    property RegisterList: TElInspectorClassesList read GetRegClass;
+    property TypeKinds: TTypeKinds read FTypeKinds write FTypeKinds;
+
+    property ObjectInstance: TObject read FObjectInstance write SetObjectInstance;
+  published
+    property Categories;
+    property Instance: TComponent read FInstance write SetInstance;
+    property ElTypeKinds: TElTypeKinds read FElTypeKinds write SetElTypeKind;
+  end;
+
+  TElPropertyData = class(TElInspectorData)
+  protected
+    FDisplayName: TLMDString;
+    FInstance: TObject;
+    FName: TLMDString;
+    FPropertyInfo: PPropInfo;
+    FValue: TLMDString;
+    function GetAsOrd: LongInt; virtual;
+    function GetAsString: TLMDString; override; abstract;
+    function GetIsDefault: Boolean; override;
+    function GetIsReadOnly: Boolean; override;
+    function GetName: TLMDString; override;
+    function GetPropertyType: PTypeInfo;
+    function GetTypeKind: TTypeKind;
+    procedure SetAsOrd(Value: Longint); virtual;
+    procedure SetAsString(Value: TLMDString); override; abstract;
+  public
+    function CheckNotReadOnly: Boolean;
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+    property AsBoolean: Boolean read GetAsBoolean write SetAsBoolean;
+    property AsDateTime: TDateTime read GetAsDateTime write SetAsDateTime;
+    property AsFloat: Double read GetAsFloat write SetAsFloat;
+    property AsInt64: Int64 read GetAsInt64 write SetAsInt64;
+    property AsInteger: Integer read GetAsInteger write SetAsInteger;
+    property AsMethod: TMethod read GetAsMethod write SetAsMethod;
+    property AsObject: TObject read GetAsObject write SetAsObject;
+    property AsString: TLMDString read GetAsString write SetAsString;
+    property AsVariant: Variant read GetAsVariant write SetAsVariant;
+    property DisplayName: TLMDString read GetDisplayName write SetDisplayName;
+    property Instance: TObject read FInstance write FInstance;
+    property IsComplex: Boolean read GetIsComplex;
+    property IsDefault: Boolean read GetIsDefault;
+    property IsEnumerable: Boolean read GetIsEnumerable;
+    property IsReadOnly: Boolean read GetIsReadOnly;
+    property MaxValue: Integer read GetMaxValue;
+    property MinValue: Integer read GetMinValue;
+    property Name: TLMDString read GetName;
+    property PropertyInfo: PPropInfo read FPropertyInfo write FPropertyInfo;
+    property PropertyType: PTypeInfo read GetPropertyType;
+    property Value: TLMDString read GetAsString write SetAsString;
+  end;
+
+  TElUnknowProperty = class (TElPropertyData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElOrdProperty = class (TElPropertyData)
+  protected
+    function GetAsOrd: LongInt; override;
+    function GetAsString: TLMDString; override;
+    function GetMaxValue: Integer; override;
+    function GetMinValue: Integer; override;
+    procedure SetAsOrd(Value: Integer); override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElEnumProperty = class (TElOrdProperty)
+  protected
+    function GetAsString: TLMDString; override;
+    function GetIsEnumerable: Boolean; override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElBooleanProperty = class (TElEnumProperty)
+  end;
+
+  TElCharProperty = class (TElOrdProperty)
+  end;
+
+  TElClassProperty = class (TElPropertyData)
+  protected
+    function GetAsObject: TObject; override;
+    function GetAsString: TLMDString; override;
+    function GetIsComplex: Boolean; override;
+    procedure SetAsObject(Value: TObject); override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElComponentProperty = class (TElClassProperty)
+  protected
+    function GetIsComplex: Boolean; override;
+    function GetIsEnumerable: Boolean; override;
+    function GetAsString: TLMDString; override;
+    function GetIsReference: Boolean; override;
+    procedure SetAsObject(Value: TObject); override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElFontProperty = class (TElClassProperty)
+  end;
+
+  TElInt64Property = class (TElPropertyData)
+  protected
+    function GetAsInt64: Int64; override;
+    function GetAsString: TLMDString; override;
+    procedure SetAsInt64(Value: Int64); override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElStringProperty = class (TElPropertyData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElWideStringProperty = class (TElPropertyData)
+  protected
+    function GetAsString: TLMDString; override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElCaptionProperty = class (TElStringProperty)
+  end;
+
+  TElIntegerProperty = class (TElOrdProperty)
+  end;
+
+  TElColorProperty = class (TElIntegerProperty)
+  protected
+    function GetAsString: TLMDString; override;
+    function GetIsEnumerable: Boolean; override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElFloatProperty = class (TElPropertyData)
+  protected
+    function GetAsFloat: Double; override;
+    function GetAsString: TLMDString; override;
+    procedure SetAsFloat(Value: Double); override;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElCharsetProperty = class (TElIntegerProperty)
+  protected
+    function GetAsString: TLMDString; override;
+    function GetIsEnumerable: Boolean; override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElCursorProperty = class (TElIntegerProperty)
+  protected
+    function GetAsString: TLMDString; override;
+    function GetIsEnumerable: Boolean; override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElSetProperty = class (TElOrdProperty)
+  protected
+    function GetAsString: TLMDString; override;
+    function GetIsComplex: Boolean; override;
+    function GetMaxValue: Integer; override;
+    function GetMinValue: Integer; override;
+    function GetTypeInfo: PTypeInfo;
+    procedure SetAsString(Value: TLMDString); override;
+  end;
+
+  TElSetElementProperty = class (TElBooleanProperty)
+  protected
+    FParentSet: TElSetProperty;
+    FSetIndex: Integer;
+    function GetAsBoolean: Boolean; override;
+    function GetAsString: TLMDString; override;
+    function GetName: TLMDString; override;
+    function GetTypeInfo: PTypeInfo;
+    procedure SetAsBoolean(Value: Boolean); override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+    property ParentSet: TElSetProperty read FParentSet write FParentSet;
+    property SetIndex: Integer read FSetIndex write FSetIndex;
+  end;
+
+  TElMethodProperty = class (TElPropertyData)
+  protected
+    function GetAsMethod: TMethod; override;
+    function GetAsString: TLMDString; override;
+    function GetIsEnumerable: Boolean; override;
+    procedure SetAsMethod(Value: TMethod); override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TElIdentProperty = class (TElIntegerProperty)
+  protected
+    FIdentToInt: TIdentToInt;
+    FIntToIdent: TIntToIdent;
+    function GetAsString: TLMDString; override;
+    function GetIsEnumerable: Boolean; override;
+    procedure SetAsString(Value: TLMDString); override;
+  public
+    constructor Create; 
+    function GetValuesList(const AList: TLMDStrings): Integer; override;
+  end;
+
+  TSetElement = class(TPersistent)
+  public
+    PropInfo: PPropInfo;
+  end;
+
+implementation
+
+end.

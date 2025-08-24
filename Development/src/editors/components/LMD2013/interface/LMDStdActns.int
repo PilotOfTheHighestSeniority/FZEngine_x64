@@ -1,0 +1,759 @@
+unit LMDStdActns;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDStdActns unit (AH)
+---------------------
+Standard actions for LMD ActionList
+
+Changes
+-------
+Release 9.0 (September 2008)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, ActnList, StdActns, LMDUtils, LMDUnicodeControl, LMDActnList;
+
+type
+  TLMDHintAction = class(THintAction{$IFDEF LMDCOMP17});{$ELSE}{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}{$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditAction = class(TEditAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditCut = class(TEditCut{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditCopy = class(TEditCopy{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditPaste = class(TEditPaste{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditSelectAll = class(TEditSelectAll{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditUndo = class(TEditUndo{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUEditDelete = class(TEditDelete{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowAction = class(TWindowAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowClose = class(TWindowClose{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowCascade = class(TWindowCascade{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowTileHorizontal = class(TWindowTileHorizontal{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowTileVertical = class(TWindowTileVertical{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowMinimizeAll = class(TWindowMinimizeAll{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUWindowArrange = class(TWindowArrange{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUHelpAction = class(THelpAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUHelpContents = class(THelpContents{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUHelpTopicSearch = class(THelpTopicSearch{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUHelpOnHelp = class(THelpOnHelp{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUHelpContextAction = class(THelpContextAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUCommonDialogAction = class(TCommonDialogAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUFileAction = class(TFileAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUFileOpen = class(TFileOpen{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUFileOpenWith = class(TFileOpenWith{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUFileSaveAs = class(TFileSaveAs{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUFilePrintSetup = class(TFilePrintSetup{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  {$IFDEF LMDCOMP7}
+  TLMDUFilePageSetup = class(TFilePageSetup{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+  {$ENDIF IFDEF LMDCOMP7}
+
+  TLMDUFileExit = class(TFileExit{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUSearchAction = class(TSearchAction{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUSearchFind = class(TSearchFind{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUSearchReplace = class(TSearchReplace{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUSearchFindFirst = class(TSearchFindFirst{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUSearchFindNext = class(TSearchFindNext{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUFontEdit = class(TFontEdit{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUColorSelect = class(TColorSelect{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  TLMDUPrintDlg = class(TPrintDlg{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+    property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+
+  {$ifdef LMDCOMP9}
+  TLMDUBrowseForFolder = class(TBrowseForFolder{$IFDEF LMDCOMP17});{$ELSE}, ILMDUnicodeAction){$ENDIF}
+  {$IFNDEF LMDCOMP17}
+  private
+    FCaption: WideString;
+    FHint: WideString;
+    function GetCaption: WideString;
+    function GetHint: WideString;
+    procedure SetHint(const Value: WideString);
+    procedure SetCaption(const Value: WideString);
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+  public
+    procedure Assign(Source: TPersistent); override;
+    property Caption: WideString read GetCaption write SetCaption;
+  published
+   property Hint: WideString read GetHint write SetHint;
+  end;
+  {$ENDIF}
+  {$endif}
+
+implementation
+
+end.

@@ -1,0 +1,174 @@
+unit LMDBaseGraphicControl;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDBaseGraphicControl unit (RM)
+-------------------------------
+LMD graphic controls can be transparent without the special LMD transparency
+technology - but some controls require many repaints of the parent control for
+getting a "clean" background. This can be avoided by using a LMD container
+control as background.
+Note: A graphiccontrol descendant cannot be used as background for other components!
+
+Changes
+-------
+Release 9.0 (June 2008)
+ - ThemeMode property introduced
+
+Release 8.0 (September 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Controls, Classes, Messages, Windows, Graphics, ImgList, Types,
+  intfLMDBackground, intfLMDBase, LMDCustomImageList,
+  Themes,
+  LMDBitmapEffectObject, LMDBaseController, LMDCont,
+  LMDBaseControl, LMDClass, LMDTypes;
+
+type
+
+  TLMDOnBoundsChangeEvent=procedure(Sender:TObject; State:TLMDBoundsChangeStates) of object;
+
+  TLMDBaseGraphicControl=class(TLMDBaseControl, ILMDBackground)
+  private
+    FOnBoundsChange: TLMDOnBoundsChangeEvent;
+    FUpdateCount   : Integer;
+    FTransparent   : Boolean;
+    FImageList     : TCustomImageList;
+    FIndex,
+    FListIndex     : Integer;
+    FChangeLink    : TChangeLink;
+    FBackFX        : TLMDBitmapEffectObject;
+    FThemeGlobalMode: Boolean;
+    procedure SetTransparent(aValue:Boolean);
+    procedure SetImageList(aValue:TCustomImageList);
+    procedure SetIndex(index, aValue:Integer);
+    procedure SetBackFX (aValue : TLMDBitmapEffectObject);
+    procedure SetThemeMode(const Value: TLMDThemeMode);
+    procedure SetThemeGlobalMode(const Value: Boolean);
+    {saving}
+    procedure ReadCtlXP(Reader: TReader);
+    procedure ReadIdent(Reader:TReader);
+    procedure WriteIdent(Writer:TWriter);
+    function  CheckCont:Boolean;
+    function HasControl:Boolean;
+    procedure CMTRANSPARENTCHANGED(var Message: TMessage); message CM_TRANSPARENTCHANGED;
+    procedure CMLMDThemeChanged(var Message: TMessage); message CM_LMDTHEMECHANGED;
+    procedure WMThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+  protected
+    FThemeMode     : TLMDThemeMode;
+    Painting       : Boolean;
+    // V8
+    function CheckOptimized:Boolean;virtual;
+    procedure DisableTransMode;
+    procedure InvalidateControl;
+    // ---
+    // old theme interface methods
+    procedure set_CtlXP (aValue: Boolean);
+    function get_CtlXP: Boolean;
+
+    // Theme Support - changed from release 9.0
+    // ----------------------------------------
+    //handle theme changes
+    procedure DoThemeChanged; virtual;
+    // UseThemeMode returns active theme, depending on global settings etc.
+    function UseThemeMode: TLMDThemeMode;
+
+    procedure BoundsChange(State:TLMDBoundsChangeStates);virtual;
+    procedure GetChange(Sender:TObject);virtual;
+
+    // V8
+    procedure DefineProperties(Filer:TFiler);override;
+    procedure GetIMLChange(Sender:TObject);virtual;
+    function GetScreenRect(aRect:TRect):TRect;
+    procedure Loaded;override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override ;
+    procedure SetImageIndex(aValue:Integer);
+    // ---
+
+    // Properties
+    property OnBoundsChange:TLMDOnBoundsChangeEvent read FOnBoundsChange write FOnBoundsChange;
+    property Transparent:Boolean read FTransparent write SetTransparent default True;
+    // 9.0
+    property ThemeMode: TLMDThemeMode read FThemeMode write SetThemeMode default ttmNone;
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+    property CtlXP:Boolean read get_CtlXP write set_CtlXP default false;
+    // 8.0
+    property BackFX : TLMDBitmapEffectObject read FBackFX write SetBackFX;
+    property ImageList:TCustomImageList read FImageList write SetImageList stored HasControl;
+    property ImageIndex:Integer index 0 read FIndex write SetIndex default 0;
+    property ListIndex:Integer index 1 read FListIndex write SetIndex default 0;
+  public
+    constructor Create(aOwner:TComponent);override;
+
+    destructor Destroy;override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer);override;
+    //usually property setters call GetChange if a property has been changed
+    //this behaviour can be stopped by using the BeginUpdate procedure
+    //EndUpdate will reanble the GetChange procedure, and if repaint is true
+    //will call GetChange for doing any necessary visual updates
+    procedure BeginUpdate;
+    function IsUpdating:Boolean;
+    procedure EndUpdate(repaint: Boolean);
+    // Theme Support - changed from release 9.0
+    function IsThemed: Boolean; // any other than ttmNone
+    procedure Click; override;
+    //new V7
+    function BackBitmap: TBitmap; virtual;
+    function BackBitmapCheck: Boolean; virtual;
+    function BackDrawArea (Canvas: TCanvas; const dest: TRect; const src: TPoint;
+                           flags: Word=0): Boolean; virtual;
+    function isTransparentSet: Boolean; virtual;
+    function BackMapPoint (const aValue: TPoint): TPoint; virtual;
+    function BackBitmapPalette: HPalette; virtual;
+    procedure BackUpdate; virtual;
+    function BackControl (index: Integer): TControl; virtual;
+    function BackControlCount: Integer; virtual;
+    // ---
+
+    //new V8
+    function IMLEmpty:Boolean;
+    // -----
+  published
+    {$IFDEF LMDCOMP14}
+    property OnGesture;
+    property Touch;
+    {$ENDIF}
+
+  end;
+
+implementation
+
+end.

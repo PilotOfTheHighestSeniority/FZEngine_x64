@@ -1,0 +1,117 @@
+unit pLMDElXRelationsDsgn;
+{$I lmdcmps.inc}
+{
+  ##############################################################################
+  # Author:             LMD Innovative (EK, AH)
+  # Created:            05/05/2005
+  # Description:
+  # State:              release
+  # Comments:
+  #---------------------------------- CHANGES ----------------------------------
+  # Author:
+  # Date:
+  # Description:
+  # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  # Author:
+  # Date:
+  # Description:
+  ##############################################################################
+}
+
+interface
+
+uses
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  Windows,
+  Messages,
+  SysUtils,
+  Variants,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  DB,
+  Dialogs,
+  ExtCtrls,
+  ElPanel,
+  LMDElDBConst,
+  LMDUtils,
+  TypInfo,
+  StdCtrls, ElBtnEdit, ElCombos, ElEdits, ElListBox,
+  ElPopBtn, ElSpin, ElXPThemedControl, ElBtnCtl, ElCheckCtl, ElCLabel,
+  ElLabel, ElPgCtl, ElDBXTree;
+
+type
+  TRelationsEditor = class(TForm)
+    ElLabel29: TElLabel;
+    ElLabel28: TElLabel;
+    ElLabel27: TElLabel;
+    ElLabel26: TElLabel;
+    ElLabel25: TElLabel;
+    ElLabel24: TElLabel;
+    ElLabel20: TElLabel;
+    ActiveCB: TElCheckBox;
+    ActiveLevelEdit: TElSpinEdit;
+    ElPopupButton2: TElPopupButton;
+    ElPopupButton1: TElPopupButton;
+    CaptionEdit: TElEdit;
+    DetailDisplayCB: TElComboBox;
+    DetailFieldCB: TElComboBox;
+    DetailDataSetCB: TElComboBox;
+    MasterFieldCB: TElComboBox;
+    MasterDataSetCB: TElComboBox;
+    ShowcaptionCB: TElCheckBox;
+    DenyDisplCB: TElCheckBox;
+    ElPopupButton3: TElPopupButton;
+    ElPopupButton4: TElPopupButton;
+    panel1: TPanel;
+    Bevel2: TBevel;
+    Button2: TButton;
+    ElPanel1: TElPanel;
+    ElListBox1: TListBox;
+    procedure Button3Click(Sender: TObject);
+    procedure ElPopupButton1Click(Sender: TObject);
+    procedure ElPopupButton2Click(Sender: TObject);
+    procedure ElPopupButton3Click(Sender: TObject);
+    procedure ElPopupButton4Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+    procedure ElListBox1Click(Sender: TObject);
+    procedure MasterDataSetCBChange(Sender: TObject);
+    procedure DetailDataSetCBChange(Sender: TObject);
+    procedure MasterFieldCBChange(Sender: TObject);
+    procedure DetailFieldCBChange(Sender: TObject);
+    procedure DetailDisplayCBChange(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure CaptionEditChange(Sender: TObject);
+    procedure ShowcaptionCBClick(Sender: TObject);
+    procedure ActiveCBClick(Sender: TObject);
+    procedure DenyDisplCBClick(Sender: TObject);
+    procedure ActiveLevelEditChange(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    AComp : TComponent;
+    DRelations : TELXRelations;
+    DRelationsItem : TELXRelationsItem;
+   FDesigner : IDesigner;
+   procedure GetData;
+    procedure SetEnabledForControl(val: Boolean);
+    procedure Initialize;
+    procedure SetDBStr(const S: string);
+    procedure CheckFieldType;
+  end;
+
+  TElRelationsProperty = class(TClassProperty)
+  public
+    procedure Edit; override;
+    function GetAttributes : TPropertyAttributes; override;
+    function GetValue : string; override;
+  end;
+
+var
+
+  RelationsEditor: TRelationsEditor = nil;
+
+implementation
+
+end.

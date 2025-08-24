@@ -1,0 +1,152 @@
+unit LMDUnicodeCtrls;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDUnicodeCtrls unit (AH)
+-------------------------
+Set of unicode controls for Windows Net family OSes, for TLMDTaskDialog
+
+Changes
+-------
+Release 8.0 (January 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Classes, Controls, StdCtrls, Messages, Graphics, LMDTypes,
+  LMDGraphUtils, LMDUnicodeControl, intfLMDBase, LMDHTMLUnit, LMDStrings;
+
+type
+{$IFDEF _LMD_UNICODEIMPL}
+  TLMDWideCheckBox = class(TCheckBox)
+  private
+    FCaption: TLMDString;
+    function GetCaption: TLMDString;
+    procedure SetCaption(const Value: TLMDString);
+  protected
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure DefineProperties(Filer: TFiler); override;
+  published
+    property Caption: TLMDString read GetCaption write SetCaption;
+  end;
+
+  TLMDWideRadioButton = class(TRadioButton)
+  private
+    FCaption: TLMDString;
+    function GetCaption: TLMDString;
+    procedure SetCaption(const Value: TLMDString);
+  protected
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure DefineProperties(Filer: TFiler); override;
+  published
+    property Caption: TLMDString read GetCaption write SetCaption;
+  end;
+
+  TLMDWideButton = class(TButton)
+  private
+    FCaption: TLMDString;
+    function GetCaption: TLMDString;
+    procedure SetCaption(const Value: TLMDString);
+  protected
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure DefineProperties(Filer: TFiler); override;
+  published
+    property Caption: TLMDString read GetCaption write SetCaption;
+  end;
+{$ELSE}
+  TLMDWideButton = TButton;
+  TLMDWideCheckBox = TCheckBox;
+  TLMDWideRadioButton = TRadioButton;
+{$ENDIF}
+
+  TLMDWideLabel = class(TCustomLabel, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+    FAlreadyInSetBounds: Boolean;
+    function GetOnImageNeeded: TLMDHTMLImageNeededEvent;
+    procedure SetOnImageNeeded(const Value: TLMDHTMLImageNeededEvent);
+  protected
+    FUseXPThemes: Boolean;
+    FCaption: TLMDString;
+
+    FEndEllipsis: Boolean;
+    FIsHTML: Boolean;
+
+    FRender: TLMDHTMLRender;
+    FOnLinkClick: TLMDHTMLLinkClickEvent;
+    FOnImageNeeded: TLMDHTMLImageNeededEvent;
+
+    FBorderWidth: TBorderWidth;
+    procedure AdjustBounds; override;
+
+    procedure SetAutoSize(newValue : Boolean); override;
+    procedure SetUseXPThemes(Value: Boolean);
+
+    procedure SetIsHTML(Value: Boolean);
+
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure CMTextChanged(var Message: TMessage); message CM_TEXTCHANGED;
+    procedure Loaded; override;
+    procedure SetCaption(Value: TLMDString);
+    procedure SetEndEllipsis(Value: Boolean);
+    procedure SetBorderWidth(Value: TBorderWidth); virtual;
+    procedure Paint; override;
+    property EndEllipsis: Boolean read FEndEllipsis write SetEndEllipsis default false;
+    property UseXPThemes: Boolean read FUseXPThemes write SetUseXPThemes default true;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X: Integer; Y: Integer); override;
+    procedure PrepareText; virtual;
+    procedure CMFontchanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function GetLMDPackage: TLMDPackageID;
+  published
+    property AutoSize;
+    property Font;
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Caption: TLMDString read FCaption write SetCaption;
+
+    property Color nodefault;
+    property IsHTML: boolean read FIsHTML write SetIsHTML;
+    property Transparent default true;
+    property BorderWidth: TBorderWidth read FBorderWidth write SetBorderWidth default 0;
+    property OnLinkClick: TLMDHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnImageNeeded: TLMDHTMLImageNeededEvent read GetOnImageNeeded write SetOnImageNeeded;
+    property WordWrap;
+  end;
+
+implementation
+
+end.

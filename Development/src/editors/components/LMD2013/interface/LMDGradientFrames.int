@@ -1,0 +1,375 @@
+unit LMDGradientFrames;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD VCL Series 2010
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdàsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 69 15347696
+
+################################################################################
+
+LMDGradientFrames unit (VB)
+---------------------------
+
+Changes
+-------
+
+Release 10.0X (January 2010)
+ - Initial Release
+###############################################################################}
+
+
+interface
+
+uses
+  Windows, Graphics, Classes, LMDGraph, LMDFigures, LMDFillers;
+
+type
+  //Simple frame consists of outer border, inner space and inner border
+  TLMDGradientSimpleFramePartKind = (sfpOuterBorder, sfpInnerBorder, sfpInnerSpace);
+type
+  TLMDGradientSimpleFramePartKinds = set of TLMDGradientSimpleFramePartKind;
+
+type
+  //Composite frame consists of outer border, inner space and inner border
+  //Each of borders consists of corners and sides
+  TLMDGradientComplexFramePartKind = (cfpTopLeftOuterCorner, cfpTopOuterBorder, cfpTopRightOuterCorner,
+                     cfpRightOuterBorder, cfpBottomRightOuterCorner, cfpBottomOuterBorder,
+                     cfpBottomLeftOuterCorner, cfpLeftOuterBorder,
+                     cfpTopLeftInnerCorner, cfpTopInnerBorder, cfpTopRightInnerCorner,
+                     cfpRightInnerBorder, cfpBottomRightInnerCorner, cfpBottomInnerBorder,
+                     cfpBottomLeftInnerCorner, cfpLeftInnerBorder,
+                     cfpSpace,
+                     cfpSpaceTopLeftInnerCorner, cfpSpaceTopRightInnerCorner,
+                     cfpSpaceBottomRightInnerCorner, cfpSpaceBottomLeftInnerCorner,
+                     cfpSpaceTopLeftOuterCorner, cfpSpaceTopRightOuterCorner,
+                     cfpSpaceBottomRightOuterCorner, cfpSpaceBottomLeftOuterCorner);
+type
+  TLMDGradientComplexFramePartKinds = set of TLMDGradientComplexFramePartKind;
+
+const
+  cGradientSFrameAllParts = [sfpOuterBorder, sfpInnerBorder, sfpInnerSpace];
+
+  cGradientCFrameAllParts =  [cfpTopLeftOuterCorner, cfpTopOuterBorder, cfpTopRightOuterCorner,
+                     cfpRightOuterBorder, cfpBottomRightOuterCorner, cfpBottomOuterBorder,
+                     cfpBottomLeftOuterCorner, cfpLeftOuterBorder,
+                     cfpTopLeftInnerCorner, cfpTopInnerBorder, cfpTopRightInnerCorner,
+                     cfpRightInnerBorder, cfpBottomRightInnerCorner, cfpBottomInnerBorder,
+                     cfpBottomLeftInnerCorner, cfpLeftInnerBorder,
+                     cfpSpace,
+                     cfpSpaceTopLeftInnerCorner, cfpSpaceTopRightInnerCorner,
+                     cfpSpaceBottomRightInnerCorner, cfpSpaceBottomLeftInnerCorner,
+                     cfpSpaceTopLeftOuterCorner, cfpSpaceTopRightOuterCorner,
+                     cfpSpaceBottomRightOuterCorner, cfpSpaceBottomLeftOuterCorner];
+
+  cGradientCFrameOuterBorders = [cfpTopOuterBorder, cfpRightOuterBorder, cfpBottomOuterBorder, cfpLeftOuterBorder];
+  GradientCFrameOuterCorners = [cfpTopLeftOuterCorner, cfpTopRightOuterCorner,
+                         cfpBottomRightOuterCorner, cfpBottomLeftOuterCorner];
+  cGradientCFrameInnerBorders = [cfpTopInnerBorder, cfpRightInnerBorder, cfpBottomInnerBorder, cfpLeftInnerBorder];
+  cGradientCFrameInnerCorners = [cfpTopLeftInnerCorner, cfpTopRightInnerCorner,
+                         cfpBottomRightInnerCorner, cfpBottomLeftInnerCorner];
+  cGradientCompositeFramSpaceInnerCorners = [cfpSpaceTopLeftInnerCorner, cfpSpaceTopRightInnerCorner,
+                              cfpSpaceBottomRightInnerCorner, cfpSpaceBottomLeftInnerCorner];
+  cGradientCFrameSpaceOuterCorners = [cfpSpaceTopLeftOuterCorner, cfpSpaceTopRightOuterCorner,
+                              cfpSpaceBottomRightOuterCorner, cfpSpaceBottomLeftOuterCorner];
+  cGradientCFrameSpace = [cfpSpace,
+                  cfpSpaceTopLeftInnerCorner, cfpSpaceTopRightInnerCorner,
+                  cfpSpaceBottomRightInnerCorner, cfpSpaceBottomLeftInnerCorner,
+                  cfpSpaceTopLeftOuterCorner, cfpSpaceTopRightOuterCorner,
+                  cfpSpaceBottomRightOuterCorner, cfpSpaceBottomLeftOuterCorner];
+
+type
+  TLMDGradientFramePartBase = class(TObject)
+  private
+    FWidth,
+    FEdgeWidth: integer;
+    FEdgeColor: TColor;
+    FAntiAliasing,
+    FSoftEdge: boolean;
+    FFiller: TLMDFiller;
+  public
+    constructor Create; virtual;
+    property Width: integer read FWidth write FWidth;
+    property EdgeWidth: integer read FEdgeWidth write FEdgeWidth;
+    property EdgeColor: TColor read FEdgeColor write FEdgeColor;
+    property AntiAliasing: boolean read FAntiAliasing write FAntiAliasing;
+    property SoftEdge: boolean read FSoftEdge write FSoftEdge;
+    property Filler: TLMDFiller read FFiller write FFiller;
+  end;
+
+type
+  TLMDGradientRectFramePart = class(TLMDGradientFramePartBase)
+  private
+    FInnerCutX,
+    FInnerCutY,
+    FOuterCutX,
+    FOuterCutY: integer;
+    FInnerCutXValueType,
+    FInnerCutYValueType: TLMDValueType;
+    FOuterCutXValueType,
+    FOuterCutYValueType: TLMDValueType;
+    //FOuterCutType,
+    //FInnerCutType: TLMDCornerCut;
+  public
+    OuterCutType: TLMDCornerCut;
+    InnerCutType: TLMDCornerCut;
+
+    constructor Create; override;
+    property InnerCutX: integer read FInnerCutX write FInnerCutX;
+    property InnerCutY: integer read FInnerCutY write FInnerCutY;
+    property OuterCutX: integer read FOuterCutX write FOuterCutX;
+    property OuterCutY: integer read FOuterCutY write FOuterCutY;
+    property InnerCutXValueType: TLMDValueType read FInnerCutXValueType write FInnerCutXValueType;
+    property InnerCutYValueType: TLMDValueType read FInnerCutYValueType write FInnerCutYValueType;
+    property OuterCutXValueType: TLMDValueType read FOuterCutXValueType write FOuterCutXValueType;
+    property OuterCutYValueType: TLMDValueType read FOuterCutYValueType write FOuterCutYValueType;
+  end;
+
+type
+  TLMDGradientCircleFramePart = class(TLMDGradientFramePartBase)
+  private
+    FRadius: integer;
+    FCenter: TPoint;
+  public
+    constructor Create; override;
+    property Radius: integer read FRadius write FRadius;
+    property Center: TPoint read FCenter write FCenter;
+  end;
+
+
+type
+  TLMDBaseGradientFrame = class (TObject)
+  private
+    FOuterBorder: TLMDGradientFramePartBase;
+    FInnerSpace:  TLMDGradientFramePartBase;
+    FInnerBorder: TLMDGradientFramePartBase;
+
+    FOuterBorderGap,
+    FInnerBorderGap: integer;
+    FTopSpaceWidth, FRightSpaceWidth, FBottomSpaceWidth, FLeftSpaceWidth: integer;
+    FOuterBorderRect,
+    FInnerBorderRect: TRect;
+    FOuterBorderGapColor,
+    FInnerBorderGapColor: TColor;
+    FContentsRect: TRect;
+    FBoundsRect: TRect;
+    FUsePixelFormat: TPixelFormat;
+
+    FVisibleParts: TLMDGradientSimpleFramePartKinds;
+
+    procedure SetOuterBorderGap(const Value: integer);
+    procedure SetInnerBorderGap(const Value: integer);
+    procedure SetBottomSpaceWidth(const Value: integer);
+    procedure SetLeftSpaceWidth(const Value: integer);
+    procedure SetRightSpaceWidth(const Value: integer);
+    procedure SetTopSpaceWidth(const Value: integer);
+  protected
+    procedure SetContentsRect(const Value: TRect); virtual;
+    property TopSpaceWidth: integer read FTopSpaceWidth write SetTopSpaceWidth;
+    property RightSpaceWidth: integer read FRightSpaceWidth write SetRightSpaceWidth;
+    property BottomSpaceWidth: integer read FBottomSpaceWidth write SetBottomSpaceWidth;
+    property LeftSpaceWidth: integer read FLeftSpaceWidth write SetLeftSpaceWidth;
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    function CalcBoundsRect(aContentsRect: TRect; aCalcOuterBorderRect: boolean = true): TRect; virtual;
+    function CalcContentsRect(aBoundsRect: TRect): TRect; virtual;
+    function CalcInnerBorderRect(aContentsRect: TRect): TRect; virtual;
+    function CalcOuterBorderRect(aContentsRect: TRect; aCalcInnerBorderRect: boolean = true): TRect; virtual;
+
+    procedure Draw(aTargetBmp: TBitmap; aDestRect: TRect; aPixelFormat: TPixelFormat = pf24bit); overload; virtual; abstract;
+    procedure Draw(aTargetCanvas: TCanvas; aDestRect: TRect; aPixelFormat: TPixelFormat = pf24bit); overload; virtual;
+    procedure Draw(aTargetDC: HDC; aDestRect: TRect; aPixelFormat: TPixelFormat = pf24bit); overload; virtual;
+
+    procedure DrawOuterBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); virtual; abstract;
+    procedure DrawInnerBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); virtual; abstract;
+    procedure DrawInnerSpace(aTargetBmp: TBitmap; aFiller: TLMDFiller); virtual; abstract;
+
+    property OuterBorderRect: TRect read FOuterBorderRect;
+    property InnerBorderRect: TRect read FInnerBorderRect;
+    property OuterBorderGapColor: TColor read FOuterBorderGapColor write FOuterBorderGapColor;
+    property InnerBorderGapColor: TColor read FInnerBorderGapColor write FInnerBorderGapColor;
+    property ContentsRect: TRect read FContentsRect write SetContentsRect;
+    property BoundsRect: TRect read FBoundsRect;
+    property OuterBorderGap: integer read FOuterBorderGap write SetOuterBorderGap;
+    property InnerBorderGap: integer read FInnerBorderGap write SetInnerBorderGap;
+    property UsePixelFormat: TPixelFormat read FUsePixelFormat write FUsePixelFormat;
+    property VisibleParts: TLMDGradientSimpleFramePartKinds read FVisibleParts write FVisibleParts;
+
+    property OuterBorder: TLMDGradientFramePartBase read FOuterBorder;
+    property InnerSpace:  TLMDGradientFramePartBase read FInnerSpace;
+    property InnerBorder: TLMDGradientFramePartBase read FInnerBorder;
+  end;
+
+
+type
+  TLMDGradientRectFrame = class (TLMDBaseGradientFrame)
+  private
+    FVisibleParts: TLMDGradientSimpleFramePartKinds;
+    FCutValueUsage: TLMDCutValueUsage;
+    FOuterBorderSides: TLMDFrameSides;
+    FInnerBorderSides: TLMDFrameSides;
+    function GetInnerBorder: TLMDGradientRectFramePart;
+    function GetInnerSpace: TLMDGradientRectFramePart;
+    function GetOuterBorder: TLMDGradientRectFramePart;
+  protected
+    procedure DrawMainFigure(aTargetBmp: TBitmap; R1,
+      R2: TRect; aFrameSides: TLMDFrameSides; aEdgeWidth: integer; aEdgeColor: TColor;
+      aOuterCornerCutType, aInnerCornerCutType: TLMDCornerCut;
+      aCutX1, aCutY1, aCutX2, aCutY2: integer;
+      aCutXVType1, aCutYVType1,
+      aCutXVType2, aCutYVType2: TLMDValueType; aFiller: TLMDFiller;
+      aPixelFormat: TPixelFormat; aAntiAliasing: boolean = true; aSoftEdge: boolean = false); virtual;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+
+    procedure Draw(aTargetBmp: TBitmap; aDestRect: TRect; aPixelFormat: TPixelFormat {= pf24bit}); overload; override;
+    procedure DrawOuterBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+    procedure DrawInnerBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+    procedure DrawInnerSpace(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+
+    property TopSpaceWidth;
+    property RightSpaceWidth;
+    property BottomSpaceWidth;
+    property LeftSpaceWidth;
+
+    property CutValueUsage: TLMDCutValueUsage read FCutValueUsage write FCutValueUsage default cvuXOnly;
+    property VisibleParts: TLMDGradientSimpleFramePartKinds read FVisibleParts write FVisibleParts;
+    property OuterBorderSides: TLMDFrameSides read FOuterBorderSides write FOuterBorderSides;
+    property InnerBorderSides: TLMDFrameSides read FInnerBorderSides write FInnerBorderSides;
+
+    property OuterBorder: TLMDGradientRectFramePart read GetOuterBorder;
+    property InnerSpace: TLMDGradientRectFramePart read GetInnerSpace;
+    property InnerBorder: TLMDGradientRectFramePart read GetInnerBorder;
+  end;
+
+
+type
+  TLMDGradientCircleFrame = class (TLMDBaseGradientFrame)
+  private
+    FContentsRadius: integer;
+    FContentsCenter: TPoint;
+    FVisibleParts: TLMDGradientSimpleFramePartKinds;
+    function GetSpaceWidth: integer;
+    procedure SetSpaceWidth(const Value: integer);
+    procedure SetContentsRadius(const Value: integer);
+    function GetInnerBorder: TLMDGradientCircleFramePart;
+    function GetInnerSpace: TLMDGradientCircleFramePart;
+    function GetOuterBorder: TLMDGradientCircleFramePart;
+  protected
+    procedure SetContentsRect(const Value: TRect); override;
+    procedure DrawMainFigure(aTargetBmp: TBitmap; aCenter1, aCenter2: TPoint; aRadius1, aRadius2: integer;
+      aEdgeWidth: integer; aEdgeColor: TColor;
+      aFiller: TLMDFiller;
+      aPixelFormat: TPixelFormat; aAntiAliasing: boolean = true; aSoftEdge: boolean = false); virtual;
+  public
+    constructor Create; override;
+    destructor Destroy; override;
+    function CalcBoundsRect(aContentsRect: TRect; aCalcOuterBorderRect: boolean = true): TRect; override;
+    procedure Draw(aTargetBmp: TBitmap; aDestRect: TRect; aPixelFormat: TPixelFormat = pf24bit); overload; override;
+    procedure DrawOuterBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+    procedure DrawInnerBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+    procedure DrawInnerSpace(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+
+    property VisibleParts: TLMDGradientSimpleFramePartKinds read FVisibleParts write FVisibleParts;
+    property SpaceWidth: integer read GetSpaceWidth write SetSpaceWidth;
+    property ContentsCenter: TPoint read FContentsCenter;
+
+    property ContentsRadius: integer read FContentsRadius write SetContentsRadius;
+
+    property OuterBorder: TLMDGradientCircleFramePart read GetOuterBorder;
+    property InnerSpace: TLMDGradientCircleFramePart read GetInnerSpace;
+    property InnerBorder: TLMDGradientCircleFramePart read GetInnerBorder;
+  end;
+
+
+type
+  TLMDModifyGradientCFrameFillerFunc = function (aFramePart: TLMDGradientComplexFramePartKind; var aFiller: TLMDFiller): boolean;
+
+type
+  TLMDGradientComplexFrame = class (TLMDBaseGradientFrame)
+  private
+    FVisibleParts: TLMDGradientComplexFramePartKinds;
+    FCutType: array[TLMDGradientComplexFramePartKind] of TLMDCutType;
+    FModifyFillerFunc: TLMDModifyGradientCFrameFillerFunc;
+    FInnerSpaceOuterCornersColor: TColor;
+    FInnerSpaceOuterCornersAlpha: byte;
+    FOuterCornersFiller,
+    FInnerCornersFiller: TLMDFiller;
+    function GetInnerBorder: TLMDGradientRectFramePart;
+    function GetInnerSpace: TLMDGradientRectFramePart;
+    function GetOuterBorder: TLMDGradientRectFramePart;
+
+    //function GetCutType(Index: TLMDGradientComplexFramePartKind): TLMDCutType;
+    //procedure SetCutType(Index: TLMDGradientComplexFramePartKind;
+    //  const Value: TLMDCutType);
+  protected
+    function ModifyFiller(aFramePart: TLMDGradientComplexFramePartKind; var aFiller: TLMDFiller):boolean; virtual;
+  public
+    //CutType: array[TLMDGradientComplexFramePartKind] of TLMDCutType;
+    constructor Create; override;
+    procedure Draw(aTargetBmp: TBitmap; aDestRect: TRect; aPixelFormat: TPixelFormat = pf24bit); overload; override;
+    procedure DrawOuterBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+    procedure DrawInnerBorder(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+    procedure DrawOuterCorners(aTargetBmp: TBitmap; aFiller: TLMDFiller); virtual;
+    procedure DrawInnerCorners(aTargetBmp: TBitmap; aFiller: TLMDFiller); virtual;
+    procedure DrawInnerSpace(aTargetBmp: TBitmap; aFiller: TLMDFiller); override;
+
+    property ModifyFillerFunc: TLMDModifyGradientCFrameFillerFunc read FModifyFillerFunc write FModifyFillerFunc;
+    property OuterCornersFiller: TLMDFiller read FOuterCornersFiller write FOuterCornersFiller;
+    property InnerCornersFiller: TLMDFiller read FInnerCornersFiller write FInnerCornersFiller;
+
+    property TopSpaceWidth;
+    property RightSpaceWidth;
+    property BottomSpaceWidth;
+    property LeftSpaceWidth;
+
+    property VisibleParts: TLMDGradientComplexFramePartKinds read FVisibleParts write FVisibleParts;
+
+    property OuterBorder: TLMDGradientRectFramePart read GetOuterBorder;
+    property InnerSpace: TLMDGradientRectFramePart read GetInnerSpace;
+    property InnerBorder: TLMDGradientRectFramePart read GetInnerBorder;
+  end;
+
+
+implementation
+
+end.

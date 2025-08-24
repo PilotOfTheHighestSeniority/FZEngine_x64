@@ -1,0 +1,728 @@
+unit ElCurrEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElCurrEdit unit
+---------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+12 February, 2008 (EK)
+ - Validation support added;
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  StdCtrls,
+  Forms,
+  Math,
+  Types,
+  Menus,
+  ImgList,
+  Clipbrd,
+  Themes,
+
+  LMDTypes,
+  LMDClass,
+  LMDThemes,
+  LMDUtils,
+  LMDGraph,
+  LMDGraphUtils,
+  LMDElConst,
+  LMDVldBase,
+
+  ElXPThemedControl,
+  ElPopBtn,
+  ElEdits,
+  {$ifndef NO_CALC_IN_CURREDIT}
+  ElCalc,
+  {$endif}
+  ElVCLUtils;
+
+const
+  CURRBTNCOUNT = 2;
+  CURRBTNMIN = 0;
+  CURRBTNMAX = CURRBTNCOUNT - 1;
+  CURRPARTMIN = 1;
+  CURRPARTMAX = 2;
+type
+  TElCurrPartEdit = class(TElEdit)
+  private
+    FIsIntegerPart: boolean;
+    OnPoint: TNotifyEvent;
+    OnLeftPoint: TNotifyEvent;
+    FSaveAlpha: Boolean;
+    FSKey: Word;
+  protected
+    procedure WMNCPaint(var Msg: TWMNCPaint); message WM_NCPAINT;
+    procedure WMChar(var Message: TWMChar); message WM_CHAR;
+    procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMNCCalcSize(var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
+    function GetTextColor: TColor; override;
+  public
+    procedure CopyToClipboard; override;
+    procedure CutToClipboard; override;
+    procedure PasteFromClipboard; override;
+    property SKey:Word read FSKey write FSKey;
+    property SaveAlpha:Boolean read FSaveAlpha write FSaveAlpha;
+  end;
+
+  IntEditClass = TElCurrPartEdit;
+
+  TElCurrencySymbolPosition = (ecsPosLeft, ecsPosRight);
+
+  TElGraphicButtons = array[CURRBTNMIN..CURRBTNMAX] of TElGraphicButton;
+  TElGraphBtnsNotifyEvent = array[CURRBTNMIN..CURRBTNMAX] of TNotifyEvent;
+
+  {$ifndef NO_CALC_IN_CURREDIT}
+  TElCalculatorFormCurrEdit = class(TElCalculatorForm)
+  private
+    fModalResult: integer;
+  end;
+  {$endif}
+
+  TElCurrencyEdit = class(TElXPThemedControl, ILMDValidatedControl)
+  protected
+    FValidator: TLMDValidationEntity;
+    FValidationMsgString: TLMDString;
+    FErrorIndication: Boolean;
+    FOnValidationError: TLMDValidationErrorEvent;
+    FIgnoreReadOnlyState: Boolean;
+    FValueUndefined: Boolean;
+    FUseThousandSeparator: Boolean;
+    FAbsValue: Currency;
+    FDecimalPlaces: Byte;
+    FUseSystemDecimalPlaces: Boolean;
+    FCurrencySymbol: TLMDString;
+    FCurrencySymbolPosition: TElCurrencySymbolPosition;
+    FUseSystemCurrencySymbol: Boolean;
+    FBorderStyle: TBorderStyle;
+    FFlat: boolean;
+    FActiveBorderType: TElFlatBorderType;
+    FInactiveBorderType: TElFlatBorderType;
+    FMouseOver: boolean;
+    FModified: boolean;
+    FDWidth: integer;
+    FSWidth: integer;
+    FBWidth: integer;
+    FSignWidth: integer;
+    FDSWidth: integer;
+    FHideSelection : Boolean;
+    FFocusedSelectColor: TColor;
+    FFocusedSelectTextColor: TColor;
+    FHideSelectColor: TColor;
+    FHideSelectTextColor: TColor;
+
+    FOnChange: TNotifyEvent;
+    FOnMouseEnter: TNotifyEvent;
+    FOnMouseLeave: TNotifyEvent;
+    FBorderSides: TLMDBorderSides;
+
+    FPartEditors: array[CURRPARTMIN..CURRPARTMAX] of IntEditClass;
+    FButtons: TElGraphicButtons;
+    FButtonClicks: TElGraphBtnsNotifyEvent;
+    FEnableSign: Boolean;
+    FSign: Boolean;
+    FNegativeValueTextColor: TColor;
+    FNegativeSignColor: TColor;
+    FHandleDialogKeys: Boolean;
+    FLineBorderActiveColor: TColor;
+    FLineBorderInactiveColor: TColor;
+{$IFDEF LMD_UNICODE}
+    FHint: TLMDString;
+{$ENDIF}
+    FUseDisabledColors: Boolean;
+    {$ifndef NO_CALC_IN_CURREDIT}
+    { Calculator fields}
+    FCalcDlgResetValue: Boolean;
+    fCalcDlgElCalculatorForm: TElCalculatorFormCurrEdit;
+    fCalcDlgModal: Boolean;
+    fCalcDlgButtonGlyphDefault: Boolean;
+
+    fCalcDlgCaption: TCaption;
+    fCalcDlgShowControlButtons: Boolean;
+    fCalcDlgDigitButtonFont: TFont;
+    fCalcDlgMemoryButtonFont: TFont;
+    fCalcDlgOperatorButtonFont: TFont;
+    fCalcDlgServiceButtonFont: TFont;
+    fCalcDlgOnError: TElMathErrorEvent;
+    fCalcDlgOnShow: TNotifyEvent;
+    fCalcDlgOnClose: TNotifyEvent;
+
+    fCalcDlgButtonGlyphOnChange: TNotifyEvent; {saved old event}
+    fCalcDlgOnButtonClick: TNotifyEvent;
+    fCalcDlgOnDeactivate: TElCalcDeactivateEvent;
+    fCalcDlgOnFormShow: TNotifyEvent;
+    fCalcDlgDefZeroValue:Boolean;
+    { End of: Calculator fields}
+    {$endif}
+    FHighlightAlphaLevel: Integer;
+    FLinkedControlPosition: TElLinkCtlPos;
+    FLinkedControl: TControl;
+    FLinkedControlSpacing: Integer;
+    FDisabledColor: TColor;
+    FDisabledFontColor: TColor;
+    FBorderColorDkShadow: TColor;
+    FBorderColorFace: TColor;
+    FBorderColorHighlight: TColor;
+    FBorderColorShadow: TColor;
+    FBorderColorWindow: TColor;
+    FCalcDlgButtonShortcut: TShortcut;
+    FButtonShortCut: TShortCut;
+    FDisplayReadOnlyOptions: TElDisplayOptions;
+
+    function GetButtonIsSwitch: boolean;
+    procedure SetButtonIsSwitch(const Value: boolean);
+    procedure SetCalcDlgDigitButtonFont(const Value: TFont);
+    procedure SetCalcDlgMemoryButtonFont(const Value: TFont);
+    procedure SetCalcDlgOperatorButtonFont(const Value: TFont);
+    procedure SetCalcDlgServiceButtonFont(const Value: TFont);
+
+    function GetBkColor: TColor; virtual;
+    function GetTextColor: TColor; virtual;
+    procedure SetDisplayReadOnlyOptions(const Value: TElDisplayOptions);
+    procedure DisplayOptionsChange(Sender: TObject);
+
+    procedure SetValueUndefined(Value: Boolean); virtual;
+    procedure SetUseThousandSeparator(Value: Boolean);
+    function FracValue(AValue: Currency): string;
+    procedure SetDecimalPlaces(const Value: Byte);
+    procedure SetUseSystemDecimalPlaces(const Value: Boolean);
+    function FindPart(Editor: IntEditClass): integer;
+    procedure SetFlat(const Value: boolean);
+    procedure SetActiveBorderType(const Value: TElFlatBorderType);
+    procedure SetInactiveBorderType(const Value: TElFlatBorderType);
+    procedure SetBorderStyle(Value: TBorderStyle);
+    procedure UpdateFrame;
+    procedure SetModified(Value: boolean);
+    procedure UpdateParts;
+    procedure UpdatePartsWidth;
+    procedure SetCurrencySymbol(const Value: TLMDString);
+    procedure SetUseSystemCurrencySymbol(const Value: Boolean);
+    procedure SetCurrencySymbolPosition(const Value: TElCurrencySymbolPosition);
+    { Buttons Index Properties}
+    function GetButton(Index:Integer):TElGraphicButton;
+    function GetButtonCaption(Index: Integer): TLMDString;
+    function GetButtonColor(Index: Integer): TColor;
+    function GetButtonDown(Index: Integer): Boolean;
+    function GetButtonEnabled(Index: Integer): Boolean;
+    function GetButtonFlat(Index: Integer): Boolean;
+    function GetButtonVisible(Index: Integer): Boolean;
+    function GetButtonWidth(Index: Integer): Integer;
+    function GetButtonUseIcon(Index: Integer): Boolean;
+    function GetButtonGlyph(Index: Integer): TBitmap;
+    function GetButtonHint(Index: Integer): TLMDString;
+    function GetButtonIcon(Index: Integer): TIcon;
+    function GetButtonNumGlyphs(Index: Integer): integer;
+    function GetButtonPopupPlace(Index: Integer): TPopupPlace;
+    function GetButtonPullDownMenu(Index: Integer): TPopupMenu;
+    function GetButtonUseImageList(Index: Integer): Boolean;
+    function GetOnButtonClick(Index: Integer): TNotifyEvent;
+    procedure SetButtonCaption(Index: Integer; Value: TLMDString);
+    procedure SetButtonColor(const Index: Integer; const Value: TColor);
+    procedure SetButtonDown(const Index: Integer; const Value: Boolean);
+    procedure SetButtonEnabled(const Index: Integer; const Value: Boolean);
+    procedure SetButtonFlat(const Index: Integer; const Value: Boolean);
+    procedure SetButtonVisible(const Index: Integer; const Value: Boolean);
+    procedure SetButtonWidth(const Index, Value: Integer);
+    procedure SetButtonUseIcon(const Index: Integer; const Value: Boolean);
+    procedure SetButtonGlyph(const Index: Integer; const Value: TBitmap);
+    procedure SetButtonHint(const Index: Integer; const Value: TLMDString);
+    procedure SetButtonIcon(const Index: Integer; const Value: TIcon);
+    procedure SetButtonNumGlyphs(const Index, Value: integer);
+    procedure SetButtonPopupPlace(const Index: Integer; const Value:
+      TPopupPlace);
+    procedure SetButtonPullDownMenu(const Index: Integer; const Value:
+      TPopupMenu);
+    procedure SetButtonUseImageList(const Index: Integer; const Value: Boolean);
+    procedure SetOnButtonClick(const Index: Integer; const Value: TNotifyEvent);
+      { TNotifyEvent }
+    function GetButtonDisabledImages(Index: Integer): TCustomImageList;
+    function GetButtonDownImages(Index: Integer): TCustomImageList;
+    function GetButtonHotImages(Index: Integer): TCustomImageList;
+    function GetButtonImageList(Index: Integer): TCustomImageList;
+    function GetAlphaButtonDisabledImages(Index: Integer): TCustomImageList;
+    function GetAlphaButtonDownImages(Index: Integer): TCustomImageList;
+    function GetAlphaButtonHotImages(Index: Integer): TCustomImageList;
+    function GetAlphaButtonImageList(Index: Integer): TCustomImageList;
+    function GetButtonImageIndex(Index: Integer): TImageIndex;
+    procedure SetButtonDisabledImages(const Index: Integer; const Value:
+      TCustomImageList);
+    procedure SetButtonDownImages(const Index: Integer; const Value:
+      TCustomImageList);
+    procedure SetButtonHotImages(const Index: Integer; const Value: TCustomImageList);
+    procedure SetButtonImageList(const Index: Integer; const Value: TCustomImageList);
+    procedure SetAlphaButtonDisabledImages(const Index: Integer; const Value:
+      TCustomImageList);
+    procedure SetAlphaButtonDownImages(const Index: Integer; const Value:
+      TCustomImageList);
+    procedure SetAlphaButtonHotImages(const Index: Integer; const Value: TCustomImageList);
+    procedure SetAlphaButtonImageList(const Index: Integer; const Value: TCustomImageList);
+    procedure SetButtonImageIndex(const Index: Integer; const Value:
+      TImageIndex);
+     {Calculator Button}
+    {$ifndef NO_CALC_IN_CURREDIT}
+    procedure SetCalcDlgModal(Value: Boolean);
+    procedure SetCalcDlgButtonGlyphDefault(Value: Boolean);
+    procedure CalcDlgButtonClick(Sender: TObject);
+    procedure CalcDlgButtonGlyph_OnChanged(Sender: TObject);
+    procedure CalcDlg_OnFormClose(Sender: TObject; var Action: TCloseAction);
+    procedure CalcDlg_OnFormDestroy(Sender: TObject);
+    procedure CalcDlg_OnDeactivate(Sender: TObject; var ModalResult: Integer);
+    procedure CalcDlg_bCancelClick(Sender: TObject);
+    procedure CalcDlg_bOKClick(Sender: TObject);
+    function NeedStroredButtonGlyph(const Index: Integer): Boolean;
+    procedure LoadCalcDlgButtonGlyphDefault;
+    procedure CalcDlgFormShow(Sender: TObject);
+    {$endif NO_CALC_IN_CURREDIT}
+    { End of: Buttons Index Properties}
+    procedure ButtonClickTransfer(Sender: TObject);
+    procedure SetBorderSides(Value: TLMDBorderSides);
+    procedure WMNCCalcSize(var Message: TWMNCCalcSize); message WM_NCCALCSIZE;
+    procedure SetEnableSign(const Value: Boolean);
+    function GetSignValue: Currency;
+    procedure SetSign(const Value: Boolean);
+    procedure SetSignValue(const Value: Currency);
+    procedure SetAutoSelect(const Value: Boolean);
+    function GetAutoSelect: Boolean;
+    procedure SetNegativeSignColor(const Value: TColor);
+    procedure SetNegativeValueTextColor(const Value: TColor);
+    procedure SetupPartsFont;
+    function GetReadOnly: Boolean;
+    procedure SetReadOnly(const Value: Boolean);
+    procedure OnEditorClick(Sender: TObject);
+    procedure OnEditorDblClick(Sender: TObject);
+    procedure OnEditorEndDrag(Sender: TObject; Target: TObject; X: Integer; Y:
+      Integer);
+    procedure OnEditorKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure OnEditorMouseDown(Sender: TObject; Button: TMouseButton; Shift:
+      TShiftState; X: Integer; Y: Integer);
+    procedure OnEditorMouseMove(Sender: TObject; Shift: TShiftState; X: Integer;
+      Y: Integer);
+    procedure OnEditorMouseUp(Sender: TObject; Button: TMouseButton; Shift:
+      TShiftState; X: Integer; Y: Integer);
+    procedure OnEditorStartDrag(Sender: TObject; var DragObject: TDragObject);
+    procedure OnEditorKeyPress(Sender: TObject; var Key: Char);
+    procedure OnEditorDragDrop(Sender: TObject; Source: TObject; X: Integer; Y:
+      Integer);
+    procedure OnEditorDragOver(Sender: TObject; Source: TObject; X: Integer; Y:
+      Integer; State: TDragState; var Accept: Boolean);
+
+    function StoreCurrencySymbol: Boolean;
+    function StoreDecimalPlaces: Boolean;
+
+    procedure SetAbsValue(const Value: Currency);
+    procedure DrawFlatBorder(DC: HDC);
+
+    procedure AdjustEditorPositions; virtual;
+
+    procedure CMCtl3DChanged(var Msg: TMessage); message CM_CTL3DCHANGED;
+    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
+    procedure CMEnabledChanged(var Message: TMessage); message
+      CM_ENABLEDCHANGED;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CMSysColorChange(var Message: TMessage); message
+      CM_SYSCOLORCHANGE;
+    procedure CMMouseEnter(var Msg: TMessage); message CM_MOUSEENTER;
+    procedure CMMouseLeave(var Msg: TMessage); message CM_MOUSELEAVE;
+    procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
+    procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
+    procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure PaintBorder;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    procedure CMWinIniChange(var Msg: TWMWinIniChange); message CM_WININICHANGE;
+
+    procedure DoOnChange; dynamic;
+    procedure DoMouseEnter; dynamic;
+    procedure DoMouseLeave; dynamic;
+
+    procedure CreateWindowHandle(const Params: TCreateParams); override;
+    procedure OnEditorChange(Sender: TObject);
+    procedure OnEditorEnter(Sender: TObject);
+    procedure OnEditorExit(Sender: TObject);
+    procedure OnEditorPoint(Sender: TObject);
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure OnEditorLeftPoint(Sender: TObject);
+    procedure OnEditorKeyDown(Sender: TObject; var Key: Word; Shift:
+      TShiftState);
+    function GetThemedElement: TThemedElement; override;
+    procedure SetLineBorderActiveColor(Value: TColor);
+    procedure SetLineBorderInactiveColor(Value: TColor);
+    {$IFDEF LMD_UNICODE}
+    procedure SetHint(Value: TLMDString);
+    procedure CMHintShow(var Message:TCMHintShow); message CM_HINTSHOW;
+    {$ENDIF}
+    procedure SetUseDisabledColors(Value: Boolean);
+    procedure SetUseXPThemes(const Value: Boolean); override;
+    procedure SetFocusedSelectColor(newValue: TColor);
+    procedure SetFocusedSelectTextColor(newValue: TColor);
+    procedure SetHideSelectColor(newValue: TColor);
+    procedure SetHideSelectTextColor(newValue: TColor);
+    function GetHideSelection: Boolean;
+    procedure SetHideSelection(Value: Boolean);
+    procedure SetHighlightAlphaLevel(Value: Integer);
+    procedure UpdateLinkedControl;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetLinkedControlPosition(Value: TElLinkCtlPos);
+    procedure SetLinkedControl(Value: TControl);
+    procedure SetLinkedControlSpacing(Value: Integer);
+    procedure SetDisabledColor(Value: TColor);
+    procedure SetDisabledFontColor(Value: TColor);
+    function GetButtonThinFrame(Index: Integer): Boolean;
+    procedure SetButtonThinFrame(Index: Integer; Value: Boolean);
+    function GetButtonOldStyled(Index: Integer): Boolean;
+    procedure SetButtonOldStyled(Index: Integer; Value: Boolean);
+    function GetButtonShowBorder(Index: Integer): Boolean;
+    procedure SetButtonShowBorder(Index: Integer; Value: Boolean);
+    procedure SetBorderColorDkShadow(Value: TColor);
+    procedure SetBorderColorFace(Value: TColor);
+    procedure SetBorderColorHighlight(Value: TColor);
+    procedure SetBorderColorShadow(Value: TColor);
+    procedure SetBorderColorWindow(Value: TColor);
+    procedure KeyDown(var Key : Word; Shift : TShiftState); override;
+    procedure SetValidationMsgString(val : TLMDString);
+    function GetValidationMsgString : TLMDString;
+    function GetControl : TControl;
+    function GetControlBackBrush : TBrush;
+    function GetControlFont : TFont;
+    function GetValueToValidate: TLMDString;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Paint; override;
+    procedure Loaded; override;
+    function SupportsDefaultIndication: boolean;
+    property ControlFont : TFont read GetControlFont;
+    property ControlBackBrush : TBrush read GetControlBackBrush;
+    procedure RespondToError(ErrorLevel: TLMDErrorLevel);
+    procedure SetValidator(Validator:TLMDValidationEntity);
+    function GetValidator: TLMDValidationEntity;
+
+    property MouseOver: boolean read FMouseOver;
+    property Modified: boolean read FModified write SetModified;
+    property AbsoluteValue: Currency read FAbsValue write SetAbsValue;
+
+    property Buttons[Index:Integer]: TElGraphicButton read GetButton;
+  published
+{$IFDEF LMD_UNICODE}
+    property Hint: TLMDString read FHint write SetHint;
+{$ENDIF}
+    property ValidationMsgString : TLMDString read GetValidationMsgString write SetValidationMsgString;
+    property Validator: TLMDValidationEntity read GetValidator write SetValidator;
+    property OnValidationError: TLMDValidationErrorEvent read FOnValidationError write FOnValidationError;
+    property DisplayReadOnlyOptions: TElDisplayOptions read FDisplayReadOnlyOptions write SetDisplayReadOnlyOptions;
+    property ValueUndefined: Boolean read FValueUndefined write SetValueUndefined default false;
+    property UseThousandSeparator: Boolean read FUseThousandSeparator write SetUseThousandSeparator default false;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly default False;
+    property AutoSelect: Boolean read GetAutoSelect write SetAutoSelect default
+      True;
+    property ButtonIsSwitch: boolean read GetButtonIsSwitch write SetButtonIsSwitch;
+    property Value: Currency read GetSignValue write SetSignValue;
+    property Sign: Boolean read FSign write SetSign stored false;
+    property EnableSign: Boolean read FEnableSign write SetEnableSign default
+      False;
+
+    property NegativeSignColor: TColor read FNegativeSignColor write
+      SetNegativeSignColor default clNone;
+    property NegativeValueTextColor: TColor read FNegativeValueTextColor write
+      SetNegativeValueTextColor default clNone;
+
+    property DecimalPlaces: Byte read FDecimalPlaces write SetDecimalPlaces
+      stored StoreDecimalPlaces;
+    property UseSystemDecimalPlaces: Boolean read FUseSystemDecimalPlaces write
+      SetUseSystemDecimalPlaces default True;
+
+    property CurrencySymbol: TLMDString read FCurrencySymbol write
+    SetCurrencySymbol stored StoreCurrencySymbol;
+    property CurrencySymbolPosition: TElCurrencySymbolPosition read
+      FCurrencySymbolPosition write SetCurrencySymbolPosition stored
+      StoreCurrencySymbol default ecsPosRight;
+    property UseSystemCurrencySymbol: Boolean read FUseSystemCurrencySymbol write
+      SetUseSystemCurrencySymbol default False;
+
+    property ButtonCaption: TLMDString index 0 read GetButtonCaption write
+      SetButtonCaption;
+    property ButtonColor: TColor index 0 read GetButtonColor write SetButtonColor
+      default clBtnFace;
+    property ButtonDown: Boolean index 0 read GetButtonDown write SetButtonDown
+      default false;
+    property ButtonEnabled: Boolean index 0 read GetButtonEnabled write
+      SetButtonEnabled default true;
+    property ButtonFlat: Boolean index 0 read GetButtonFlat write SetButtonFlat
+      default false;
+    property ButtonUseIcon: Boolean index 0 read GetButtonUseIcon write
+      SetButtonUseIcon default false;
+    property ButtonVisible: Boolean index 0 read GetButtonVisible write
+      SetButtonVisible default false;
+    property ButtonWidth: Integer index 0 read GetButtonWidth write
+      SetButtonWidth default 15;
+    property ButtonGlyph: TBitmap index 0 read GetButtonGlyph write
+      SetButtonGlyph;
+    property ButtonHint: TLMDString index 0 read GetButtonHint write SetButtonHint;
+    property ButtonIcon: TIcon index 0 read GetButtonIcon write SetButtonIcon;
+    property ButtonNumGlyphs: integer index 0 read GetButtonNumGlyphs write
+      SetButtonNumGlyphs default 1;
+    {$ifndef NO_CALC_IN_CURREDIT}
+    property CalcDlgButtonCaption: TLMDString index 1 read GetButtonCaption write
+      SetButtonCaption;
+    property CalcDlgButtonColor: TColor index 1 read GetButtonColor write
+      SetButtonColor default clBtnFace;
+    property CalcDlgButtonEnabled: Boolean index 1 read GetButtonEnabled write
+      SetButtonEnabled default true;
+    property CalcDlgButtonUseIcon: Boolean index 1 read GetButtonUseIcon write
+      SetButtonUseIcon default false;
+    property CalcDlgButtonVisible: Boolean index 1 read GetButtonVisible write
+      SetButtonVisible default false;
+    property CalcDlgButtonWidth: Integer index 1 read GetButtonWidth write
+      SetButtonWidth default 15;
+    property CalcDlgButtonGlyph: TBitmap index 1 read GetButtonGlyph write
+      SetButtonGlyph stored NeedStroredButtonGlyph;
+    property CalcDlgButtonHint: TLMDString index 1 read GetButtonHint write
+      SetButtonHint;
+    property CalcDlgButtonIcon: TIcon index 1 read GetButtonIcon write
+      SetButtonIcon;
+    property CalcDlgButtonNumGlyphs: integer index 1 read GetButtonNumGlyphs
+      write SetButtonNumGlyphs default 1;
+    property CalcDlgButtonUseImageList: Boolean index 1 read
+      GetButtonUseImageList write SetButtonUseImageList default false;
+    property CalcDlgButtonImages: TCustomImageList index 1 read GetButtonImageList
+      write SetButtonImageList;
+    property CalcDlgButtonDownImages: TCustomImageList index 1 read GetButtonDownImages
+      write SetButtonDownImages;
+    property CalcDlgButtonHotImages: TCustomImageList index 1 read GetButtonHotImages
+      write SetButtonHotImages;
+    property CalcDlgButtonDisabledImages: TCustomImageList index 1 read
+      GetButtonDisabledImages write SetButtonDisabledImages;
+    property CalcDlgButtonAlphaForImages: TCustomImageList index 1 read GetAlphaButtonImageList
+      write SetAlphaButtonImageList;
+    property CalcDlgButtonAlphaForDownImages: TCustomImageList index 1 read GetAlphaButtonDownImages
+      write SetAlphaButtonDownImages;
+    property CalcDlgButtonAlphaForHotImages: TCustomImageList index 1 read GetAlphaButtonHotImages
+      write SetAlphaButtonHotImages;
+    property CalcDlgButtonAlphaForDisabledImages: TCustomImageList index 1 read
+      GetAlphaButtonDisabledImages write SetAlphaButtonDisabledImages;
+    property CalcDlgButtonImageIndex: TImageIndex index 1 read
+      GetButtonImageIndex write SetButtonImageIndex;
+    property CalcDlgOnButtonClick: TNotifyEvent read fCalcDlgOnButtonClick write
+      fCalcDlgOnButtonClick;
+    property CalcDlgButtonGlyphDefault: Boolean read fCalcDlgButtonGlyphDefault
+      write SetCalcDlgButtonGlyphDefault default True;
+    property CalcDlgModal: Boolean read fCalcDlgModal write SetCalcDlgModal
+      default False;
+    property CalcDlgMemoryButtonFont: TFont read fCalcDlgMemoryButtonFont write
+      SetCalcDlgMemoryButtonFont;
+    property CalcDlgDigitButtonFont: TFont read fCalcDlgDigitButtonFont write
+      SetCalcDlgDigitButtonFont;
+    property CalcDlgOperatorButtonFont: TFont read fCalcDlgOperatorButtonFont
+      write SetCalcDlgOperatorButtonFont;
+    property CalcDlgServiceButtonFont: TFont read fCalcDlgServiceButtonFont write
+      SetCalcDlgServiceButtonFont;
+    property CalcDlgCaption: TCaption read fCalcDlgCaption write
+      fCalcDlgCaption;
+    property CalcDlgOnError: TElMathErrorEvent read fCalcDlgOnError write
+      fCalcDlgOnError;
+    property CalcDlgOnShow: TNotifyEvent read fCalcDlgOnShow write
+      fCalcDlgOnShow;
+    property CalcDlgOnClose: TNotifyEvent read fCalcDlgOnClose write
+      fCalcDlgOnClose;
+    property CalcDlgOnDeactivate: TElCalcDeactivateEvent read
+      fCalcDlgOnDeactivate write fCalcDlgOnDeactivate;
+    property CalcDlgShowControlButtons: Boolean read fCalcDlgShowControlButtons
+      write fCalcDlgShowControlButtons default true;
+    property CalcDlgDefZeroValue: Boolean read fCalcDlgDefZeroValue write
+      fCalcDlgDefZeroValue default True;
+    property CalcDlgResetValue: Boolean read FCalcDlgResetValue write
+      FCalcDlgResetValue default False;
+    {$endif}
+    property ButtonPopupPlace: TPopupPlace index 0 read GetButtonPopupPlace write
+      SetButtonPopupPlace default ppDown;
+    property ButtonPullDownMenu: TPopupMenu index 0 read GetButtonPullDownMenu
+      write SetButtonPullDownMenu;
+{     property CalcDlgButtonPullDownMenu : TPopupMenu index 1 read GetButtonPullDownMenu write SetButtonPullDownMenu;}
+    property ButtonUseImageList: Boolean index 0 read GetButtonUseImageList write
+      SetButtonUseImageList default false;
+    property ButtonImages: TCustomImageList index 0 read GetButtonImageList write
+      SetButtonImageList;
+    property ButtonDownImages: TCustomImageList index 0 read GetButtonDownImages write
+      SetButtonDownImages;
+    property ButtonHotImages: TCustomImageList index 0 read GetButtonHotImages write
+      SetButtonHotImages;
+    property ButtonDisabledImages: TCustomImageList index 0 read
+      GetButtonDisabledImages write SetButtonDisabledImages;
+    property ButtonAlphaForImages: TCustomImageList index 0 read GetAlphaButtonImageList write
+      SetAlphaButtonImageList;
+    property ButtonAlphaForDownImages: TCustomImageList index 0 read GetAlphaButtonDownImages write
+      SetAlphaButtonDownImages;
+    property ButtonAlphaForHotImages: TCustomImageList index 0 read GetAlphaButtonHotImages write
+      SetAlphaButtonHotImages;
+    property ButtonAlphaForDisabledImages: TCustomImageList index 0 read
+      GetAlphaButtonDisabledImages write SetAlphaButtonDisabledImages;
+    property ButtonImageIndex: TImageIndex index 0 read GetButtonImageIndex write
+      SetButtonImageIndex default -1;
+    property OnButtonClick: TNotifyEvent index 0 read GetOnButtonClick write
+      SetOnButtonClick;
+    property BorderStyle: TBorderStyle read FBorderStyle write SetBorderStyle
+      default bsSingle;
+    property Flat: boolean read FFlat write SetFlat default false;
+    property ActiveBorderType: TElFlatBorderType read FActiveBorderType write
+      SetActiveBorderType default fbtSunken;
+    property InactiveBorderType: TElFlatBorderType read FInactiveBorderType write
+      SetInactiveBorderType default fbtSunkenOuter;
+    property BorderSides: TLMDBorderSides read FBorderSides write SetBorderSides;
+    property HandleDialogKeys: Boolean read FHandleDialogKeys write
+      FHandleDialogKeys default False;
+    property LineBorderActiveColor: TColor read FLineBorderActiveColor write
+      SetLineBorderActiveColor;
+    property LineBorderInactiveColor: TColor read FLineBorderInactiveColor write
+      SetLineBorderInactiveColor;
+    property UseDisabledColors: Boolean read FUseDisabledColors write
+      SetUseDisabledColors default false;
+    property HideSelection: Boolean read GetHideSelection write SetHideSelection default True;
+    property FocusedSelectColor: TColor read FFocusedSelectColor write
+        SetFocusedSelectColor default clHighlight;
+    property FocusedSelectTextColor: TColor read FFocusedSelectTextColor write
+        SetFocusedSelectTextColor default clHighlightText;
+    property HideSelectColor: TColor read FHideSelectColor write SetHideSelectColor
+        default clBtnFace;
+    property HideSelectTextColor: TColor read FHideSelectTextColor write
+        SetHideSelectTextColor default LMDElHideSelectTextColor;
+    property HighlightAlphaLevel: Integer read FHighlightAlphaLevel write
+        SetHighlightAlphaLevel default 255;
+    property LinkedControlPosition: TElLinkCtlPos read FLinkedControlPosition write
+        SetLinkedControlPosition default lcpTopLeft;
+    property LinkedControl: TControl read FLinkedControl write SetLinkedControl;
+    property LinkedControlSpacing: Integer read FLinkedControlSpacing write
+        SetLinkedControlSpacing default 0;
+    property DisabledColor: TColor read FDisabledColor write SetDisabledColor
+        default clBtnFace;
+    property DisabledFontColor: TColor read FDisabledFontColor write
+        SetDisabledFontColor default clGrayText;
+    property ButtonThinFrame: Boolean index 0 read GetButtonThinFrame write
+        SetButtonThinFrame default false;
+    property CalcDlgButtonFlat: Boolean index 1 read GetButtonFlat write
+        SetButtonFlat default false;
+    property CalcDlgButtonThinFrame: Boolean index 1 read GetButtonThinFrame write
+        SetButtonThinFrame default false;
+    property ButtonOldStyled: Boolean index 0 read GetButtonOldStyled write
+        SetButtonOldStyled default false;
+    property CalcDlgButtonOldStyled: Boolean index 1 read GetButtonOldStyled write
+        SetButtonOldStyled default false;
+    property ButtonShowBorder: Boolean index 0 read GetButtonShowBorder write
+        SetButtonShowBorder default false;
+    property CalcDlgButtonShowBorder: Boolean index 1 read GetButtonShowBorder
+        write SetButtonShowBorder default false;
+    property BorderColorDkShadow: TColor read FBorderColorDkShadow write
+        SetBorderColorDkShadow default cl3DDkShadow;
+    property BorderColorFace: TColor read FBorderColorFace write SetBorderColorFace
+        default clBtnFace;
+    property BorderColorHighlight: TColor read FBorderColorHighlight write
+        SetBorderColorHighlight default clBtnHighlight;
+    property BorderColorShadow: TColor read FBorderColorShadow write
+        SetBorderColorShadow default clBtnShadow;
+    property BorderColorWindow: TColor read FBorderColorWindow write
+        SetBorderColorWindow default clWindow;
+
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+
+    property Anchors;
+
+    property Color;
+
+    property Constraints;
+
+    property Ctl3D;
+    property DragCursor;
+
+    property DragKind;
+
+    property DragMode;
+    property Enabled;
+    property Font;
+    property ParentColor default false;
+    property ParentCtl3D;
+    property ParentFont;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop default true;
+    property Visible;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property OnClick;
+
+    property OnContextPopup;
+
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+
+    property OnEndDock;
+    property OnEndDrag;
+
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+
+    property OnStartDrag;
+    property CalcDlgButtonShortcut: TShortcut read FCalcDlgButtonShortcut write
+        FCalcDlgButtonShortcut default 32808;
+    property ButtonShortCut: TShortCut read FButtonShortCut write FButtonShortCut;
+  end;
+
+implementation
+
+end.

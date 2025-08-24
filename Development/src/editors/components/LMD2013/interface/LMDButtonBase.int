@@ -1,0 +1,137 @@
+unit LMDButtonBase;
+{$I lmdcmps.Inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDButtonBase unit (RM / JH)
+----------------------------
+Base unit with common button helpers
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Graphics, LMDGraph;
+
+const
+  BDF_ROUNDED=$1;
+  BDF_FOCUSED=$2;
+  BDF_SPEEDBUTTON=$4;
+  BDF_EXTDOWNSTYLE=$8;
+  BDF_MIDDLE=$10;
+  BDF_DEFAULT=$20;
+  BDF_MOUSEOVER=$40;
+  BDF_SPLIT=$80;
+  BDF_SPLITPARTTWO=$100;
+  // 7.0
+  BDF_CTLXP=$200;
+
+  LMDBTNTIMERBORDER=0;
+  LMDBTNTIMERREPEATED=1;
+
+type
+  {****************************************************************************}
+  {* Standard Buttons
+  {****************************************************************************}
+  {Buttons}
+  TLMDButtonState=(bsUp, bsDisabledUp, bsMouseOver, bsOptionSet, bsDown,
+                   bsDragOver, bsDropDownOpen, bsDisabledDown, bsDefaultEd);
+
+  TLMDUserButtonStyle=(//ubsAutoDetect,      // non-flat standard framed button, CtlXP: Standard button
+                       ubsWin31,           // framed button, Win 31 style, CTLXP: standard button
+                       ubsWin40,           // framed button, Win 40 style, CTLXP: standard button
+                       ubsDelphi,          // framed button, Delphi style, CTLXP: standard button
+                       ubsDelphiFlat,      // flat button, Delphi 1.0 Style, CTLXP: Tool button
+                       ubsFlat,            // flat button, CTLXP: Tool button
+                       ubsFlatUnColored,   // flat button without hot state, CTLXP: Tool button
+                       ubsNavigator,       // flat button like ubsDelphiFlat, without hot state, CTLXP: Tool button
+                       ubsExplorer,         // like ubsFlatUnColored, but transparent
+                       ubsExplorerColored,  // like ubsflat, but transparent
+                       ubsIntegrated,       // for use in other controls
+                       ubsCombo,            // New in 7.0
+                       ubsOffice,           // Office XP like button CTLXP: Tool button
+                       ubsOfficeTransp,     // Office XP like button, transparent
+                       ubsWin40Ext          // like Win40, but with hotstate in frame
+                       //ubsWinXP,      //AutoDetect with CTLXP
+                       //ubsWinXPCombo, //ubsCombo + CTLXP
+                       //ubsWinXPTool   //ubsExplorer/ExplorerColored etc. + CTLXP
+                       );
+
+type
+  TLMDGlyphKind=(gkCustom, gkEllipsis, gkFile, gkFolder, gkCalculator,
+                 gkCalender, gkSearch, gkColor, gkFont);
+
+  {-> for TLMDButtonLayout}
+  TLMDArrowPosition=(apRightText, apLeftText, apRightGlyph, apLeftGlyph);
+
+  {TLMDUserButtonStyle=(ubsAutoDetect, ubsWin31, ubsWin40, ubsDelphi);}
+  TLMDNormalButtonStyle=(nbsAutoDetect, nbsWin31, nbsWin40);
+
+  // required globally
+const
+  TLMDNormalBtnStyleString : array[TLMDNormalButtonStyle] of string = ('','nbsWin31', 'nbsWin40');
+
+type
+  {****************************************************************************}
+  {* MultiMedia Buttons }
+  {****************************************************************************}
+  TLMDButtonFace=class(TObject);
+
+  //4.0
+  TLMDButtonFaceIndex=packed record
+    ListIndex, ImageIndex:Word;
+  end;
+
+  TLMDButtonFaceIndices=array[TLMDButtonState] of TLMDButtonFaceIndex;
+
+  // small helper
+  // ---------------------------------------------------------------------------
+  function LMDGetButtonBevel(Style:TLMDUserButtonStyle; State:TLMDButtonState):Byte;
+  function LMDIsXPToolButton(const Value:TLMDUserButtonStyle):Boolean;
+
+  // MMButton
+  function LMDMMReturnFaceIndex(ListIndex,ImageIndex:Integer):TLMDButtonFaceIndex;
+  procedure LMDMMSynchronize(var aValue:TLMDButtonFaceIndices; HotState:Boolean=false);
+  procedure LMDMMInitFace(var aValue:TLMDButtonFaceIndices);
+  // 7.01
+  procedure LMDMMCopyFace(var aTarget:TLMDButtonFaceIndices; aSource:TLMDButtonFaceIndices);
+
+  // helper method for automatic conversion of older button styles
+  procedure LMDButtonReadExtStyle(Reader: TReader; var aExtStyle:TLMDUserButtonStyle; var aXP:Boolean);
+
+implementation
+
+end.

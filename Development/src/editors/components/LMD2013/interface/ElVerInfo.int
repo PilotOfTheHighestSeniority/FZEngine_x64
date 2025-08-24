@@ -1,0 +1,79 @@
+unit ElVerInfo;
+{$I lmdcmps.inc}
+{
+  ##############################################################################
+  # Author:             LMD Innovative ()
+  # Created:
+  # Description:
+  # State:              release
+  # Comments:
+  #---------------------------------- CHANGES ----------------------------------
+  # Author:
+  # Date:
+  # Description:
+  # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  # Author:
+  # Date:
+  # Description:
+  ##############################################################################
+}
+
+interface
+
+uses
+  ElComponent, LMDProcs, SysUtils, Windows, Classes, ShellAPI, LMDTypes;
+
+Type
+  TVersionAttribute = (vaDebug, vaPatched, vaPreRelease, vaPrivateBuild, vaSpecialBuild);
+  TVersionAttributes = set of TVersionAttribute;
+
+  TElVersionInfo = class(TElComponent)
+  private
+    FBuffer: TLMDString;
+    FFileName: TLMDString;
+    FFixedFileInfo: PVSFixedFileInfo;
+    FLanguage: TLMDString;
+    function GetAttributes: TVersionAttributes;
+    function GetBuild: integer;
+    function GetLanguage: TLMDString;
+    function GetMajorVersion: integer;
+    function GetMinorVersion: integer;
+    function GetPredefined(Index: integer): TLMDString;
+    function GetRelease: integer;
+    function GetValue(const AName: TLMDString): TLMDString;
+    function GetIsVerinfoExists: Boolean;
+    procedure SetAttributes(const Value: TVersionAttributes);
+    //procedure SetDummy(const Value: TLMDString);
+    procedure SetDummyEx(Index: integer; const Value: TLMDString);
+    procedure SetFileName(const Value: TLMDString);
+    procedure SetDummyInt(const Value: integer);
+    function StoreFileName: boolean;
+    procedure SetLanguage(const Value: TLMDString);
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Refresh;
+    property Values[const Name: TLMDString]: TLMDString read GetValue; default;
+  published
+    property IsVerinfoExists: boolean read GetIsVerinfoExists stored False;
+    property Attributes: TVersionAttributes read GetAttributes write SetAttributes stored False;
+    property Build: integer read GetBuild write SetDummyInt stored False;
+    property Comments: TLMDString index 9 read GetPredefined write SetDummyEx stored False;
+    property CompanyName: TLMDString index 0 read GetPredefined write SetDummyEx stored False;
+    property FileDescription: TLMDString index 1 read GetPredefined write SetDummyEx stored False;
+    property FileName: TLMDString read FFileName write SetFileName stored StoreFileName;
+    property FileVersion: TLMDString index 2 read GetPredefined write SetDummyEx stored False;
+    property InternalName: TLMDString index 3 read GetPredefined write SetDummyEx stored False;
+    property Language: TLMDString read GetLanguage write SetLanguage stored False;
+    property LegalCopyright: TLMDString index 4 read GetPredefined write SetDummyEx stored False;
+    property LegalTrademarks: TLMDString index 5 read GetPredefined write SetDummyEx stored False;
+    property MajorVersion: integer read GetMajorVersion write SetDummyInt stored False;
+    property MinorVersion: integer read GetMinorVersion write SetDummyInt stored False;
+    property OriginalFilename: TLMDString index 6 read GetPredefined write SetDummyEx stored False;
+    property ProductName: TLMDString index 7 read GetPredefined write SetDummyEx stored False;
+    property ProductVersion: TLMDString index 8 read GetPredefined write SetDummyEx stored False;
+    property Release: integer read GetRelease write SetDummyInt stored False;
+  end;
+
+implementation
+
+end.

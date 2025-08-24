@@ -1,0 +1,417 @@
+unit ElShellUtils;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElShellUtils unit
+-----------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  ComObj,
+  ActiveX,
+  ShellAPI,
+  Registry,
+  Graphics,
+  ShlObj,
+  CommCtrl,
+  Controls,
+  ImgList,
+  Classes,
+  SysUtils,
+  Forms,
+  Types,
+
+  LMDTypes,
+  LMDDebugUnit,
+  LMDObjectList,
+  LMDProcs,
+  LMDSysIn,
+  {$ifdef LMD_UNICODE}
+  LMDUnicode,
+  {$endif}
+  LMDStrings,
+
+  ElVCLUtils;
+
+{HPPEMIT '#include "ElInprocHookAPI.hpp"'}
+
+type
+
+  TShellFolders =
+     (sfoDesktopExpanded,sfoDesktop,sfoPrograms, sfoControlPanel,
+      sfoPrinters,sfoPersonal,sfoFavorites,sfoStartup, sfoRecent,
+      sfoSendto,sfoRecycleBin,sfoStartMenu,sfoDesktopDirectory,
+      sfoMyComputer,
+      sfoNetwork,sfoNetworkNeighborhood,sfoFonts,sfoTemplates,
+      // sfoCommon is available starting from NT 4
+      sfoCommonStartMenu, sfoCommonPrograms, sfoCommonStartup,
+      sfoCommonDesktopDirectory, sfoAppData, sfoPrintHood,
+
+      // other:
+      sfoLocalAppData, sfoAltStartUp, sfoCommonAltStartUp, sfoCommonFavorites,
+      sfoInternetCache, sfoCookies, sfoHistory, sfoCommonAppData, sfoWindows,
+      sfoSystem, sfoProgramFiles, sfoMyPictures, sfoProfile, sfoSystemX86,
+      sfoProgramFilesX86, sfoProgramFilesCommon, sfoProgramFilesCommonX86,
+      sfoCommonTemplates, sfoCommonDocuments, sfoCommonAdminTools, sfoAdminTools,
+
+      sfoCustom);
+
+  TShellAttr = Cardinal;
+
+{EN Add HPPEMIT instructions for CBUILDER}
+{$HPPEMIT '#ifndef NO_WIN32_LEAN_AND_MEAN'}
+{$HPPEMIT 'typedef UNALIGNED _ITEMIDLIST * LPITEMIDLIST;'}
+{$HPPEMIT 'typedef const UNALIGNED _ITEMIDLIST * LPCITEMIDLIST;'}
+{$ifndef lmdcomp11}
+{$HPPEMIT 'typedef struct _STRRET'}
+{$HPPEMIT '{'}
+{$HPPEMIT '    UINT uType; // One of the STRRET_* values'}
+{$HPPEMIT '    union'}
+{$HPPEMIT '    {'}
+{$HPPEMIT '        LPWSTR          pOleStr;        // must be freed by caller of GetDisplayNameOf'}
+{$HPPEMIT '        LPSTR           pStr;           // NOT USED'}
+{$HPPEMIT '        UINT            uOffset;        // Offset into SHITEMID'}
+{$HPPEMIT '        char            cStr[MAX_PATH]; // Buffer to fill in (ANSI)'}
+(*$HPPEMIT '    } DUMMYUNIONNAME;'*)
+(*$HPPEMIT '} STRRET, *LPSTRRET;'*)
+
+{$HPPEMIT 'typedef struct {}
+{$HPPEMIT '    GUID fmtid;'}
+{$HPPEMIT '    DWORD pid;'}
+(*$HPPEMIT '} SHCOLUMNID, *LPSHCOLUMNID;'*)
+
+{$HPPEMIT 'typedef const SHCOLUMNID* LPCSHCOLUMNID;'}
+
+{$HPPEMIT 'typedef SHCOLUMNID *PShColumnID;'}
+
+{$HPPEMIT 'typedef struct _SHELLDETAILS'}
+(*$HPPEMIT '{'*)
+{$HPPEMIT '    int     fmt;            // LVCFMT_* value (header only)'}
+{$HPPEMIT '    int     cxChar;         // Number of "average" characters (header only)'}
+{$HPPEMIT '    STRRET  str;            // String information'}
+(*$HPPEMIT '} SHELLDETAILS, *LPSHELLDETAILS;'*)
+{$endif}
+
+{$HPPEMIT 'typedef _SHELLDETAILS *PShellDetails;'}
+
+{$HPPEMIT 'typedef _SHELLDETAILS  TShellDetails;'}
+
+{$ifndef lmdcomp11}
+{$HPPEMIT 'DECLARE_INTERFACE_(IShellFolder, IUnknown)'}
+{$HPPEMIT '{'}
+{$HPPEMIT '    // *** IUnknown methods ***'}
+{$HPPEMIT '    STDMETHOD(QueryInterface) (THIS_ REFIID riid, void **ppv) PURE;'}
+{$HPPEMIT '    STDMETHOD_(ULONG,AddRef) (THIS)  PURE;'}
+{$HPPEMIT '    STDMETHOD_(ULONG,Release) (THIS) PURE;'}
+{$HPPEMIT ''}
+{$HPPEMIT '    // *** IShellFolder methods ***'}
+{$HPPEMIT '    STDMETHOD(ParseDisplayName)(THIS_ HWND hwnd, LPBC pbc, LPOLESTR pszDisplayName,'}
+{$HPPEMIT '                                ULONG *pchEaten, LPITEMIDLIST *ppidl, ULONG *pdwAttributes) PURE;'}
+{$HPPEMIT ''}
+{$HPPEMIT '    STDMETHOD(EnumObjects)(THIS_ HWND hwnd, DWORD grfFlags, IEnumIDList **ppenumIDList) PURE;'}
+{$HPPEMIT ''}
+{$HPPEMIT '    STDMETHOD(BindToObject)(THIS_ LPCITEMIDLIST pidl, LPBC pbc, REFIID riid, void **ppv) PURE;'}
+{$HPPEMIT '    STDMETHOD(BindToStorage)(THIS_ LPCITEMIDLIST pidl, LPBC pbc, REFIID riid, void **ppv) PURE;'}
+{$HPPEMIT '    STDMETHOD(CompareIDs)(THIS_ LPARAM lParam, LPCITEMIDLIST pidl1, LPCITEMIDLIST pidl2) PURE;'}
+{$HPPEMIT '    STDMETHOD(CreateViewObject)(THIS_ HWND hwndOwner, REFIID riid, void **ppv) PURE;'}
+{$HPPEMIT '    STDMETHOD(GetAttributesOf)(THIS_ UINT cidl, LPCITEMIDLIST * apidl, ULONG * rgfInOut) PURE;'}
+{$HPPEMIT '    STDMETHOD(GetUIObjectOf)(THIS_ HWND hwndOwner, UINT cidl, LPCITEMIDLIST * apidl,'}
+{$HPPEMIT '                             REFIID riid, UINT * prgfInOut, void **ppv) PURE;'}
+{$HPPEMIT '    STDMETHOD(GetDisplayNameOf)(THIS_ LPCITEMIDLIST pidl, DWORD uFlags, LPSTRRET lpName) PURE;'}
+{$HPPEMIT '    STDMETHOD(SetNameOf)(THIS_ HWND hwnd, LPCITEMIDLIST pidl, LPCOLESTR pszName,'}
+{$HPPEMIT '                         DWORD uFlags, LPITEMIDLIST *ppidlOut) PURE;'}
+(*$HPPEMIT '};'*)
+{$endif}
+
+{$HPPEMIT 'typedef IShellFolder * LPSHELLFOLDER;'}
+
+{$HPPEMIT 'typedef int (CALLBACK* BFFCALLBACK)(HWND hwnd, UINT uMsg, LPARAM lParam, LPARAM lpData);}
+
+(*$HPPEMIT 'typedef struct _browseinfoA {*)
+{$HPPEMIT '    HWND        hwndOwner;}
+{$HPPEMIT '    LPCITEMIDLIST pidlRoot;}
+{$HPPEMIT '    LPSTR        pszDisplayName; // Return display name of item selected.}
+{$HPPEMIT '    LPCSTR       lpszTitle;      // text to go in the banner over the tree.}
+{$HPPEMIT '    UINT         ulFlags;      // Flags that control the return stuff}
+{$HPPEMIT '    BFFCALLBACK  lpfn;}
+{$HPPEMIT '    LPARAM       lParam;     // extra info that's passed back in callbacks}
+{$HPPEMIT '    int          iImage;     // output var: where to return the Image index.}
+(*$HPPEMIT '} BROWSEINFOA, *PBROWSEINFOA, *LPBROWSEINFOA;*)
+
+(*$HPPEMIT 'typedef struct _browseinfoW {*)
+{$HPPEMIT '    HWND        hwndOwner;}
+{$HPPEMIT '    LPCITEMIDLIST pidlRoot;}
+{$HPPEMIT '    LPWSTR        pszDisplayName; // Return display name of item selected.}
+{$HPPEMIT '    LPCWSTR       lpszTitle;      // text to go in the banner over the tree.}
+{$HPPEMIT '    UINT         ulFlags;      // Flags that control the return stuff}
+{$HPPEMIT '    BFFCALLBACK  lpfn;}
+{$HPPEMIT '    LPARAM       lParam;     // extra info that's passed back in callbacks}
+{$HPPEMIT '    int          iImage;     // output var: where to return the Image index.}
+(*$HPPEMIT '} BROWSEINFOW, *PBROWSEINFOW, *LPBROWSEINFOW;*)
+
+{$HPPEMIT '#endif'}
+{$HPPEMIT 'DECLARE_DINTERFACE_TYPE(IEnumExtraSearch);'}
+{END HPPEMIT instructions for CBUILDER}
+
+function  GetParentPIDL(PIDL: PItemIDList): PItemIDList;
+function  GetOwnPIDL(PIDL: PItemIDList): PItemIDList;
+function  GetItemIDOnly(PIDL: PItemIDList): PItemIDList;
+function GetNextItemID(PIDL: PItemIDList): PItemIDList;
+function  GetEmptyPIDL: PItemIDList;
+function  PIDLContainsAt(PIDL, SubPIDL: PItemIDList; Pos: Integer): Boolean;
+function  PIDLStartsWith(PIDL, SubPIDL: PItemIDList): Boolean;
+function GetLastPIDL(PIDL: PItemIDList): PItemIDList;
+function GetDesktopFolder: IShellFolder;
+function GetShellMalloc: IMalloc;
+function GetShellFolder(PIDL: PItemIDList): IShellFolder;
+function GetParentFolder(PIDL: PItemIDList): IShellFolder;
+function GetPIDLTypeName(PIDL: PItemIDList): TLMDString;
+
+function  AppendPIDL(ParentPIDL, ChildPIDL: PItemIDList): PItemIDList;
+function  ClonePIDL(PIDL: PItemIDList): PItemIDList;
+function  GetFolderPIDL(FolderID: TShellFolders; const CustomName: TLMDString): PItemIDList;
+function GetFolderPIDL2(FolderID: TShellFolders; const CustomName: TLMDString): PItemIDList;
+function  CalcPIDLSize(PIDL: PItemIDList): Integer;
+function  CompareIDLists(IDList1, IDList2: PItemIDList): Boolean;
+procedure FreeIDList(var PIDL: PItemIDList);
+function  GetPathFromPIDL(PIDL: PItemIDList; var Path: TLMDString): Boolean;
+function  GetPathFromPIDL2(PIDL: PItemIDList): TLMDString;
+function  GetPIDLFromPath(const Path: TLMDString): PItemIDList;
+function SHGetPIDLFromPath(const ShellFolder:IShellFolder; const Path: TLMDString): PItemIDList;
+function  StrRetToPas(const str: TStrRet; PIDL: PItemIDList): TLMDString;
+procedure StrRetFree(const str: TStrRet);
+function  IsDesktopPIDL(PIDL: PItemIDList): Boolean;
+function ShellExecutePIDL(PIDL: PItemIDList): Boolean;
+function ExecutePIDLContextMenuVerb(Handle: THandle; RelativePIDL: PItemIDList;
+  const ParentFolder: IShellFolder; const Verb: String):Boolean;
+
+// This mode is not recommended to usage:
+{.$define _DoNotUseSystemCache_}
+// When it is used local cache of applications. It is slower mode!
+
+type
+  TElShellIconCache = class
+  private
+    FSmallImages  :TCustomImageList;
+    {$ifdef _DoNotUseSystemCache_}
+    FNames        :TLMDObjectList;
+    DefSmallIcon  :HICON;
+    procedure OnItemDelete(Sender: TObject; var Item: TxListItem);
+    {$endif}
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function AddFromPIDL(PIDL: PItemIDList; Flags: TShellAttr; OpenIcon: Boolean): Integer;
+    property SmallImages: TCustomImageList read FSmallImages;
+  end;
+
+function ShellIconCache: TElShellIconCache;
+
+function GetCompressedColor: Integer;
+
+const
+  SID_IShellDetails       = '{000214EC-0000-0000-C000-000000000046}';
+  SID_IShellFolder2       = '{93F2F68C-1D1B-11D3-A30E-00C04F79ABD1}';
+  SID_IEnumExtraSearch    = '{0e700be1-9db6-11d1-A1CE-00C04FD75D13}';
+
+  IID_IShellDetails:TGUID = '{000214EC-0000-0000-C000-000000000046}';
+  IID_IShellFolder2:TGUID = '{93F2F68C-1D1B-11D3-A30E-00C04F79ABD1}';
+
+type
+
+  {$EXTERNALSYM PExtraSearch}
+  PExtraSearch = ^TExtraSearch;
+  {$EXTERNALSYM tagExtraSearch}
+  tagExtraSearch = record
+    guidSearch       :TGUID;
+    wszFriendlyName,
+    wszMenuText      :array[0..79] of WideChar;
+    wszHelpText      :array[0..MAX_PATH] of WideChar;
+    wszUrl           :array[0..2047] of WideChar;
+    wszIcon,
+    wszGreyIcon,
+    wszClrIcon       :array[0..MAX_PATH+10] of WideChar;
+  end;
+  {$EXTERNALSYM TExtraSearch}
+  TExtraSearch = tagExtraSearch;
+
+  PShColumnID = ^TShColumnID;
+  {$EXTERNALSYM SHCOLUMNID}
+  SHCOLUMNID = record
+    fmtid :TGUID;
+    pid   :DWORD;
+  end;
+  {$EXTERNALSYM TShColumnID}
+  TShColumnID = SHCOLUMNID;
+
+  PShellDetails = ^TShellDetails;
+  {$EXTERNALSYM _SHELLDETAILS}
+  _SHELLDETAILS = record
+    fmt,
+    cxChar :Integer;
+    str    :TSTRRET;
+  end;
+  TShellDetails = _SHELLDETAILS;
+  {$EXTERNALSYM SHELLDETAILS}
+  SHELLDETAILS = _SHELLDETAILS;
+
+  {$EXTERNALSYM IEnumExtraSearch}
+  IEnumExtraSearch = interface(IUnknown)
+    [SID_IEnumExtraSearch]
+    function Next(celt: ULONG; out rgelt: PExtraSearch; out pceltFetched: ULONG): HResult; stdcall;
+    function Skip(celt: ULONG): HResult; stdcall;
+    function Reset: HResult; stdcall;
+    function Clone(out ppEnum: IEnumExtraSearch): HResult; stdcall;
+  end;
+  POleVariant = ^OleVariant;
+
+  IShellFolder2 = interface(IShellFolder)
+    [SID_IShellFolder2]
+    function GetDefaultSearchGUID(out pguid: TGUID): HResult; stdcall;
+    function EnumSearches(out ppEnum: IEnumExtraSearch): HResult; stdcall;
+    function GetDefaultColumn(dwRes: DWORD; var pSort: ULONG;
+      var pDisplay: ULONG): HResult; stdcall;
+    function GetDefaultColumnState(iColumn: UINT; var pcsFlags: DWORD): HResult; stdcall;
+    function GetDetailsEx(pidl: PItemIDList; const pscid: SHCOLUMNID;
+      pv: POleVariant): HResult; stdcall;
+    function GetDetailsOf(pidl: PItemIDList; iColumn: UINT;
+      var psd: TShellDetails): HResult; stdcall;
+    function MapNameToSCID(pwszName: LPCWSTR; var pscid: TShColumnID): HResult; stdcall;
+  end;
+  IShellDetails = interface(IUnknown)
+    [SID_IShellDetails]
+    function GetDetailsOf(pidl: PItemIDList; iColumn: UINT;
+      var pDetails: TShellDetails): HResult; stdcall;
+    function ColumnClick(iColumn: UINT): HResult; stdcall;
+  end;
+  // Undocumented Shell ChangeNotify API "ShlObj.h":
+// [http://www.geocities.com/SiliconValley/4942/notify.html]
+
+  PSHChangeNotifyEntry = ^TSHChangeNotifyEntry;
+  TSHChangeNotifyEntry = packed record
+    PIDL       :PItemIDList;
+    fRecursive :BOOL;
+  end;
+
+  PSHDwordItemID = ^TSHDwordItemID;
+  TSHDwordItemID = packed record
+    dwItem1  :Pointer; //DWORD
+    dwItem2  :Pointer; //DWORD
+  end;
+  PSHChangeDWORDAsIDList = ^TSHChangeDWORDAsIDList;
+  TSHChangeDWORDAsIDList = packed record
+    cb       :SHORT; // USHORT
+    dwItem1  :DWORD;
+    dwItem2  :DWORD;
+    cbZero   :SHORT;  // USHORT
+  end;
+
+const
+ SHCNF_ACCEPT_INTERRUPTS      = $0001;
+ SHCNF_ACCEPT_NON_INTERRUPTS  = $0002;
+ SHCNF_NO_PROXY               = $8000; // WinNT Only
+
+var
+  WM_SHCHANGENOTIFY : UINT;// ID = '{7EC0A8B0-F3CF-41E3-9345-C004F94A673F}'
+
+type
+  TSHChangeNotifyRegister = function (hWnd: HWND; fSources: DWORD; wEventMask: Cardinal;
+    wMsg: UINT; cEntries: DWORD; const Items: TSHChangeNotifyEntry): ULONG; stdcall;
+  TSHChangeNotifyDeregister = function (hNotify: ULONG): BOOL; stdcall;
+
+function SHChangeNotifyRegister(hWnd: HWND; fSources: DWORD; wEventMask: Cardinal;
+    wMsg: UINT; cEntries: DWORD; var Items: TSHChangeNotifyEntry): ULONG; stdcall;
+function SHChangeNotifyDeregister(hNotify: ULONG): BOOL; stdcall;
+
+{$EXTERNALSYM SHGetFileInfoW}
+function SHGetFileInfoW(pszPath: PWideChar; dwFileAttributes: DWORD;
+  var psfi: TSHFileInfoW; cbFileInfo, uFlags: UINT): DWORD; stdcall;
+
+function SetAutoComplete(Handle: THandle; bFileSystem, bURL: Boolean): Boolean;
+function GetModule(const ModuleName: String): HMODULE;
+
+function ElCreateShellLinkA(const sFileName, sShortcutTo,
+  sWorkingDir, sArguments, sDescription,
+  sIconFileName: TLMDString; IconIndex: Integer;
+  IDList :PItemIDList; fShowCmd: Integer; Hotkey: TShortCut
+  ):Boolean;
+
+function ElCreateShellLinkW(const wsFileName, wsShortcutTo,
+  wsWorkingDir, wsArguments, wsDescription,
+  wsIconFileName: WideString; IconIndex: Integer;
+  IDList :PItemIDList; fShowCmd: Integer; Hotkey: TShortCut
+  ):Boolean;
+
+function ElCreateShellLink(const wsFileName, wsShortcutTo,
+  wsWorkingDir, wsArguments, wsDescription,
+  wsIconFileName: TLMDString; IconIndex: Integer;
+  IDList :PItemIDList; fShowCmd: Integer; Hotkey: TShortCut
+  ):Boolean;
+
+function ElReadShellLinkA(const wsFileName: WideString; var sShortcutTo,
+  sWorkingDir, sArguments, sDescription,
+  sIconFileName: TLMDString; var IconIndex: Integer;
+  bReadIDList:Boolean; var IDList :PItemIDList; var fShowCmd: Integer; var Hotkey: TShortCut
+  ):Boolean;
+
+function ElReadShellLinkW(const wsFileName: WideString; var wsShortcutTo,
+  wsWorkingDir, wsArguments, wsDescription,
+  wsIconFileName: WideString; var IconIndex: Integer;
+  bReadIDList:Boolean; var IDList :PItemIDList; var fShowCmd: Integer; var Hotkey: TShortCut
+  ):Boolean;
+
+function ElReadShellLink(const wsFileName: WideString; var wsShortcutTo,
+  wsWorkingDir, wsArguments, wsDescription,
+  wsIconFileName: WideString; var IconIndex: Integer;
+  bReadIDList:Boolean; var IDList :PItemIDList; var fShowCmd: Integer; var Hotkey: TShortCut
+  ):Boolean;
+
+function ElGetFileSizeFormat: string;
+
+type
+  LMDELSHGetPathFromIDListProcW = function (pidl: PItemIDList; pszPath: PWideChar): BOOL; stdcall;
+  LMDELSHGetPathFromIDListProc = function (pidl: PItemIDList; pszPath: PChar): BOOL; stdcall;
+
+function LMDELSHGetPathFromIDList(pidl: PItemIDList; pszPathW: PWideChar; pszPath: PChar; var IsWideStr: Boolean): BOOL; stdcall;
+
+implementation
+
+end.

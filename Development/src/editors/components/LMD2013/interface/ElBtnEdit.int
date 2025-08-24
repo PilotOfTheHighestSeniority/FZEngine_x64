@@ -1,0 +1,531 @@
+unit ElBtnEdit;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElBtnEdit unit
+--------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+ { TElButtonEdit component. }
+
+interface
+
+uses
+
+  Windows,
+  Messages,
+  Graphics,
+  Controls,
+  StdCtrls,
+  Forms,
+  Math,
+  Types,
+  Menus,
+  SysUtils,
+  Classes,
+
+  ElPopBtn,
+  ElVCLUtils,
+  ElImgFrm,
+  ElSndMap,
+  ElEdits,
+
+  LMDPNGImage,
+  LMDClass,
+  LMDTypes,
+  LMDProcs,
+  LMDThemes,
+  LMDGlyphs;
+
+type
+
+  TAltButtonPropHelper = class(TPersistent)
+  protected
+    FAltButtonGlyph: TLMDButtonGlyph;
+    FAltButtonPngGlyph: TLMDPNGObject;
+    FAltButtonUsePng: Boolean;
+    FAltButtonEnabled: Boolean;
+    FAltButtonCaption: TCaption;
+    FAltButtonClickSound : TElSoundName;
+    FAltButtonDownSound : TElSoundName;
+    FAltButtonSoundMap : TElSoundMap;
+    FAltButtonUpSound : TElSoundName;
+    FAltButtonColor: TColor;
+    FAltButtonFlat : Boolean;
+    {$ifdef LMD_UNICODE}
+    FAltButtonHint : TLMDString;
+    {$else}
+    FAltButtonHint : String;
+    {$endif}
+    FAltButtonNumGlyphs : integer; //1
+    FAltButtonPopupPlace : TPopupPlace; // ppDown;
+    FAltButtonPullDownMenu : TPopupMenu;
+    FAltButtonUseIcon : Boolean; // false;
+    FAltButtonWidth : Integer; // -1;
+    FAltButtonIsSwitch: Boolean; // false;
+    FAltButtonThinFrame: Boolean; // false;
+    FAltButtonTransparent: Boolean; // false;
+    FAltButtonShowBorder: Boolean; // true;
+    FAltButtonOldStyled: Boolean; // false;
+  public
+    constructor Create; virtual;
+    destructor Destroy; override;
+    procedure TuneButton(ABtn: TCustomElGraphicButton);
+  end;
+
+  TCustomElButtonEdit = class(TCustomElEdit)
+  private
+    FOnAltButtonClick : TNotifyEvent;
+    FButtonShortcut : TShortcut;
+    FAltButtonShortcut : TShortcut;
+    FOnButtonClick : TNotifyEvent;
+    FButtonEnabled: Boolean;
+    FAltButtonPropHelper: TAltButtonPropHelper;
+
+    procedure MakeAltButton;
+    procedure SetButtonClickSound(newValue : TElSoundName);
+    function GetButtonClickSound : TElSoundName;
+    procedure SetButtonDownSound(newValue : TElSoundName);
+    function GetButtonDownSound : TElSoundName;
+    procedure SetButtonSoundMap(newValue : TElSoundMap);
+    function GetButtonSoundMap : TElSoundMap;
+    procedure SetButtonUpSound(newValue : TElSoundName);
+    function GetButtonUpSound : TElSoundName;
+    procedure SetAltButtonClickSound(newValue : TElSoundName);
+    function GetAltButtonClickSound : TElSoundName;
+    procedure SetAltButtonUpSound(newValue : TElSoundName);
+    function GetAltButtonUpSound : TElSoundName;
+    procedure SetAltButtonSoundMap(newValue : TElSoundMap);
+    function GetAltButtonSoundMap : TElSoundMap;
+
+    procedure SetButtonColor(newValue : TColor);
+    function GetButtonColor : TColor;
+    procedure SetButtonDown(newValue : Boolean);
+    function GetButtonDown : Boolean;
+    function GetButtonGlyph : TBitmap;
+    {$ifdef LMD_UNICODE}
+    procedure SetButtonHint(newValue: TLMDString);
+    function GetButtonHint: TLMDString;
+    {$else}
+    procedure SetButtonHint(newValue: string);
+    function GetButtonHint: string;
+    {$endif}
+    procedure SetButtonIcon(newValue : TIcon);
+    function GetButtonIcon : TIcon;
+    procedure SetButtonNumGlyphs(newValue : integer);
+    function GetButtonNumGlyphs : integer;
+    procedure SetButtonUseIcon(newValue : Boolean);
+    function GetButtonUseIcon : Boolean;
+    procedure SetButtonWidth(newValue : Integer);
+    function GetButtonWidth : Integer;
+    procedure ButtonClickTransfer(Sender : TObject); { TNotifyEvent }
+    procedure SetButtonVisible(newValue : Boolean);
+    function GetButtonVisible : Boolean;
+    procedure SetAltButtonDown(newValue : Boolean);
+    function GetAltButtonDown : Boolean;
+
+    procedure SetAltButtonDownSound(newValue : TElSoundName);
+    function GetAltButtonDownSound : TElSoundName;
+
+    procedure SetAltButtonFlat(newValue : Boolean);
+    function GetAltButtonFlat : Boolean;
+    procedure SetAltButtonGlyph(newValue : TBitmap);
+    function GetAltButtonGlyph : TBitmap;
+    procedure SetAltButtonIcon(newValue : TIcon);
+    function GetAltButtonIcon : TIcon;
+    procedure SetAltButtonNumGlyphs(newValue : integer);
+    function GetAltButtonNumGlyphs : integer;
+    procedure SetAltButtonUseIcon(newValue : Boolean);
+    function GetAltButtonUseIcon : Boolean;
+    procedure SetAltButtonVisible(newValue : Boolean);
+    function GetAltButtonVisible : Boolean;
+    procedure SetAltButtonWidth(newValue : Integer);
+    function GetAltButtonWidth : Integer;
+    procedure AltButtonClickTransfer(Sender : TObject); { TNotifyEvent }
+    procedure SetButtonFlat(newValue : Boolean);
+    function GetButtonFlat : Boolean;
+    procedure SetAltButtonEnabled(newValue : Boolean);
+    function GetAltButtonEnabled : Boolean;
+    procedure SetButtonEnabled(newValue : Boolean);
+    function GetButtonEnabled : Boolean;
+    procedure CMEnabledChanged(var Msg : TMessage); message CM_ENABLEDCHANGED;
+    {$ifdef LMD_UNICODE}
+    procedure SetAltButtonHint(newValue : TLMDString);
+    function GetAltButtonHint : TLMDString;
+    {$else}
+    procedure SetAltButtonHint(newValue : String);
+    function GetAltButtonHint : String;
+    {$endif}
+    procedure SetAltButtonPopupPlace(newValue : TPopupPlace);
+    function GetAltButtonPopupPlace : TPopupPlace;
+    procedure SetAltButtonPullDownMenu(newValue : TPopupMenu);
+    function GetAltButtonPullDownMenu : TPopupMenu;
+    procedure SetButtonPopupPlace(newValue : TPopupPlace);
+    function GetButtonPopupPlace : TPopupPlace;
+    procedure SetButtonPullDownMenu(newValue : TPopupMenu);
+    function GetButtonPullDownMenu : TPopupMenu;
+    procedure SetAltButtonCaption(newValue : TCaption);
+    function GetAltButtonCaption : TCaption;
+    procedure SetButtonCaption(newValue : TCaption);
+    function GetButtonCaption : TCaption;
+    procedure SetAltBtnAlign(newValue : TLeftRight);
+    procedure WMGetDlgCode(var Msg : TWMGetDlgCode); message WM_GETDLGCODE;
+    procedure OnDropDownButtonChange(Sender: TObject);
+    procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+    function GetAltButtonPngGlyph: TLMDPngObject;
+    function GetAltButtonUsePng: Boolean;
+    function GetButtonPngGlyph: TLMDPngObject;
+    function GetButtonUsePng: Boolean;
+    procedure SetAltButtonPngGlyph(const Value: TLMDPngObject);
+    procedure SetAltButtonUsePng(const Value: Boolean);
+    procedure SetButtonPngGlyph(const Value: TLMDPngObject);
+    procedure SetButtonUsePng(const Value: Boolean);
+  protected
+    { Protected declarations }
+    FAltButton : TCustomElGraphicButton;
+    FButton    : TCustomElGraphicButton;
+    FAltBtnAlign : TLeftRight;
+    ButtonClass : TCustomElGraphicButtonClass;
+    AltButtonClass : TCustomElGraphicButtonClass;
+    FButtonIsSwitch: Boolean;
+    FButtonWidth: Integer;
+    procedure DoMouseEnter; override;
+    procedure DoMouseLeave; override;
+    procedure ChangeScale(M, D: Integer); override;
+    procedure WMSize(var Msg : TWMSize); message WM_Size;
+    procedure KeyPress(var Key : Char); override;
+    procedure KeyDown(var Key : Word; Shift : TShiftState); override;
+    procedure SetEditRect(Value : TRect); override;
+    procedure WMKeyDown(var Message: TWMKey); message WM_KEYDOWN;
+    function GetAltButtonColor: TColor;
+    procedure SetAltButtonColor(Value: TColor);
+    function GetButtonThinFrame: Boolean;
+    procedure SetButtonThinFrame(Value: Boolean);
+    function GetAltButtonThinFrame: Boolean;
+    procedure SetAltButtonThinFrame(Value: Boolean);
+    procedure SetUseXPThemes(const Value : boolean); override;
+    procedure SetThemeGlobalMode(const Value: Boolean); override;
+    procedure SetThemeMode(const Value: TLMDThemeMode); override;
+    procedure UpdateButtonStyles;
+    procedure SetActiveBorderType(const Value: TElFlatBorderType); override;
+    procedure SetFlat(const Value: boolean); override;
+    procedure SetInactiveBorderType(const Value: TElFlatBorderType); override;
+    procedure SetLineBorderActiveColor(Value: TColor); override;
+    procedure SetLineBorderInactiveColor(Value: TColor); override;
+    function GetButtonClass: TCustomElGraphicButtonClass; virtual;
+    function GetAltButtonClass: TCustomElGraphicButtonClass; virtual;
+    function GetButtonTransparent: Boolean;
+    procedure SetButtonTransparent(Value: Boolean);
+    function GetAltButtonTransparent: Boolean;
+    procedure SetAltButtonTransparent(Value: Boolean);
+    function GetButtonIsSwitch: Boolean;
+    procedure SetButtonIsSwitch(Value: Boolean);
+    function GetAltButtonIsSwitch: Boolean;
+    procedure SetAltButtonIsSwitch(Value: Boolean);
+    procedure SetButtonGlyph(newValue : TBitmap); virtual;
+    function GetButtonShowBorder: Boolean;
+    procedure SetButtonShowBorder(Value: Boolean);
+    function GetAltButtonShowBorder: Boolean;
+    procedure SetAltButtonShowBorder(Value: Boolean);
+    function GetButtonOldStyled: Boolean;
+    procedure SetButtonOldStyled(Value: Boolean);
+    function GetAltButtonOldStyled: Boolean;
+    procedure SetAltButtonOldStyled(Value: Boolean);
+    property ButtonCaption : TCaption read GetButtonCaption write SetButtonCaption;
+    property ButtonClickSound : TElSoundName read GetButtonClickSound write SetButtonClickSound;
+    property ButtonDownSound : TElSoundName read GetButtonDownSound write SetButtonDownSound;
+    property ButtonColor : TColor read GetButtonColor write SetButtonColor default clBtnFace;
+    property ButtonDown : Boolean read GetButtonDown write SetButtonDown default false;
+    property ButtonFlat : Boolean read GetButtonFlat write SetButtonFlat default false;
+    property ButtonGlyph : TBitmap read GetButtonGlyph write SetButtonGlyph;
+    {$ifdef LMD_UNICODE}
+    property ButtonHint: TLMDString read GetButtonHint write SetButtonHint;
+    {$else}
+    property ButtonHint: string read GetButtonHint write SetButtonHint;
+    {$endif}
+    property ButtonIcon : TIcon read GetButtonIcon write SetButtonIcon;
+    property ButtonNumGlyphs : integer read GetButtonNumGlyphs write SetButtonNumGlyphs default 1;
+    property ButtonPngGlyph: TLMDPngObject read GetButtonPngGlyph write SetButtonPngGlyph;
+    property ButtonUsePng: Boolean read GetButtonUsePng write SetButtonUsePng;
+    property ButtonPopupPlace : TPopupPlace read GetButtonPopupPlace write SetButtonPopupPlace default ppDown;
+    property ButtonPullDownMenu : TPopupMenu read GetButtonPullDownMenu write SetButtonPullDownMenu;
+
+    property ButtonSoundMap : TElSoundMap read GetButtonSoundMap write SetButtonSoundMap;
+    property ButtonUpSound : TElSoundName read GetButtonUpSound write SetButtonUpSound;
+
+    property ButtonUseIcon : Boolean read GetButtonUseIcon write SetButtonUseIcon default false;
+    property ButtonWidth : Integer read GetButtonWidth write SetButtonWidth default -1;
+    property ButtonEnabled : Boolean read GetButtonEnabled write SetButtonEnabled default true;
+    property ButtonThinFrame: Boolean read GetButtonThinFrame write
+        SetButtonThinFrame default false;
+    property ButtonTransparent: Boolean read GetButtonTransparent write
+        SetButtonTransparent default false;
+    property ButtonIsSwitch: Boolean read GetButtonIsSwitch write SetButtonIsSwitch
+        default false;
+
+    property OnButtonClick : TNotifyEvent read FOnButtonClick write FOnButtonClick;
+    property OnAltButtonClick : TNotifyEvent read FOnAltButtonClick write FOnAltButtonClick;
+
+    property ButtonShortcut : TShortcut read FButtonShortcut write FButtonShortcut default 0; { Published }
+    property AltButtonShortcut : TShortcut read FAltButtonShortcut write FAltButtonShortcut default 0; { Published }
+    property ButtonVisible : Boolean read GetButtonVisible write SetButtonVisible default true;
+    property AltButtonCaption : TCaption read GetAltButtonCaption write SetAltButtonCaption;
+
+    property AltButtonClickSound : TElSoundName read GetAltButtonClickSound write SetAltButtonClickSound;
+    property AltButtonDownSound : TElSoundName read GetAltButtonDownSound write SetAltButtonDownSound;
+    property AltButtonSoundMap : TElSoundMap read GetAltButtonSoundMap write SetAltButtonSoundMap;
+    property AltButtonUpSound : TElSoundName read GetAltButtonUpSound write SetAltButtonUpSound;
+
+    property AltButtonColor: TColor read GetAltButtonColor write SetAltButtonColor default clbtnface;
+    property AltButtonDown : Boolean read GetAltButtonDown write SetAltButtonDown default false;
+    property AltButtonFlat : Boolean read GetAltButtonFlat write SetAltButtonFlat default false;
+    property AltButtonGlyph : TBitmap read GetAltButtonGlyph write SetAltButtonGlyph;
+    {$ifdef LMD_UNICODE}
+    property AltButtonHint : TLMDString read GetAltButtonHint write SetAltButtonHint;
+    {$else}
+    property AltButtonHint : String read GetAltButtonHint write SetAltButtonHint;
+    {$endif}
+    property AltButtonPngGlyph: TLMDPngObject read GetAltButtonPngGlyph write SetAltButtonPngGlyph;
+    property AltButtonUsePng: Boolean read GetAltButtonUsePng write SetAltButtonUsePng;
+
+    property AltButtonIcon : TIcon read GetAltButtonIcon write SetAltButtonIcon;
+    property AltButtonNumGlyphs : integer read GetAltButtonNumGlyphs write SetAltButtonNumGlyphs default 1;
+    property AltButtonPopupPlace : TPopupPlace read GetAltButtonPopupPlace write SetAltButtonPopupPlace default ppDown;
+    property AltButtonPosition : TLeftRight read FAltBtnAlign write SetAltBtnAlign default taRightJustify;
+    property AltButtonPullDownMenu : TPopupMenu read GetAltButtonPullDownMenu write SetAltButtonPullDownMenu;
+    property AltButtonUseIcon : Boolean read GetAltButtonUseIcon write SetAltButtonUseIcon default false;
+    property AltButtonVisible : Boolean read GetAltButtonVisible write SetAltButtonVisible default false;
+    property AltButtonWidth : Integer read GetAltButtonWidth write SetAltButtonWidth default -1;
+    property AltButtonEnabled : Boolean read GetAltButtonEnabled write SetAltButtonEnabled default true;
+    property AltButtonIsSwitch: Boolean read GetAltButtonIsSwitch write
+        SetAltButtonIsSwitch default false;
+    property AltButtonThinFrame: Boolean read GetAltButtonThinFrame write
+        SetAltButtonThinFrame default false;
+    property AltButtonTransparent: Boolean read GetAltButtonTransparent write
+        SetAltButtonTransparent default false;
+    property ButtonShowBorder: Boolean read GetButtonShowBorder write
+        SetButtonShowBorder default true;
+    property AltButtonShowBorder: Boolean read GetAltButtonShowBorder write
+        SetAltButtonShowBorder default true;
+    property ButtonOldStyled: Boolean read GetButtonOldStyled write
+        SetButtonOldStyled default false;
+    property AltButtonOldStyled: Boolean read GetAltButtonOldStyled write
+        SetAltButtonOldStyled default false;
+  public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+  end; { TCustomElButtonEdit }
+
+  TElButtonEdit = class(TCustomElButtonEdit)
+  published
+    property AlignBottom;
+    property CharCase;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property AutoSize;
+    property RightAlignedView;
+    property BorderSides;
+    property PasswordChar;
+    property MaxLength;
+    property Transparent;
+    property FlatFocusedScrollBars;
+    property WantTabs;
+    property HandleDialogKeys;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+
+    property Cursor default crIBeam;
+
+    property TabSpaces;
+    property Lines stored false;
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    property ImageForm;
+    property WordWrap;
+    property ScrollBars;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property Text;
+    property Multiline;
+
+    property VertScrollBarStyles;
+    property HorzScrollBarStyles;
+    property UseCustomScrollBars;
+
+    // inherited
+    property Flat;
+    property ActiveBorderType;
+    property InactiveBorderType;
+    property LineBorderActiveColor default clBtnFace;
+    property LineBorderInactiveColor default clBtnFace;
+
+    property UseBackground;
+    property UseSystemMenu;
+
+    property Alignment;
+    property AutoSelect;
+
+    property Background;
+    property ButtonCaption;
+
+    property ButtonClickSound;
+    property ButtonDownSound;
+    property ButtonUpSound;
+    property ButtonSoundMap;
+
+    property ButtonColor;
+    property ButtonDown;
+    property ButtonEnabled;
+    property ButtonFlat;
+    property ButtonGlyph;
+    property ButtonHint;
+    property ButtonIcon;
+    property ButtonIsSwitch;
+    property ButtonNumGlyphs;
+    property ButtonOldStyled;
+    property ButtonPopupPlace;
+    property ButtonPngGlyph;
+    property ButtonUsePng;
+    property ButtonPullDownMenu;
+    property ButtonShowBorder;
+    property ButtonShortcut;
+    property ButtonTransparent;
+    property ButtonThinFrame;
+    property ButtonUseIcon;
+    property ButtonVisible;
+    property ButtonWidth;
+    property OnButtonClick;
+
+    property AltButtonCaption;
+
+    property AltButtonClickSound;
+    property AltButtonDownSound;
+    property AltButtonUpSound;
+    property AltButtonSoundMap;
+
+    property AltButtonColor;
+    property AltButtonDown;
+    property AltButtonEnabled;
+    property AltButtonFlat;
+    property AltButtonGlyph;
+    property AltButtonHint;
+    property AltButtonIsSwitch;
+    property AltButtonIcon;
+    property AltButtonNumGlyphs;
+    property AltButtonOldStyled;
+    property AltButtonPopupPlace;
+    property AltButtonPosition;
+    property AltButtonPullDownMenu;
+    property AltButtonShortcut;
+    property AltButtonThinFrame;
+    property AltButtonTransparent;
+    property AltButtonUseIcon;
+    property AltButtonShowBorder;
+    property AltButtonVisible;
+    property AltButtonWidth;
+    property AltButtonPngGlyph;
+    property AltButtonUsePng;
+
+    property OnAltButtonClick;
+
+    // VCL properties
+    property BorderStyle default bsSingle;
+    property Ctl3D default True;
+    property ParentCtl3D default False;
+    property Enabled;
+    property TabStop default True;
+    property TabOrder;
+    property PopupMenu;
+    property Color;
+    property ParentColor default False;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property ReadOnly;
+
+    property OnEnter;
+    property OnExit;
+    property OnClick;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyPressEx;
+    property OnKeyUp;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+
+    property OnContextPopup;
+    property Anchors;
+    property Constraints;
+    property DockOrientation default doNoOrient;
+    property Floating;
+    property DoubleBuffered default False;
+    property DragKind;
+
+  end;
+
+implementation
+
+end.

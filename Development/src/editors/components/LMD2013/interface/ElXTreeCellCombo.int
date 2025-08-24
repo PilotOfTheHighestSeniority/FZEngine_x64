@@ -1,0 +1,137 @@
+unit ElXTreeCellCombo;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElXTreeCell unit
+----------------
+
+
+Changes
+-------
+Release 7.0 ()
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,
+  Controls,
+  Math,
+  Windows,
+  Graphics,
+  StdCtrls,
+  Types,
+  Themes,
+
+  LMDTypes,
+  LMDHTMLUnit,
+{$ifdef LMD_UNICODE}
+  LMDUnicodeStrings,
+{$else}
+  LMDStrings,
+{$endif}
+  LMDGraphUtils,
+  LMDGraph,
+  LMDCLass, 
+  LMDThemes,
+  LMDProcs,
+
+  ElHeader,
+  ElTreeInplaceEditors,
+  ElXTree,
+  ElXTreeCell,
+  ElTreeComboBox;
+
+type
+  {$IFDEF LMD_UNICODE}
+  TElItemsStrings = class(TLMDWideStringList);
+  {$ELSE}
+  TElItemsStrings = class(TStringList);
+  {$ENDIF}
+
+  TElXCellComboBox = class(TElXCellControl)
+  private
+    function GetText: TLMDString;
+    procedure SetText(const Value: TLMDString);
+  protected
+    FArrRect: TRect;
+    FItemIndex: Integer;
+    FDropDownWidth: Integer;
+    FAutoCompletion: Boolean;
+    FStyle: TComboBoxStyle;
+    FIsHTML: Boolean;
+    FText: TLMDString;
+    FItems: TLMDStrings;
+    FMouseOverArrow: Boolean;
+    FCell: TElXCustomTreeCell;
+    FOnChange: TNotifyEvent;
+    FOnDropDown: TNotifyEvent;
+    FOnCloseUp: TNotifyEvent;
+
+    procedure SetItems(Value: TLMDStrings);
+    procedure SetItemIndex(Value: Integer);
+    procedure InternalChange(Sender: TObject);
+    procedure TranslateOnDropDown(Sender: TObject);
+    procedure TranslateOnCloseUp(Sender: TObject);
+  public
+    procedure SetControlActive; override;
+    procedure TriggerMouseUpEvent(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure TriggerMouseMoveEvent(Shift: TShiftState; X, Y: Integer); override;
+    procedure Assign(Source: TElXCellControl); override;
+    constructor Create; override;
+    destructor Destroy; override;
+    procedure Paint(ACell: TElXCustomTreeCell; Canvas: TCanvas; R: TRect); override;
+  published
+    property Items: TLMDStrings read FItems write SetItems;
+    property Text: TLMDString read GetText write SetText;
+    property ItemIndex: Integer read FItemIndex write SetItemIndex default -1;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnDropDown: TNotifyEvent read FOnDropDown write FOnDropDown;
+    property OnCloseUp: TNotifyEvent read FOnCloseUp write FOnCloseUp;
+    property DropDownWidth: Integer read FDropDownWidth write FDropDownWidth;
+    property AutoCompletion: Boolean read FAutoCompletion write FAutoCompletion;
+    property Style: TComboBoxStyle read FStyle write FStyle;
+    property IsHTML: Boolean read FIsHTML write FIsHTML;
+  end;
+
+  TElXCellCombpInplaceCombo = class(TElTreeInplaceComboBox)
+  public
+    procedure CompleteOperation(Accepted: boolean); override;
+  end;
+
+var
+  HelperInplaceCombo: TElXCellCombpInplaceCombo;
+
+implementation
+
+end.

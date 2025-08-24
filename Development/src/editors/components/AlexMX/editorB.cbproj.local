@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<Transactions>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxMaxmin.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.cbproj,X:\STALKER\SDK\components7\AlexMX\editorB.cbproj=X:\STALKER\SDK\components7\AlexMX\editorB7.cbproj</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxPropsEd.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxFileutil.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxPlacemnt.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxMaxmin.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\Mxlconst.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxprgrss.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxfilectrl.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxConst.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxprops.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\MxShortcut.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxPropsEd.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxfilectrl.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxprgrss.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxBoxprocs.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\Mxlconst.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.bpi,X:\STALKER\SDK\components7\bcb2kaxserver.bpi=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.bpi,X:\STALKER\SDK\components7\bcb2kaxserver.bpi=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.dcu,X:\STALKER\SDK\components7\AlexMX\mxVclutils.dcu=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\MxCtrls.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.res,X:\STALKER\SDK\components7\AlexMX\MXREGISTER.res=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\RenderWindow.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxStrUtils.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxPlacemnt.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxDateutil.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxVclutils.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.cbproj,X:\STALKER\SDK\components7\AlexMX\editorB7.cbproj=C:\Users\admin\Documents\RAD Studio\Projects\editorB.cbproj</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxVclutils.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxhook.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxAppUtils.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxDateutil.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxBoxprocs.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\MxCtrls.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.res,X:\STALKER\SDK\components7\AlexMX\editor.res=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxhook.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxFileutil.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxprops.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxmenus.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxCConst.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxmenus.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\MxRegister.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxAppUtils.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.dfm,X:\STALKER\SDK\components7\AlexMX\mxPropsEd.dfm=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxConst.hpp=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.cbproj,C:\Users\admin\Documents\RAD Studio\Projects\editorB.cbproj=C:\Users\admin\Documents\RAD Studio\Projects\Package1.cbproj</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxCConst.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.dfm,X:\STALKER\SDK\components7\AlexMX\mxPropsEd.dfm=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.pas,X:\STALKER\SDK\components7\AlexMX\mxClipicon.pas=</Transaction>
+    <Transaction>1899.12.30 00:00:00.000.hpp,X:\STALKER\SDK\components7\AlexMX\mxClipicon.hpp=</Transaction>
+    <Transaction>2015.04.26 09:14:01.080,=N:\projects\callofpripyat\Development\src\editors\components\AlexMX\Unit1.pas</Transaction>
+    <Transaction>2015.04.26 09:14:28.428,N:\projects\callofpripyat\Development\src\editors\components\AlexMX\Utils.pas=N:\projects\callofpripyat\Development\src\editors\components\AlexMX\Unit1.pas</Transaction>
+    <Transaction>2015.04.26 09:29:21.838,=N:\projects\callofpripyat\Development\src\editors\components\AlexMX\Unit1.cpp</Transaction>
+    <Transaction>2015.04.26 09:29:50.235,N:\projects\callofpripyat\Development\src\editors\components\AlexMX\utilscpp.cpp=N:\projects\callofpripyat\Development\src\editors\components\AlexMX\Unit1.cpp</Transaction>
+    <Transaction>2015.04.26 09:29:50.235,N:\projects\callofpripyat\Development\src\editors\components\AlexMX\utilscpp.h=N:\projects\callofpripyat\Development\src\editors\components\AlexMX\Unit1.h</Transaction>
+  </Transactions>
+</BorlandProject>

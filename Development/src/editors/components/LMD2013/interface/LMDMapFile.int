@@ -1,0 +1,120 @@
+unit LMDMapFile;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDMapFile unit (EN, AH)
+--------------------------
+Translate address of exception to unit and line number of source code
+
+ToDo
+----
+
+Changes
+-------
+Release 8.0 (Mart 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  SysUtils, Windows, Classes,
+  LMDProcs, LMDZLib, LMDRTLConst;
+
+type
+  TLMDMapUnit = record
+    StartAddr: LongWord;
+    Length: LongWord;
+    NameIndex: Integer;
+    LineNumberBegin: Integer;
+    LineNumberEnd: Integer;
+  end;
+
+  TLMDMapProc = record
+    Addr: LongWord;
+    ClassNameIndex: Integer;
+    NameIndex: Integer;
+  end;
+
+  TLMDMapLine = record
+    Addr: LongWord;
+    Number: LongWord;
+  end;
+
+{ ********************************* TLMDMapFile ****************************** }
+  TLMDMapFile = class (TObject)
+  private
+    FMapLines: array of TLMDMapLine;
+    FMapNames: array of String;
+    FMapProcs: array of TLMDMapProc;
+    FMapUnits: array of TLMDMapUnit;
+
+    FBuffer: TStringList;
+    FBufferIndex: Integer;
+
+    constructor Create;
+    function FindSegmentBegin(ASegmentName: String; AReset: boolean = true): Boolean;
+    function LineIndex(const AAddress: LongWord): Integer;
+    function LoadParsedInfo: Boolean;
+    function MapFileName: string;
+    function MapNameIndex(AName: String): LongWord;
+    function ParseAddress(var ALine: String; AStopString: String; var AAddress:
+            LongWord; APrefix: char = '$'): Boolean;
+    function ParseLineNumbers(var ALine: String; var AType, AStartAddress:
+            LongWord; var ALineNumber: LongWord): Boolean;
+    function ParseMapFile: Boolean;
+    function ParseProcedure(ALine: String; var AType, AStartAddress: LongWord;
+            var AProcedureName: String): Boolean;
+    procedure ParseProcName(AMapName: String; var AClassName, AProcName:
+            String);
+    function ParseUnit(ALine: String; var AType, AStartAddress, ALength:
+            LongWord; var AUnitName: String): Boolean;
+    function ProcedureIndex(const AAddress: LongWord): Integer;
+    function SaveParsedInfo: Boolean;
+    function UnitIndex(const AAddress: LongWord): Integer;
+    procedure SkipBlankLines;
+  public
+    destructor Destroy; override;
+    class function Instance: TLMDMapFile;
+    function LineExists(const AAddress: LongWord): Boolean;
+    function LineNumber(const AAddress: LongWord): string;
+    function LineNumberAsInt(const AAddress: LongWord): Integer;
+    function MapFileAddress(const AAddress: Pointer): LongWord;
+    function ProcedureExists(const AAddress: LongWord): Boolean;
+    function ProcedureName(const AAddress: LongWord): string;
+    function UnitExists(const AAddress: LongWord): Boolean;
+    function UnitName(const AAddress: LongWord): string;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,127 @@
+unit pLMDElXSectProp;
+{$I lmdcmps.inc}
+{
+  ##############################################################################
+  # Author:             LMD Innovative ()
+  # Created:
+  # Description:
+  # State:              release
+  # Comments:
+  #---------------------------------- CHANGES ----------------------------------
+  # Author:
+  # Date:
+  # Description:
+  # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+  # Author:
+  # Date:
+  # Description:
+  ##############################################################################
+}
+
+interface
+
+uses
+  Math, Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  LMDTypes,
+  ElXHeader, ElXTreeCell, StdCtrls, pLMDElXSectEdit, ExtCtrls, ElXPThemedControl,
+  ElHeader, ElPanel, ElGroupBox, ElCLabel, ElLabel, ElSpin, ElEdits, ElVCLUtils,
+  ElBtnEdit, ElCombos, LMDGraphUtils, LMDUtils, ElBtnCtl, ElPopBtn,
+  ElCGControl;
+
+type
+  TElXSectionsPropDlg = class(TForm)
+    OpenDlg : TOpenDialog;
+    SaveDlg : TSaveDialog;
+    Panel3: TPanel;
+    ScrollBox1: TScrollBox;
+    GroupBox1: TElGroupBox;
+    Panel1: TPanel;
+    SecList: TListBox;
+    Panel2: TPanel;
+    GroupBox2: TElGroupBox;
+    TestHeader: TElXHeader;
+    ElPanel1: TElPanel;
+    ElGroupBox1: TElGroupBox;
+    ElPanel2: TElPanel;
+    ElGroupBox2: TElGroupBox;
+    CellEdit: TElEdit;
+    RowCountSE: TElSpinEdit;
+    RowHeightSE: TElSpinEdit;
+    ElLabel1: TElLabel;
+    ElLabel2: TElLabel;
+    ElLabel3: TElLabel;
+    ElPanel3: TElPanel;
+    AlCB: TElComboBox;
+    ElLabel4: TElLabel;
+    Button1: TElPopupButton;
+    Button2: TElPopupButton;
+    Button3: TElPopupButton;
+    MergeBtn: TElPopupButton;
+    SplitBtn: TElPopupButton;
+    AddBtn: TElPopupButton;
+    DeleteBtn: TElPopupButton;
+    EditBtn: TElPopupButton;
+    UpBtn: TElPopupButton;
+    DownBtn: TElPopupButton;
+    LoadBtn: TElPopupButton;
+    SaveBtn: TElPopupButton;
+    DuplicateBtn: TElPopupButton;
+    ReindexBtn: TElPopupButton;
+    FontBtn: TElGraphicButton;
+    FontDialog1: TFontDialog;
+    procedure LoadBtnClick(Sender : TObject);
+    procedure SaveBtnClick(Sender : TObject);
+    procedure EditBtnClick(Sender : TObject);
+    procedure AddBtnClick(Sender : TObject);
+    procedure DeleteBtnClick(Sender : TObject);
+    procedure UpBtnClick(Sender : TObject);
+    procedure DownBtnClick(Sender : TObject);
+    procedure SecListClick(Sender : TObject);
+    procedure FormCreate(Sender : TObject);
+    procedure SecListKeyPress(Sender : TObject; var Key : Char);
+    procedure SecListDblClick(Sender: TObject);
+    procedure DuplicateBtnClick(Sender: TObject);
+    procedure Button3Click(Sender: TObject);
+    procedure ReindexBtnClick(Sender: TObject);
+    procedure TestHeaderSectionCreate(Sender: TElXCustomHeader;
+      Section: TElXHeaderSection);
+    procedure TestHeaderSectionDelete(Sender: TElXCustomHeader;
+      Section: TElXHeaderSection);
+    procedure RowHeightSEChange(Sender: TObject);
+    procedure RowCountSEChange(Sender: TObject);
+    procedure CellEditChange(Sender: TObject);
+    procedure TestHeaderSectionCellClick(Sender: TElXCustomHeader;
+      Section: TElXHeaderSection; Cell: TElXHeaderCell);
+    procedure TestHeaderSectionCellPostDraw(Sender: TElXCustomHeader;
+      Canvas: TCanvas; Section: TElXHeaderSection; Cell: TElXHeaderCell;
+      R: TRect; Pressed: Boolean);
+    procedure TestHeaderMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure SplitBtnClick(Sender: TObject);
+    procedure MergeBtnClick(Sender: TObject);
+    procedure AlCBChange(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure CellEditPasteClipboardText(Sender: TObject;
+      var AClipboardText: TLMDString);
+    procedure FontBtnClick(Sender: TObject);
+  protected
+    procedure ScrollCheck;
+    //Designer : TFormDesigner;
+  public
+    ARow, ACol : integer;
+//    ARowStart, AColStart : integer;
+//    ARowEnd, AColEnd : integer;
+//    ARowCount, AColCount : integer;
+    ACellRange: TElXTreeCustomCellRange;
+    ASect : TElXHeaderSections;
+    FCtrlPressed: Boolean;
+    FShiftPressed: Boolean;
+    procedure FillSecList;
+    procedure SetData;
+    procedure GetData;
+  end;
+
+implementation
+
+end.

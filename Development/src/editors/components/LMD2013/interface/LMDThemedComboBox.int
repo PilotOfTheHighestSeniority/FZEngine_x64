@@ -1,0 +1,155 @@
+unit LMDThemedComboBox;
+{$I lmdcmps.INC}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDThemedComboBox unit (VB)
+---------------------------
+
+Todo:
+
+*  Artefacts in dropdownbutton (e.g. white corners in bluechrome.msstyles)
+** .Net glitches
+
+Changes
+-------
+Release 9.0 (July 2008)
+ + ThemeMode property
+
+Release 8.08 (21 April 2006)
+ - Background color  fixed for dropdown listbox;
+
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, StdCtrls, Controls, Messages, Windows, Graphics, ExtCtrls, SysUtils,
+  Themes, LMDClass, LMDTypes, intfLMDBase, LMDBoundLabel;
+
+type
+  {------------------------- TLMDThemedComboBox -------------------------}
+  TLMDThemedComboBox = class(TCustomComboBox)
+  private
+    FAbout: TLMDAboutVar;
+    FBtnWidth: integer;
+    FPressed,
+    FMouseAbove,
+    FMouseAboveBtn: boolean;
+    FListBoxHandle: THandle;
+    FEditBrushHandle: HBRUSH;
+    FBgrColor: TColor;
+    FSbWidth: integer;
+    FPainting: boolean;
+    FFillListBoxBgr: boolean;
+    FThemeMode: TLMDThemeMode;
+    FThemeGlobalMode: Boolean;
+    FListBoxWndProcOld,
+    FListBoxInstance: TFarProc;
+
+    //support of bound labels, AH July 2010
+    FHasBoundLabel: Boolean;
+    FEditLabel: TLMDBoundLabel;
+    FLabelPosition: TLabelPosition;
+    FLabelSpacing: Integer;
+    FLabelSync: Boolean;
+
+    procedure SetLabelPosition(const Value: TLabelPosition);
+    procedure SetLabelSpacing(const Value: Integer);
+    procedure SetHasLabel(aValue: Boolean);
+    procedure SetLabelSync(const Value: Boolean);
+    procedure ReadEditLabel(Stream: TStream);
+
+    procedure set_CtlXP(aValue: Boolean);
+    function get_CtlXP: Boolean;
+    procedure ReadCtlXP(Reader: TReader);
+    procedure SetThemeMode(const Value: TLMDThemeMode);
+    procedure SetThemeGlobalMode(const Value: Boolean);
+    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    procedure CMRecreateWnd(var Message: TMessage); message CM_RecreateWnd;
+    procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
+    procedure WMThemeChanged(var Msg: TMessage); message WM_THEMECHANGED;
+    procedure CMLMDBOUNDLABELCHANGE(var Message: TMessage); message CM_LMDBOUNDLABELCHANGE;
+  protected
+    // XP Support
+    // UseThemeMode returns active theme, depending on global settings etc.
+    function UseThemeMode: TLMDThemeMode;
+    procedure DoThemeChanged; virtual;
+    procedure Loaded; override;
+    //support of bound labels, AH July 2010
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure SetName(const Value: TComponentName); override;
+    procedure SetParent(AParent: TWinControl); override;
+
+    procedure CallPrevListBoxWndProc(var Message: TMessage);
+    procedure DefineProperties(Filer:TFiler); override;
+    function GetBtnRect: TRect;
+    //function GetScrollBarRect: TRect;
+    procedure ListBoxWndProc(var Message: TMessage);
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseEnter; virtual;
+    procedure MouseExit; virtual;
+    procedure Paint(DestDC: HDC); virtual;
+    procedure SetNewListBoxWndProc;
+    procedure RestoreListBoxWndProc;
+    procedure WndProc(var Message: TMessage); override;
+    property MouseAbove: boolean read FMouseAbove;
+    property CtlXP: Boolean read get_CtlXP write set_CtlXP default True;  // Compatibility
+
+    //support of bound labels, AH July 2010
+    property EditLabel: TLMDBoundLabel read FEditLabel;
+    property LabelPosition: TLabelPosition read FLabelPosition write SetLabelPosition default lpAbove;
+    property LabelSync:Boolean read FLabelSync write SetLabelSync default false;
+    property LabelSpacing: Integer read FLabelSpacing write SetLabelSpacing default 3;
+    property HasBoundLabel: Boolean read FHasBoundLabel write SetHasLabel;
+  public
+    constructor Create(aOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetBounds(ALeft: Integer; ATop: Integer; AWidth: Integer; AHeight: Integer); override;
+    procedure SetupEditLabel;
+    function IsThemed: Boolean; // any other than ttmNone
+    property About: TLMDAboutVar read FAbout write FAbout stored false;
+    property ListHandle;
+    property OnDropDown;
+    property ThemeMode:TLMDThemeMode read FThemeMode write SetThemeMode default ttmPlatform;  // 9.0
+    property ThemeGlobalMode: Boolean read FThemeGlobalMode write SetThemeGlobalMode default false;
+  published
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,219 @@
+unit LMDPrintPageDialog;
+{$I LMDCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrintPageDialog unit
+-----------------------
+Implementation of the System's PageSetup Dialog and other PrintPack dialogs
+
+Changes
+-------
+Release 1.05 (February 2008)
+- Problem with Printer property at designtime fixed.
+
+Release 1.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  CommDlg,  Controls, Dialogs, Windows, Messages, SysUtils, Classes, Forms,
+  Printers, ComCtrls, Graphics,
+  intfLMDBase, LMDTypes, LMDPrinter;
+
+type
+  {********************** Class TLMDPrintPageSetupDialog **********************}
+  TLMDPageSetupDialogPosition = (rdpOwner, rdpMainForm, rdpScreen);
+
+  TLMDPageSetupDialogOption = (psoDisableMargins, psoDisableOrientation,
+                               psoDisablePagePainting, psoDisablePaper,
+                               psoDisablePrinter, psoDisableHeaderFooter,
+                               psoShowHelp, psoWarning, psoNoNetworkButton);
+
+  TLMDPageSetupDialogOptions = set of TLMDPageSetupDialogOption;
+
+const
+  LMDPageSetupDefaultOptions = [];
+
+type
+
+  TLMDPaintPageEvent = procedure(Sender: TObject; Canvas: TCanvas;
+                                 PageRect: TRect;
+                                 var DoneDrawing: Boolean) of object;
+
+  TLMDPageType = (ptEnvelope, ptPaper);
+
+  TLMDPageSetupBeforePaintEvent = procedure (Sender: TObject;
+                                             const PaperSize: SmallInt;
+                                             const Orientation: TPrinterOrientation;
+                                             const PageType: TLMDPageType;
+                                             var DoneDrawing: Boolean) of object;
+
+  {************************* TLMDPrintBaseDialog ******************************}
+  TLMDPrintBaseDialog = class(TCommonDialog, ILMDComponent)
+  private
+    FAbout: TLMDAboutVar;
+  protected
+    FPrinter: TLMDPrinterBase;
+
+    procedure SetPrinter(const Value: TLMDPrinterBase); virtual;
+    function  DoExecute(ParentWnd: HWND): Boolean; virtual; abstract;
+
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override ;
+    procedure CheckPrinterSet;
+    property Printer: TLMDPrinterBase read FPrinter write SetPrinter;
+
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor  Destroy; override;
+    function getLMDPackage: TLMDPackageID;
+
+    {$IFDEF LMDCOMP9}
+    function Execute(ParentWnd: HWND): Boolean; override;
+    {$ELSE}
+    function Execute: Boolean; override;
+    {$ENDIF}
+
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored false;
+  end;
+
+  {************************* TLMDPrintPageSetupDialog *************************}
+  TLMDPrintPageSetupDialog = class(TLMDPrintBaseDialog)
+  private
+    // Margin and common Page Settings
+    FMargin: TLMDDoubleRect;
+    //Options and unit settings
+    FOptions: TLMDPageSetupDialogOptions;
+    //events
+    FBeforePaint: TLMDPageSetupBeforePaintEvent;
+    FOnDrawRetAddress,
+    FOnDrawMinMargin,
+    FOnDrawEnvStamp,
+    FOnDrawFullPage,
+    FOnDrawGreekText,
+    FOnDrawMargin: TLMDPaintPageEvent;
+
+    FTmpPrinter: TLMDPrinter;
+
+    FDlgPosition: TLMDPageSetupDialogPosition;
+    procedure SetMargin(const AValue: TLMDDoubleRect);
+    function IntToUnitsRect(const ARect: TRect): TLMDDoubleRect;
+    function UnitsToIntRect(const ARect: TLMDDoubleRect): TRect;
+    function IntToUnits(AInt: Integer): Double;
+    function UnitsToInt(AUnits: Double): Integer;
+    function GetDlgParentHandle: HWnd;
+    procedure SetHeader(const Value: TStrings);
+    function  GetHeader: TStrings;
+    function  GetFooter: TStrings;
+    procedure SetFooter(const Value: TStrings);
+  protected
+    function DoExecute(ParentWnd: HWND): Boolean; override;
+    procedure SetPrinter(const Value: TLMDPrinterBase); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor  Destroy; override;
+
+    property Margins: TLMDDoubleRect read FMargin write SetMargin;
+  published
+    property Printer;
+
+    property HeaderTemplate: TStrings read  GetHeader
+                                      write SetHeader;
+
+    property FooterTemplate: TStrings read  GetFooter
+                                      write SetFooter;
+
+    property Options: TLMDPageSetupDialogOptions read FOptions write FOptions
+                                                 default LMDPageSetupDefaultOptions;
+
+    property DlgPosition: TLMDPageSetupDialogPosition read FDlgPosition
+                                                      write FDlgPosition
+                                                      default rdpOwner;
+
+    property OnBeforePaint: TLMDPageSetupBeforePaintEvent read FBeforePaint
+                                                          write FBeforePaint;
+    property OnDrawFullPage:  TLMDPaintPageEvent read FOnDrawFullPage
+                                                 write FOnDrawFullPage;
+    property OnDrawMinMargin: TLMDPaintPageEvent read FOnDrawMinMargin
+                                                 write FOnDrawMinMargin;
+    property OnDrawMargin:    TLMDPaintPageEvent read FOnDrawMargin
+                                                 write FOnDrawMargin;
+    property OnDrawGreekText: TLMDPaintPageEvent read FOnDrawGreekText
+                                                 write FOnDrawGreekText;
+    property OnDrawEnvStamp:  TLMDPaintPageEvent read FOnDrawEnvStamp
+                                                 write FOnDrawEnvStamp;
+    property OnDrawRetAddress: TLMDPaintPageEvent read FOnDrawRetAddress
+                                                  write FOnDrawRetAddress;
+  end;
+
+  {************************* TLMDPrintDialog **********************************}
+  TLMDPrintDialog = class(TLMDPrintBaseDialog)
+  private
+    FFromPage: Integer;
+    FToPage: Integer;
+    FCollate: Boolean;
+    FOptions: TPrintDialogOptions;
+    FPrintToFile: Boolean;
+    FPrintRange: TPrintRange;
+    FMinPage: Integer;
+    FMaxPage: Integer;
+    FCopies: Integer;
+    procedure SetNumCopies(Value: Integer);
+  protected
+    function DoExecute(ParentWnd: HWND): Boolean; override;
+  published
+    property Printer;
+
+    property Collate: Boolean read FCollate write FCollate default False;
+    property Copies: Integer read FCopies write SetNumCopies default 0;
+    property FromPage: Integer read FFromPage write FFromPage default 0;
+    property MinPage: Integer read FMinPage write FMinPage default 0;
+    property MaxPage: Integer read FMaxPage write FMaxPage default 0;
+    property Options: TPrintDialogOptions read FOptions write FOptions default [];
+    property PrintToFile: Boolean read FPrintToFile write FPrintToFile default False;
+    property PrintRange: TPrintRange read FPrintRange write FPrintRange default prAllPages;
+    property ToPage: Integer read FToPage write FToPage default 0;
+  end;
+
+  {************************* TLMDPrinterSetupDialog ***************************}
+  TLMDPrinterSetupDialog = class(TLMDPrintBaseDialog)
+  protected
+    function DoExecute(ParentWnd: HWND): Boolean; override;
+  published
+    property Printer;
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,478 @@
+unit HTMLLbx;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+HTMLLbx unit
+------------
+TElHTMLListBox, TElHTMLComboBox components
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows, Graphics, Controls, Forms, Messages, Dialogs, Menus, StdCtrls, ExtCtrls,
+  Types, SysUtils, Classes,
+  ElCombos, ElListBox, LMDGraphUtils, ElVCLUtils, LMDHTMLUnit, LMDTypes, ElHintWnd, ElImgFrm,
+  LMDThemes, Themes, LMDClass, LMDProcs
+  // UxTheme
+  ;
+
+type
+
+  //en
+  //{$IFNDEF BCB}
+  //TOwnerDrawState = ElVCLUtils.TOwnerDrawState;
+  //{$ENDIF}
+
+  TCustomElHTMLListBox = class(TCustomElListBox)
+  private
+    { Private declarations }
+  //  FDummyEvent : TNotifyEvent;  { Dummy field for hiding events. }
+
+    FRender : TLMDHTMLRender;
+    FOnLinkClick : TElHTMLLinkClickEvent;
+    FOnImageNeeded : TElHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+
+    FIsHTML: Boolean;
+    FCursor: TCursor;
+    procedure SetWordWrap(const Value: Boolean);
+    procedure CMMouseLeave(var Msg : TMessage); message CM_MOUSELEAVE;
+    // function GetItemHeight(Index: Integer): Integer; virtual;
+  protected
+    FStyle: TListBoxStyle;
+    FLinkColor: TColor;
+    FLinkPopupMenu: TPopupMenu;
+    FLinkStyle: TFontStyles;
+    FWordWrap: Boolean;
+    function GetItemWidth(Index: Integer): Integer; override;
+    procedure MeasureItem(Index: Integer; var Height: Integer); override;
+    procedure DrawItem(Index: Integer; Rect: TRect; State: TOwnerDrawState); override;
+    procedure TriggerLinkClickEvent(Sender : TObject; HRef : TLMDString); virtual;
+    procedure DoLinkPopup(MousePos : TPoint);
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image :
+        TBitmap); virtual;
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString); virtual;
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean);virtual;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure SetCursor(newValue : TCursor); virtual;
+    function CreateHintWindow: TElHintWindow; override;
+    procedure SetStyle(Value: TListBoxStyle);
+    procedure SetIsHTML(Value: Boolean); virtual;
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkPopupMenu(newValue : TPopupMenu);
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+    public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    procedure Loaded; override;
+    destructor Destroy; override;
+  published
+    { Published properties and events }
+    property OnLinkClick : TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnImageNeeded : TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+//    property OnDrawItem : TNotifyEvent read FDummyEvent;  { Hidden Event }
+//    property OnMeasureItem : TNotifyEvent read FDummyEvent;  { Hidden Event }
+    property IsHTML: Boolean read FIsHTML write SetIsHTML default true;
+    property Cursor: TCursor read FCursor write SetCursor;
+    property Style: TListBoxStyle read FStyle write SetStyle default lbOwnerDrawVariable;
+    property LinkColor: TColor read FLinkColor write SetLinkColor default def_LMDLinkColor;
+    property LinkPopupMenu: TPopupMenu read FLinkPopupMenu write SetLinkPopupMenu;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default def_LMDLinkStyle;
+    property WordWrap: Boolean read FWordWrap write SetWordWrap default False;
+  end;  { TElHTMLListBox }
+
+  TCustomElHTMLComboBox = class(TCustomElComboBox)
+  private
+    { Private declarations }
+    FWordWrap: Boolean;
+//    FDummyEvent: TNotifyEvent;  { Dummy field for hiding events. }
+    FDrawItem: TDrawItemEvent;
+    FOnLinkClick: TElHTMLLinkClickEvent;
+    FOnImageNeeded: TElHTMLImageNeededEvent;
+    FOnVariableNeeded: TLMDHTMLVariableNeededEvent;
+    FOnTagFound: TLMDHTMLTagFoundEvent;
+
+    FIsHTML: Boolean;
+  protected
+    FRender: TLMDHTMLRender;
+    FStyle: TComboBoxStyle;
+    FLinkColor: TColor;
+    FLinkStyle: TFontStyles;
+    function GetCurrentStyle: TComboBoxStyle; override;
+    function GetDropDownHeight: Integer; override;
+    procedure SetWordWrap(Value: Boolean);
+    procedure MeasureItem(Index: Integer; var Height: Integer); override;
+    procedure DrawItem(Index: Integer; Rect: TRect; State: TOwnerDrawState); override;
+    procedure TriggerLinkClickEvent(Sender : TObject; HRef : TLMDString); virtual;
+    procedure TriggerImageNeededEvent(Sender : TObject; Src : TLMDString; var Image : TBitmap); virtual;
+    procedure TriggerVariableNeededEvent(Sender : TObject; const aVar : TLMDString; var aVal: TLMDString); virtual;
+    procedure TriggerTagFoundEvent(Sender : TObject; var Tag: TLMDString; var Item: TLMDHTMLItem; var Params: TLMDMemoryStrings; aClosing:boolean; aSupported: boolean);
+
+    {$warnings off}
+    procedure SetStyle(Value: TComboBoxStyle); reintroduce;
+    {$warnings on}
+    procedure SetIsHTML(Value: Boolean); virtual;
+    function GetTextFromItem(Index : integer): TLMDString; override;
+    procedure SetLinkColor(newValue : TColor); virtual;
+    procedure SetLinkStyle(newValue : TFontStyles); virtual;
+
+    property OnLinkClick : TElHTMLLinkClickEvent read FOnLinkClick write FOnLinkClick;
+    property OnImageNeeded : TElHTMLImageNeededEvent read FOnImageNeeded write FOnImageNeeded;
+    property OnVariableNeeded: TLMDHTMLVariableNeededEvent read FOnVariableNeeded write FOnVariableNeeded;
+    property OnTagFound: TLMDHTMLTagFoundEvent read FOnTagFound write FOnTagFound;
+    
+//    property OnDrawItem : TNotifyEvent read FDummyEvent;  { Hidden Event }
+//    property OnMeasureItem : TNotifyEvent read FDummyEvent;  { Hidden Event }
+    property OnDrawItem: TDrawItemEvent read FDrawItem write FDrawItem;
+    property IsHTML: Boolean read FIsHTML write SetIsHTML default true;
+    property Style: TComboBoxStyle read FStyle write SetStyle default csDropDown;
+    property LinkColor: TColor read FLinkColor write SetLinkColor default def_LMDLinkColor;
+    property LinkStyle: TFontStyles read FLinkStyle write SetLinkStyle default def_LMDLinkStyle;
+    property WordWrap: Boolean read FWordWrap write SetWordWrap default False;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    public
+    { Public declarations }
+    constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
+    procedure Loaded; override;
+    published
+    { Published properties and events }
+  end;
+
+  TElHTMLListBox = class(TCustomElHTMLListBox)
+  published
+    property OnMultiCheck;
+    property OnChange;
+    property AllowGrayed;
+    property BorderStyle;
+    property Columns;
+    property ExtendedSelect;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property IntegralHeight;
+    property IncrementalSearchTimeout;
+    property ItemHeight;
+    property MultiSelect;
+    property ParentColor;
+    property Sorted;
+    property TabWidth;
+    property ItemIndex;
+    property Items;
+    property SelCount;
+    property TopIndex;
+    property ShowCheckBox;
+    property ThemeMode;
+    property ThemeGlobalMode;
+
+    property ActiveBorderType;
+    property Background;
+    property BorderSides;
+    property Flat;
+    property Ctl3D;
+    property ParentCtl3D;
+    property Font;
+    property FlatFocusedScrollBars;
+    property HighlightAlphaLevel;
+    property HorizontalScroll;
+    property Images;
+    property AlphaForImages;
+
+    property ImageForm;
+
+    property InactiveBorderType;
+    property InvertSelection;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property SelectedFont;
+    property ShowLineHint;
+    property Transparent;
+    property TransparentSelection;
+    property UseBackground;
+    property UseSelectedFont;
+    property TabStop;
+    property ParentFont;
+
+    property OnClick;
+    property OnCheckStateChange;
+    //@+ 2/5/03
+    property OnCheckBoxChange;
+    //@- 2/5/03
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEndDock;
+    property OnEndDrag;
+    property OnEnter;
+    property OnExit;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnStartDock;
+    property OnStartDrag;
+
+    property Align;
+    property Anchors;
+    property BiDiMode;
+    property Color;
+    property Constraints;
+    property DragCursor;
+    property DragKind;
+    property DragMode;
+    property Enabled;
+    property ImeMode;
+    property ImeName;
+    property ParentBiDiMode;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property Visible;
+    property Style;
+//    property OnDrawItem;
+//    property OnMeasureItem;
+    {< ELSCROLLBAR}
+    property UseCustomScrollBars;
+    property HorzScrollBarStyles;
+    property VertScrollBarStyles;
+    {> ELSCROLLBAR}
+    property RightAlignedView;
+  end;
+
+  TElHTMLComboBox = class(TCustomElHTMLComboBox)
+  published
+    property ShowGripper;
+    property OnLinkClick;
+    property OnImageNeeded;
+    property OnVariableNeeded;
+    property OnDrawItem;
+    property OnMeasureItem;
+    property IsHTML;
+    property Style;
+    property LinkColor;
+    property LinkStyle;
+
+    property ButtonArrowColor;
+
+    property CanDrop;
+    property DropDownCount;
+    property DropDownWidth;
+    property ListTransparentSelection;
+    property AutoCompletion;
+    property Items;
+    property ListColor;
+
+    property ListImageForm;
+
+    property ListInvertSelection;
+    property Sorted;
+    property UseBackground;
+    property OnDropDown;
+    property OnCloseUp;
+    property AdjustDropDownPos;
+    property ItemIndex;
+    property ShowLineHint;
+    property HorizontalScroll;
+    property ItemHeight;
+    property DropDownAlignment;
+
+    property AutoHistory;
+    property AutoHistoryDirection;
+    property AutoHistoryLimit;
+    // property OnAutoCompletion;
+    property OnAutoHistoryItemAdd;
+    property OnAutoHistoryItemMove;
+
+    // inherited from TCustomElButtonEdit
+    property AlignBottom;
+    property CharCase;
+    property TopMargin;
+    property LeftMargin;
+    property RightMargin;
+    property AutoSize;
+    property ReadOnly;
+    property MaxLength;
+    property BorderSides;
+    property Transparent;
+    property HandleDialogKeys;
+    property FocusedSelectColor;
+    property FocusedSelectTextColor;
+    property HideSelection;
+    property HideSelectColor;
+    property HideSelectTextColor;
+    property HighlightAlphaLevel;
+
+    property ImageForm;
+
+    property OnMouseEnter;
+    property OnMouseLeave;
+    property OnResize;
+    property OnChange;
+    property OnSelectionChange;
+
+    property LinkedControl;
+    property LinkedControlPosition;
+    property LinkedControlSpacing;
+    property Text;
+    property UseDisabledColors;
+    property DisabledColor;
+    property DisabledFontColor;
+
+    // inherited from TCustomElEdit
+    property StressShortCut;
+    property Flat;
+    property ActiveBorderType;
+    property InactiveBorderType;
+    property LineBorderActiveColor;
+    property LineBorderInactiveColor;
+
+    property UseSystemMenu;
+
+    property Alignment;
+    property AutoSelect;
+
+    property Background;
+    property ButtonCaption;
+
+    property ButtonClickSound;
+    property ButtonDownSound;
+    property ButtonUpSound;
+    property ButtonSoundMap;
+
+    property ButtonColor;
+    property ButtonEnabled;
+    property ButtonFlat;
+    property ButtonHint;
+    property ButtonShortcut;
+    property ButtonTransparent;
+    property ButtonThinFrame;
+    property ButtonShowBorder;
+    property ButtonVisible;
+    property ButtonWidth;
+
+    property AltButtonCaption;
+
+    property AltButtonClickSound;
+    property AltButtonDownSound;
+    property AltButtonUpSound;
+    property AltButtonSoundMap;
+
+    property AltButtonColor;
+    property AltButtonDown;
+    property AltButtonEnabled;
+    property AltButtonFlat;
+    property AltButtonGlyph;
+    property AltButtonHint;
+    property AltButtonIsSwitch;
+    property AltButtonIcon;
+    property AltButtonNumGlyphs;
+    property AltButtonPopupPlace;
+    property AltButtonPosition;
+    property AltButtonPullDownMenu;
+    property AltButtonShowBorder;
+    property AltButtonShortcut;
+    property AltButtonThinFrame;
+    property AltButtonTransparent;
+    property AltButtonUseIcon;
+    property AltButtonVisible;
+    property AltButtonWidth;
+    property OnAltButtonClick;
+
+    // VCL properties
+    property BorderStyle;
+    property Enabled;
+    property TabStop default True;
+    property TabOrder;
+    property PopupMenu;
+    property Color;
+    property ParentColor;
+    property Align;
+    property Font;
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property Visible;
+    property OnEnter;
+    property OnExit;
+    property OnClick;
+    property OnDblClick;
+    property OnKeyDown;
+    property OnKeyPress;
+    property OnKeyUp;
+    property OnStartDrag;
+    property OnDragDrop;
+    property OnDragOver;
+
+    property OnEndDock;
+
+    property OnEndDrag;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+
+    property OnStartDock;
+
+    property Anchors;
+    property Constraints;
+    property DockOrientation;
+    property Floating;
+    property DoubleBuffered;
+    property DragKind;
+    property WordWrap;
+    {< ELSCROLLBAR}
+    property UseCustomScrollBars;
+    property HorzScrollBarStyles;
+    property VertScrollBarStyles;
+    {> ELSCROLLBAR}
+  end;
+
+implementation
+
+end.

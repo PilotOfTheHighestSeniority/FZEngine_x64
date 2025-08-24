@@ -1,0 +1,55 @@
+unit LMDTemplateEditDlg;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, StdActns, ImgList, ComCtrls, StdCtrls, ExtActns, ActnList,
+  ToolWin, LMDPrinter;
+
+type
+  TLMDTemplateEditDialog = class(TForm)
+    RichEdit: TRichEdit;
+    ToolBar1: TToolBar;
+    ActionList1: TActionList;
+    btnOk: TButton;
+    btnCancel: TButton;
+    ToolButton1: TToolButton;
+    ToolButton2: TToolButton;
+    ToolButton3: TToolButton;
+    ImageList1: TImageList;
+    ToolButton4: TToolButton;
+    ToolButton5: TToolButton;
+    actUndo: TEditUndo;
+    ToolButton6: TToolButton;
+    ToolButton7: TToolButton;
+    actFileOpen: TFileOpen;
+    actFileSaveAs: TFileSaveAs;
+    actBold: TRichEditBold;
+    actItalic: TRichEditItalic;
+    actUnderline: TRichEditUnderline;
+    ToolButton8: TToolButton;
+    ToolButton9: TToolButton;
+    actAlignLeft: TRichEditAlignLeft;
+    actAlignCenter: TRichEditAlignCenter;
+    actAlignRight: TRichEditAlignRight;
+    ToolButton10: TToolButton;
+    ToolButton11: TToolButton;
+    ToolButton12: TToolButton;
+    ToolButton13: TToolButton;
+    ToolButton14: TToolButton;
+    actFontEdit: TFontEdit;
+    procedure actFontSelectExecute(Sender: TObject);
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  LMDTemplateEditDialog: TLMDTemplateEditDialog;
+
+  procedure LMDPrintExecTemplateDlg(ATemplate: TLMDPageTemplateBlock);
+implementation
+
+end.

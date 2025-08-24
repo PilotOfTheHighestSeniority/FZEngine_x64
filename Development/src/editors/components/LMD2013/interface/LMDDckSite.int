@@ -1,0 +1,1008 @@
+unit LMDDckSite;
+{$I LmdCmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDDckSite unit (YB)
+--------------------
+TLMDDockSite and TLMDDockManager components unit.
+
+Changes
+-------
+Release 4.0 (January 2009)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes, Variants, Windows, Graphics, Messages, Controls, SysUtils, Consts,
+  Forms, Menus, RTLConsts, ExtCtrls, StdCtrls, ImgList, GraphUtil, Themes,
+  {$IFDEF LMDCOMP16}Styles,{$ENDIF} intfLMDBase, LMDUnicode, LMDTypes, LMDXML,
+  LMDDckClass, LMDDckCst, LMDDckStyles, LMDDckStyleElems;
+
+{$DEFINE LMD_DCK_UPDATE} // For debug purposes. Before use, check
+                         // that all Update calls are inside these 
+                         // IFDEFs.
+const
+  alDocTop    = TAlign(Ord(alCustom) + 1);
+  alDocBottom = TAlign(Ord(alCustom) + 2);
+  alDocLeft   = TAlign(Ord(alCustom) + 3);
+  alDocRight  = TAlign(Ord(alCustom) + 4);
+
+type
+  TAlignEx          = alNone..alDocRight;
+  TLMDDockZone      = class;
+  TLMDDockZoneTree  = class;
+  TLMDDockSite      = class;
+  TLMDDockPanel     = class;
+  TLMDDockManager   = class;
+  ELMDDockManager   = class(Exception);
+
+  {$HPPEMIT 'struct TLMDDockPanelBtn;'}
+  {$HPPEMIT 'struct TAutoHideTab;'}
+
+  { ***************************** TLMDDragObject ***************************** }
+
+  TLMDFloatingForm = class;
+
+  TLMDDragObject = class(TDragDockObjectEx)
+  private
+    FDockingRect: TWinControl;
+    FAccepted:    Boolean;
+    FAcceptedExt: Boolean;
+    FInited:      Boolean;
+    FXOffset:     Integer;
+    FYOffset:     Integer;
+    FRWidth:      Integer;
+    FRHeight:     Integer;
+    FTabInRect:   Boolean;
+    FDragForm:    TLMDFloatingForm;
+    FDragContent: Boolean;
+    FAnimateRect: Boolean;
+
+    procedure Init;
+    procedure UpdateDragFormPos(const P: TPoint);
+    function  ControlSite: TLMDDockSite;
+  protected
+    procedure WndProc(var Msg: TMessage); override;
+    function  GetDragCursor(Accepted: Boolean; X, Y: Integer): TCursor; override;
+    procedure AdjustDockRect(ARect: TRect); override;
+    procedure DrawDragDockImage; override;
+    procedure EraseDragDockImage; override;
+    procedure EndDrag(Target: TObject; X, Y: Integer); override;
+  public
+    constructor Create(AControl: TControl); override;
+    destructor Destroy; override;
+
+    property TabInRect: Boolean read FTabInRect write FTabInRect;
+    property DragContent: Boolean read FDragContent write FDragContent;
+    property AnimateRect: Boolean read FAnimateRect write FAnimateRect;
+  end;
+
+  { ***************************** TLMDFloatingForm *************************** }
+
+  TLMDFloatingForm = class(TCustomForm)
+  private
+    {$IFDEF LMDCOMP16}
+    type
+      TFormStyleHack = class(TMouseTrackControlStyleHook) // VCL bug: QC-105372!
+      protected
+        FCaptionRect:      TRect;
+        FChangeSizeCalled: Boolean;
+      end;
+
+      TStyleHook = class(TFormStyleHook)
+      private
+        procedure WMNCHitTest(var Message: TWMNCHitTest);
+                              message WM_NCHITTEST;
+        procedure WMWindowPosChanging(var Message: TWMWindowPosChanging);
+                                      message WM_WINDOWPOSCHANGING;
+      end;
+
+    var
+    {$ENDIF}
+      FState:       set of (ffsDragging, ffsAccepted, ffsPopupPending,
+                            ffsActivatePending);
+      FSite:        TLMDDockSite;
+      FKind:        TLMDFloatFormKind;
+      FSinglePanel: TLMDDockPanel;
+      FHeader:      TRect;
+      FButtons:     TLMDPanelBtnKinds; // Valid for any header kind.
+      FButtonsData: TLMDButtonsData;
+      FContent:     TRect;
+      FRgnSet:      Boolean;
+
+    procedure WMActivate(var Message: TWMActivate); message WM_ACTIVATE;
+    procedure WMGetMinMaxInfo(var Message: TWMGetMinMaxInfo); message WM_GETMINMAXINFO;
+    procedure WMMove(var Message: TWMMove); message WM_MOVE;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMNCLButtonDown(var Message: TWMNCLButtonDown); message WM_NCLBUTTONDOWN;
+    procedure WMNCRButtonDown(var Message: TWMNCRButtonDown); message WM_NCRBUTTONDOWN;
+    procedure WMLButtonDown(var Message: TWMLButtonDown); message WM_LBUTTONDOWN;
+    procedure WMLButtonUp(var Message: TWMLButtonUp); message WM_LBUTTONUP;
+    procedure WMRButtonUp(var Message: TWMRButtonUp); message WM_RBUTTONUP;
+    procedure WMNCLButtonDblClk(var Message: TWMNCLButtonDblClk); message WM_NCLBUTTONDBLCLK;
+    procedure WMCancelMode(var Message: TWMCancelMode); message WM_CANCELMODE;
+    procedure WMMouseMove(var Message: TWMMouseMove); message WM_MOUSEMOVE;
+    procedure WMNCMouseMove(var Message: TWMNCMouseMove); message WM_NCMOUSEMOVE;
+    procedure WMTimer(var Message: TMessage); message WM_TIMER;
+    function  GetIsEmpty: Boolean;
+    function  GetIsDragging: Boolean;
+    function  GetIsAccepted: Boolean;
+    function  GetIsTopmost: Boolean;
+    procedure SiteNotification;
+    function  HasVisiblePanels: Boolean;
+    function  FindButtonAtPoint(const P: TPoint): TLMDPanelBtnKind;
+    function  SysHitTest(const P: TPoint): LRESULT;
+    function  ChooseManager: TLMDDockManager;
+    function  StyleElems: TLMDDockElems;
+    procedure CheckMainFormOnTaskbar;
+  protected
+    procedure CreateWnd; override;
+    procedure DoAddDockClient(Client: TControl; const ARect: TRect); override;
+    procedure AdjustClientRect(var Rect: TRect); override;
+    procedure Paint; override;
+    procedure Resize; override;
+    procedure DoClose(var Action: TCloseAction); override;
+    procedure DoShow; override;
+    procedure UpdateBorder;
+    procedure UpdateTracking(AMouseDown, AMouseUp: Boolean);
+    procedure CancelTracking;
+    procedure AdjustWindowRgn;
+  public
+    constructor Create(AOwner: TComponent); override;
+    constructor CreateEx(AOwner: TComponent; AManager: TLMDDockManager);
+    destructor  Destroy; override;
+
+    function  CloseQuery: Boolean; override;
+    procedure ActivateOnNextShow;
+    procedure SetDraggingMode(const ADragging, AAccepted: Boolean);
+    property  Site: TLMDDockSite read FSite;
+    property  IsEmpty: Boolean read GetIsEmpty;
+    property  IsDragging: Boolean read GetIsDragging;
+    property  IsAccepted: Boolean read GetIsAccepted; // Only while dragging.
+    property  IsTopmost: Boolean read GetIsTopmost;
+  end;
+
+  { ****************************** TLMDDockPanel ***************************** }
+
+  TLMDDockPanelHdrImage   = (hiDefault, hiShow, hiHide);
+  TLMDDockClientKind      = (dkTool, dkDocument);
+  TLMDDockPanelState      = set of (psDesignDragPending, psDesignDrag,
+                                    psBeginAutoDragCalled, psUpdatingColor);
+  TLMDockPanelCloseAction = caNone..caFree;
+  TLMDockPanelCloseQuery  = procedure(Sender: TObject;
+                                      var CanClose: Boolean) of object;
+  TLMDockPanelClose       = procedure(Sender: Tobject; var CloseAction:
+                                      TLMDockPanelCloseAction) of object;
+
+  TLMDDockPanel = class(TCustomControl, ILMDComponent)
+  private
+    FAbout:           TLMDAboutVar;
+    FState:           TLMDDockPanelState;
+    FLoadingSite:     TLMDDockSite;
+    FSite:            TLMDDockSite;
+    FZone:            TLMDDockZone;
+    FClientControl:   TControl;
+    FLastCheckActive: Boolean;
+    FDsgDragStart:    TPoint;
+    FDsgDragRect:     TWinControl;
+    FOnSiteShowing:   Boolean;
+    FSpltrSide:       TAlign;
+    FSpltrArea:       TRect;
+    FHaveHeader:      Boolean;
+    FHeaderArea:      TRect;
+    FButtonsData:     TLMDButtonsData;
+    FContent:         TRect;
+    FImages:          TCustomImageList;
+    FImageChangeLink: TChangeLink;
+    FImageIndex:      TImageIndex;
+    FShowHeader:      Boolean;
+    FBorderStyle:     TBorderStyle;
+    FButtons:         TLMDPanelBtnKinds;
+    FShowHeaderImage: TLMDDockPanelHdrImage;
+    FHeaderMenu:      TPopupMenu;
+    FOnHeaderPopup:   TContextPopupEvent;
+    FPanelVisible:    Boolean;
+    FOnShow:          TNotifyEvent;
+    FOnHide:          TNotifyEvent;
+    FDefaultColor:    Boolean;
+    FClientKind:      TLMDDockClientKind;
+    FOnClose:         TLMDockPanelClose;
+    FOnCloseQuery:    TLMDockPanelCloseQuery;
+
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMSetCursor(var Message: TWMSetCursor); message WM_SETCURSOR;
+    procedure WMCancelMode(var Message: TWMCancelMode); message WM_CANCELMODE;
+    procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure WMTimer(var Message: TMessage); message WM_TIMER;
+    procedure CMEnter(var Message: TCMEnter); message CM_ENTER;
+    procedure CMExit(var Message: TCMExit); message CM_EXIT;
+    procedure CMFloat(var Message: TCMFloat); message CM_FLOAT;
+    procedure CMTextChanged(var Message: TMessage); message CM_TEXTCHANGED;
+    procedure CMColorChanged(var Message: TMessage); message CM_COLORCHANGED;
+    procedure CMParentColorChanged(var Message: TMessage); message CM_PARENTCOLORCHANGED;
+    procedure CMRelease(var Message: TMessage); message CM_RELEASE;
+    procedure InternalSetLoadingSite(const Value: TLMDDockSite);
+    procedure InternalSetToSite(const Value: TLMDDockSite; ADockTask: TObject);
+    procedure InternalResetSite;
+    function  GetDockClient: TControl;
+    procedure SetOnSiteShowing(const Value: Boolean);
+    procedure UpdateVisible;
+    function  FindButtonAtPoint(const P: TPoint): TLMDPanelBtnKind;
+    procedure UpdateTracking(AMouseDown, AMouseUp: Boolean);
+    procedure CancelTracking;
+    procedure ImagesChange(Sender: TObject);
+    function  GetActive: Boolean;
+    procedure SetImages(const Value: TCustomImageList);
+    procedure SetImageIndex(const Value: TImageIndex);
+    procedure SetPanelVisible(const Value: Boolean);
+    procedure SetShowHeader(const Value: Boolean);
+    procedure SetBorderStyle(const Value: TBorderStyle);
+    procedure SetButtons(const Value: TLMDPanelBtnKinds);
+    procedure SetShowHeaderImage(const Value: TLMDDockPanelHdrImage);
+    procedure SetHeaderMenu(const Value: TPopupMenu);
+    procedure SetClientKind(const Value: TLMDDockClientKind);
+    function  IsColorStored: Boolean;
+    procedure SetDefaultColor(const Value: Boolean);
+    procedure UpdateColor;
+    function  GetVisible: Boolean;
+    procedure UpdateMouseCapture;
+    procedure AdjustDockSizes;
+    function  CanHeaderPopup: Boolean;
+    procedure HeaderPopup(const AMousePos: TPoint);
+    procedure ActiveChanged;
+    procedure InvalidateBorder(FOldContent: TRect);
+    procedure UpdateHook(AHook: BOolean);
+    function  StyleElems: TLMDDockElems;
+    procedure InternalClose;
+  protected
+    { ILMDComponent }
+    function getLMDPackage: TLMDPackageID;
+  protected
+    procedure ReadState(Reader: TReader); override;
+    procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateHandle; override;
+    function  DesignWndProc(var Message: TMessage): Boolean; override;
+    procedure SetParent(AParent: TWinControl); override;
+    procedure AdjustClientRect(var Rect: TRect); override;
+    procedure AlignControls(AControl: TControl; var ARect: TRect); override;
+    procedure AdjustSize; override;
+    procedure Resize; override;
+    procedure Paint; override;
+    procedure WndProc(var Message: TMessage); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+                        X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
+                      X, Y: Integer); override;
+    procedure BeginAutoDrag; override;
+    function  GetFloating: Boolean; override;
+    procedure DoStartDock(var DragObject: TDragObject); override;
+    procedure ShowControl(AControl: TControl); override;
+    procedure ConstrainedResize(var MinWidth, MinHeight, MaxWidth,
+                                MaxHeight: Integer); override;
+    function  DoHeaderPopup(const AMousePos: TPoint): Boolean; virtual;
+    function  DoClose: TLMDockPanelCloseAction;
+    property  OnSiteShowing: Boolean read FOnSiteShowing write SetOnSiteShowing;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure Release;
+    procedure UpdateDesignDrag(ASite: TLMDDockSite; AMouseDown, AMouseUp,
+                               AImmediate, AUseCapture, AUseCursor: Boolean;
+                               const P: TPoint);
+    procedure CancelDesignDrag(ASite: TLMDDockSite);
+    {$IFDEF LMDCOMP11}
+    procedure SetDesignVisible(Value: Boolean); override;
+    {$ENDIF}
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Integer); override;
+    procedure Dock(NewDockSite: TWinControl; ARect: TRect); override;
+    procedure UpdateLayout;
+    procedure Activate(AShowParentForm: Boolean = True);
+    procedure Deactivate;
+    function  CloseQuery: Boolean; virtual;
+    procedure Close;
+    property  Active: Boolean read GetActive;
+    property  Site: TLMDDockSite read FSite;
+    property  Zone: TLMDDockZone read FZone;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Images: TCustomImageList read FImages write SetImages;
+    property ImageIndex: TImageIndex read FImageIndex write SetImageIndex default -1;
+    property ClientKind: TLMDDockClientKind read FClientKind write SetClientKind default dkTool;
+    property PanelVisible: Boolean read FPanelVisible write SetPanelVisible default True;
+    property ShowHeader: Boolean read FShowHeader write SetShowHeader default True;
+    property BorderStyle: TBorderStyle read FBorderStyle write SetBorderStyle default bsSingle;
+    property Buttons: TLMDPanelBtnKinds read FButtons write SetButtons default [pbMenu, pbPin, pbMaximize, pbClose];
+    property ShowHeaderImage: TLMDDockPanelHdrImage read FShowHeaderImage write SetShowHeaderImage default hiDefault;
+    property HeaderMenu: TPopupMenu read FHeaderMenu write SetHeaderMenu;
+    property OnHeaderPopup: TContextPopupEvent read FOnHeaderPopup write FOnHeaderPopup;
+    property OnShow: TNotifyEvent read FOnShow write FOnShow;
+    property OnHide: TNotifyEvent read FOnHide write FOnHide;
+    property Color stored IsColorStored;
+    property ParentColor default False;
+    property DefaultColor: Boolean read FDefaultColor write SetDefaultColor default True;
+    property BiDiMode;
+    property Enabled;
+    property Font;
+    property ParentBiDiMode;
+    {$IFDEF LMDCOMP7}
+    property ParentBackground;
+    {$ENDIF}
+    property ParentFont;
+    property ParentShowHint;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Left;
+    property Top;
+    property Width;
+    property Height;
+    property DragMode default dmAutomatic;
+    property Caption;
+    property Visible: Boolean read GetVisible stored False;
+    property PopupMenu;
+    property OnCloseQuery: TLMDockPanelCloseQuery read FOnCloseQuery write FOnCloseQuery;
+    property OnClose: TLMDockPanelClose read FOnClose write FOnClose;
+    property OnClick;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnEndDock;
+    property OnEnter;
+    property OnExit;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnStartDock;
+  end;
+
+  { ****************************** TLMDDockZone ****************************** }
+
+  TLMDZoneKind       = (zkPanel, zkHorz, zkVert, zkTabs);
+  TLMDZoneKinds      = set of TLMDZoneKind;
+  TLMDZoneResizeKind = (zrkProportional, zrkFixed, zrkSpace);
+
+  TLMDZoneSplitterInfo = record
+    Bounds: TRect;
+    ZoneA:  TLMDDockZone; // Zone at the left (top) of splitter.
+    ZoneB:  TLMDDockZone; // Zone at the right (bottom) of splitter.
+  end;
+
+  TLMDZoneTabInfo = record
+    Bounds:   TRect;
+    CloseBtn: TRect;
+    Spacer:   TRect;
+    Zone:     TLMDDockZone; // Nil for drag-track tab.
+  end;
+
+  TLMDTabbedDocsInfo = record
+    MainZone:  TLMDDockZone; // Most parent zone related to tabbed documents
+                             // area. Usually, this will be tabs or horz/vert
+                             // zone. In current implementation this zone will
+                             // always be equal to space zone.
+    AreasMask: TLMDActiveAreas;
+  end;
+
+  TLMDDockSiteHitKind     = (hkNone, hkZone, hkSplitter);
+  TLMDDockSiteHitZoneArea = (hzaClient, hzaTabs);
+  TLMDDockSiteHitTest = record
+    Kind:     TLMDDockSiteHitKind;
+    Zone:     TLMDDockZone;   // Zone or splitter parent zone.
+    ZoneArea: TLMDDockSiteHitZoneArea;
+    Index:    Integer;        // Splitter or tab index in Zone.
+    TabBtn:   TLMDTabBtnKind;
+  end;
+  
+  TLMDDockZone = class
+  private
+    FTree:         TLMDDockZoneTree;
+    FParent:       TLMDDockZone;
+    FKind:         TLMDZoneKind;
+    FZones:        TList; // Lazy inited.
+    FPanel:        TLMDDockPanel;
+    FDSize:        Double;
+    FHeight:       Integer;
+    FLeft:         Integer;
+    FWidth:        Integer;
+    FTop:          Integer;
+    FSelectedPage: TLMDDockZone;
+    FScrollToTab:  TLMDDockZone; // Reset to nil after layout update.
+    FAutoHide:     Boolean;
+    FInserting:    Boolean;
+    FShowing:      Boolean;
+    FSplitters:    array of TLMDZoneSplitterInfo;
+    FFirstTab:     Integer;
+    FTabs:         array of TLMDZoneTabInfo;
+    FTabArea:      TRect;
+    FTabsClip:     TRect;
+    FTabAreaBtns:  TLMDTabBtnAreas;
+    FSeqWasHidden: Boolean;
+    FAutoHideSide: TAlign;
+    FFixed:        Boolean; // Storing TLMDZoneResizeKind exactly, specifically
+                            // zrkSpace, leads to too many errors.
+
+    procedure InsertZone(AZone: TLMDDockZone; AIndex: Integer);
+    procedure RemoveZone(AZone: TLMDDockZone);
+    function  GetResizeKind: TLMDZoneResizeKind;
+    function  GetZoneCount: Integer;
+    function  GetZones(AIndex: Integer): TLMDDockZone;
+    function  GetSplitterCount: Integer;
+    function  GetSplitters(AIndex: Integer): TLMDZoneSplitterInfo;
+    function  GetTabCount: Integer;
+    function  GetTabs(AIndex: Integer): TLMDZoneTabInfo;
+    function  GetTabState(AIndex: Integer): TLMDZoneTabState;
+    function  GetHotTabBtn(AIndex: Integer; out ADown: Boolean): TLMDTabBtnKind;
+    procedure RemoveTab(ATab: TLMDDockZone);
+    function  GetBounds: TRect;
+    function  GetIndex: Integer;
+    procedure SetIndex(const Value: Integer);
+    procedure SetResizeKind(const Value: TLMDZoneResizeKind);
+    procedure SetAutoHide(const Value: Boolean);
+    procedure SetSelectedPage(const Value: TLMDDockZone);
+    procedure SetFirstTab(const Value: Integer);
+    procedure SetWidth(const Value: Integer);
+    procedure SetHeight(const Value: Integer);
+    procedure InternalSetPanel(const Value: TLMDDockPanel);
+    procedure InternalSetBounds(const Value: TRect);
+    procedure InternalSetInserting(AWidth, AHeight: Integer);
+    function  FindMainDocsZone: TLMDDockZone;
+    procedure PanelUIStateChanged(APanel: TLMDDockPanel);
+  protected
+    procedure CopyFrom(ASource: TLMDDockZone);
+    procedure UpdatePanelZn;
+    procedure UpdateSeqZn(ASeqHandler: TObject);
+    procedure UpdateTabsZn;
+    function  UpdateTabArea: TLMDDockZone;
+    procedure UpdateAutoHide;
+    procedure UpdateLayout;
+    procedure UpdateDockTracking;
+    procedure Paint(ACanvas: TCanvas);
+  public
+    constructor Create(ATree: TLMDDockZoneTree); overload;
+    constructor Create(ATree: TLMDDockZoneTree; APanel: TLMDDockPanel); overload;
+    destructor Destroy; override;
+
+    function  IsEmpty: Boolean;
+    function  IsEmptySpace: Boolean;
+    function  IsAutoHidden: Boolean;
+    function  ContainSpace: Boolean;
+    function  TabbedDocsHost: Boolean;
+    function  TabbedDocsInfo(out AInfo: TLMDTabbedDocsInfo): Boolean;
+    function  ContainsVisibleContent: Boolean;
+    function  ContainsPanel(APanel: TLMDDockPanel): Boolean;
+    function  Caption: TLMDString;
+    function  GetImageParams(out AImages: TCustomImageList;
+                             out AImageIndex: Integer): Boolean;
+    function  GetTabImageParams(AChild: TLMDDockZone;
+                                out AImages: TCustomImageList;
+                                out AImageIndex: Integer): Boolean;
+    function  GetTabPanel(AChild: TLMDDockZone;
+                          out APanel: TLMDDockPanel): Boolean;
+    function  GetTabCaption(AChild: TLMDDockZone): TLMDString;
+    function  GetBaseTabWidth(AChild: TLMDDockZone): Integer;
+    function  GetTabButtons(AChild: TLMDDockZone): TLMDTabBtnKinds;
+    function  GetInsertingTabIndex(const P: TPoint;
+                                   AClient: TControl): Integer;
+    function  IsTabInView(AChild: TLMDDockZone): Boolean;
+    procedure ScrollToTab(AChild: TLMDDockZone);
+    procedure ClearZones;
+    function  AddZone(AZone: TLMDDockZone): Integer; overload;
+    procedure AddZone(AZone: TLMDDockZone; AIndex: Integer); overload;
+    function  HasPanelZones(AVisibleOnly: Boolean): Boolean;
+    procedure GetPanelZones(AVisibleOnly: Boolean; AResult: TList);
+    procedure SetChildrenSizes(const ASizes: array of Integer);
+
+    property Parent: TLMDDockZone read FParent;
+    property Index: Integer read GetIndex write SetIndex;
+    property Kind: TLMDZoneKind read FKind;
+    property ZoneCount: Integer read GetZoneCount;
+    property Zones[AIndex: Integer]: TLMDDockZone read GetZones; default;
+    property Panel: TLMDDockPanel read FPanel;
+    property SplitterCount: Integer read GetSplitterCount;
+    property Splitters[AIndex: Integer]: TLMDZoneSplitterInfo read GetSplitters;
+    property TabCount: Integer read GetTabCount;
+    property Tabs[AIndex: Integer]: TLMDZoneTabInfo read GetTabs;
+    property SelectedPage: TLMDDockZone read FSelectedPage write SetSelectedPage;
+    property FirstTab: Integer read FFirstTab write SetFirstTab;
+    property DSize: Double read FDSize;
+    property Inserting: Boolean read FInserting;
+    property Left: Integer read FLeft;
+    property Top: Integer read FTop;
+    property Width: Integer read FWidth write SetWidth;
+    property Height: Integer read FHeight write SetHeight;
+    property Bounds: TRect read GetBounds;
+    property Showing: Boolean read FShowing;
+    property AutoHideSide: TAlign read FAutoHideSide;
+    property AutoHide: Boolean read FAutoHide write SetAutoHide;
+    property ResizeKind: TLMDZoneResizeKind read GetResizeKind write SetResizeKind;
+  end;
+
+  { **************************** TLMDDockZoneTree **************************** }
+
+  TLMDDragTabInfo = record
+    ZoneIndex: Integer;
+    Client:    TControl;
+  end;
+
+  TLMDDockZoneTree = class
+  private
+    FSite:          TLMDDockSite;
+    FRoot:          TLMDDockZone;
+    FSpaceZone:     TLMDDockZone;
+    FBorderBounds:  TRect;
+    FAutoHideZones: array[TAlign] of TList;
+    FDragTabZone:   TLMDDockZone;    // Drag-track tab is a tab that temporary
+    FDragTabInfo:   TLMDDragTabInfo; // inserted into existing tab area while
+                                     // dragging to indicate a drop position.
+    FHotTabZone:    TLMDDockZone;
+    FHotTabIndex:   Integer;
+    FHotTabBtn:     TLMDTabBtnKind;
+    FHotTabBtnDown: Boolean;
+    FHorzHandler:   TObject;
+    FVertHandler:   TObject;
+    FDeferHandle:   HDWP;
+    FActivatePanel: TLMDDockPanel;
+
+    procedure ZoneDestroying(AZone: TLMDDockZone);
+    procedure DoNormalizeZone(AZone: TLMDdockZone);
+    procedure RemoveFromAutoHideZones(AZone: TLMDDockZone);
+    procedure ClearAutoHideZones;
+    procedure CorrectDocZones;
+  public
+    constructor Create(ASite: TLMDDockSite); virtual;
+    destructor Destroy; override;
+
+    procedure Clear;
+    function  FindZoneByClient(AClient: TControl): TLMDDockZone;
+    function  GetInsertingRect(AZone: TLMDDockZone; ADropAlign: TAlign;
+                               AClient: TControl): TRect;
+    procedure Paint(ACanvas: TCanvas);
+    procedure InsertPanel(APanel: TLMDDockPanel; ADockTask: TObject);
+    procedure RemovePanel(APanel: TLMDDockPanel);
+    procedure NormalizeZones;
+    procedure UpdateLayout(AActivate: TLMDDockPanel = nil);
+    procedure SetDragTab(ATabZone: TLMDDockZone; ATabInfo: TLMDDragTabInfo;
+                         AInvalidate: Boolean = True);
+    procedure ResetDragTab(AInvalidate: Boolean = True);
+    procedure SetHotTab(ATabZone: TLMDDockZone; ATabIndex: Integer;
+                        AInvalidate: Boolean = True);
+    procedure ResetHotTab(AInvalidate: Boolean = True);
+    procedure SetHotBtn(AHotBtn: TLMDTabBtnKind; AHotDown: Boolean;
+                        AInvalidate: Boolean = True);
+    procedure ResetTabBtn(AInvalidate: Boolean = True);
+    procedure GetUnpinnedPanelZones(ASide: TAlign; AVisibleOnly: Boolean;
+                                    AResult: TList);
+
+    property Root: TLMDDockZone read FRoot;
+    property Space: TLMDDockZone read FSpaceZone;
+    property DragTabZone: TLMDDockZone read FDragTabZone;
+    property DragTabInfo: TLMDDragTabInfo read FDragTabInfo;
+  end;
+
+  { ****************************** TLMDDockSite ****************************** }
+
+  TLMDDockSiteLockMode    = set of (dlmDockIn, dlmUndockFrom,
+                                    dlmSplitterResize, dlmPanelAutoHide,
+                                    dlmPanelClose);
+  TLMDDragInfo = record
+    Zone:      TLMDDockZone; // Nil - means no info.
+    Align:     TAlign;
+    Index:     Integer;
+    Rect:      TRect;
+    TabInRect: Boolean;      // Hint to paint drag window with tab,
+                             // not just rect.
+  end;
+
+  TLMDHotSpotArea   = TLMDActiveArea {$IFDEF LMDCOMP9}deprecated{$ENDIF};
+  TLMDHotSpotAreas  = TLMDActiveAreas {$IFDEF LMDCOMP9}deprecated{$ENDIF};
+
+  TAutoHideTab = record
+    PanelZone: TLMDDockZone;
+    Bounds:    TRect;
+    Spacer:    TRect;
+  end;
+  TAutoHideTabs = array of TAutoHideTab;
+
+  TLMDDockSiteOnCustomInsertQuery = procedure(Sender: TObject; AClient: TControl;
+                                              AZone: TLMDDockZone; AAlign: TAlign;
+                                              var AIsCustomInsert: Boolean) of object;
+  TLMDDockSiteOnCustomInsert = procedure(Sender: TObject; AClient: TControl;
+                                         AZone: TLMDDockZone; AAlign: TAlign) of object;
+  TLMDDockSiteOnDockOver = procedure(Sender: TObject; Source: TDragDockObject;
+                                     AZone: TLMDDockZone; AAlign: TAlign;
+                                     var Accept: Boolean) of object;
+  TLMDDockSiteOnDockDrop = procedure(Sender: TObject; Source: TDragDockObject;
+                                     AZone: TLMDDockZone; AAlign: TAlign) of object;
+  TLMDDockSiteOnUpdateHotSpots = procedure(Sender: TObject; AZone: TLMDDockZone;
+                                           var EnabledAreas: TLMDHotSpotAreas) of object;
+
+  TLMDDockSiteState = set of (dssUpdatingPanels, dssRemovingUndocked,
+                              dssSplitSizing, dssTabBtnDown, dssLoadingLayout,
+                              dssCustomInsert, dssNoAlignControls);
+
+  TLMDDockSite = class(TCustomControl, ILMDComponent)
+  private
+    FAbout:               TLMDAboutVar;
+    FNext:                TLMDDockSite; // Next in global SiteList.
+    FState:               TLMDDockSiteState;
+    FLockMode:            TLMDDockSiteLockMode;
+    FManager:             TLMDDockManager;
+    FFixupReader:         TReader;
+    FLoadingPanels:       TList;
+    FReadedLayout:        ILMDXmlDocument;
+    FPanels:              TList;
+    FInDragMsg:           Boolean;
+    FDockTask:            TObject;
+    FUndockPanel:         TLMDDockPanel;
+    FHotspots:            array[TLMDHotSpotKind] of TObject;
+    FSplitterAreas:       Boolean; // Active areas, additional
+    FZoneTabAreas:        Boolean; // to hotspots.
+    FAutoHideSides:       array[TAlign] of TControl;
+    FZoneTree:            TLMDDockZoneTree;
+    FSplitSizer:          TObject;
+    FShifter:             TObject;
+    FShiftingPanel:       TLMDDockPanel;
+    FShiftingSide:        TAlign;
+    FLoadDesignLayout:    Boolean;
+    FUseSpace:            Boolean;
+    FTabsMenu:            TPopupMenu;
+    FOnCustomInsertQuery: TLMDDockSiteOnCustomInsertQuery;
+    FOnCustomInsert:      TLMDDockSiteOnCustomInsert;
+    FOnDockOver:          TLMDDockSiteOnDockOver;
+    FOnDockDrop:          TLMDDockSiteOnDockDrop;
+    FOnChange:            TNotifyEvent;
+    FOnUpdateHotSpots:    TLMDDockSiteOnUpdateHotSpots;
+
+    procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    procedure WMEraseBkgnd(var Message: TWMEraseBkgnd); message WM_ERASEBKGND;
+    procedure WMSetCursor(var Message: TWMSetCursor); message WM_SETCURSOR;
+    procedure WMContextMenu(var Message: TWMContextMenu); message WM_CONTEXTMENU;
+    procedure WMCancelMode(var Message: TWMCancelMode); message WM_CANCELMODE;
+    procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    procedure CMDrag(var Message: TCMDrag); message CM_DRAG;
+    procedure CMDockNotification(var Message: TCMDockNotification); message CM_DOCKNOTIFICATION;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    procedure CNKeyDown(var Message: TWMKeyDown); message CN_KEYDOWN;
+    procedure ZoneDestroying(AZone: TLMDDockZone);
+    procedure ClearLoadingPanels;
+    procedure InsertOrUpdatePanel(APanel: TLMDDockPanel; ADockTask: TObject);
+    procedure RemovePanel(APanel: TLMDDockPanel);
+    procedure PanelUIStateChanged(APanel: TLMDDockPanel);
+    procedure DestroyPanels;
+    procedure InternalDockControl(AControl: TControl; ADropOnZone: TLMDDockZone;
+                                  AAlign: TAlign; AExactSet: Boolean = False);
+    function  FindHotspot(const P: TPoint): TObject;
+    function  GetDragInfo(const P: TPoint; AClient: TControl;
+                          ASource: TDragDockObject = nil): TLMDDragInfo;
+    function  GetPanelCount: Integer;
+    function  GetPanels(AIndex: Integer): TLMDDockPanel;
+    function  GetRootZone: TLMDDockZone;
+    function  GetSpaceZone: TLMDDockZone;
+    function  DockTaskFromDropInfo(AClient: TControl; AWidth, AHeight: Integer;
+                                   const ADropInfo: TLMDDragInfo;
+                                   AManualDockSrc: TDragDockObject = nil): TObject;
+    function  UpdateDockTracking(const P: TPoint; AClient: TControl;
+                                 ASource: TDragDockObject = nil): TLMDDragInfo;
+    procedure EndDockTracking(AInvalidate: Boolean = True);
+    procedure UpdateTracking;
+    procedure CancelTracking;
+    procedure DesignDrag(APanel: TLMDDockPanel; ADragMsg: TDragMessage;
+                         const P: TPoint; var R: TRect; var AShowRect: Boolean;
+                         var ATabInRect: Boolean);
+    procedure ZoneSizingFinishProc(AAccept: Boolean; AData: TObject;
+                                   AData2: Integer; const ASpltBounds: TRect);
+    procedure PanelSizingFinishProc(AAccept: Boolean; AData: TObject;
+                                   AData2: Integer; const ASpltBounds: TRect);
+    procedure BeginSplitterSizing(AZone: TLMDdockZone; ASplIndex: Integer;
+                                  const P: TPoint); overload;
+    procedure BeginSplitterSizing(APanel: TLMDDockPanel; const P: TPoint); overload;
+    procedure UpdateSplitterSizing(const P: TPoint);
+    procedure EndSplitterSizing(AAccept: Boolean);
+    procedure SetShifingPanel(APanel: TLMDDockPanel; ASide: TAlign;
+                              AOpen, AActivate: Boolean;
+                              AImmediateInvert: Boolean = True);
+    procedure BeginLoading;
+    procedure EndLoading;
+    procedure IdToCompProc(const AId: TLMDString; out AComp: TComponent);
+    procedure CompToIdProc(AComp: TComponent; out AId: TLMDString);
+    procedure ReferenceIdProc(var AId: TLMDString);
+    procedure ReadLayout(Stream: TStream);
+    procedure WriteLayout(Stream: TStream);
+    procedure FixupReadedIds(AReader: TReader);
+    procedure FreeReadedLayout(ADockLoadingPanels: Boolean);
+    procedure ApplyReadedLayout;
+    function  TryCustomInsert(AClient: TControl; AZone: TLMDDockZone;
+                              AAlign: TAlign): Boolean;
+    procedure SetUseSpace(const Value: Boolean);
+    procedure UpdateUndockSizes;
+    function  DeactivateActiveChild(const ACheckOnly, AExclude:
+                                    array of TLMDDockPanel): Boolean;
+    procedure ManagerChanged;
+    function  GetClientKind(AClient: TControl): TLMDDockClientKind;
+    procedure SetLockMode(const Value: TLMDDockSiteLockMode);
+    procedure SetManager(const Value: TLMDDockManager);
+    function  StyleElems: TLMDDockElems;
+  protected
+    { ILMDComponent }
+    function  getLMDPackage: TLMDPackageID;
+  protected
+    procedure DefineProperties(Filer: TFiler); override;
+    procedure ReadState(Reader: TReader); override;
+    procedure Loaded; override;
+    procedure Updated; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure CreateParams(var Params: TCreateParams); override;
+    procedure CreateHandle; override;
+    function  DesignWndProc(var Message: TMessage): Boolean; override;
+    procedure Paint; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+                        X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
+                      X, Y: Integer); override;
+    procedure AlignControls(AControl: TControl; var ARect: TRect); override;
+    {$IFNDEF LMDCOMP12}
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    {$ENDIF}
+    {$IFDEF LMDCOMP9}
+    function  IsQualifyingSite(const Client: TControl): Boolean; override;
+    {$ENDIF}
+    procedure GetSiteInfo(Client: TControl; var InfluenceRect: TRect;
+                          MousePos: TPoint; var CanDock: Boolean); override;
+    procedure DoAddDockClient(Client: TControl; const ARect: TRect); override;
+    procedure DockOver(Source: TDragDockObject; X, Y: Integer;
+                       State: TDragState; var Accept: Boolean); override;
+    procedure DoRemoveDockClient(Client: TControl); override;
+    procedure ShowControl(AControl: TControl); override;
+    procedure GetClientImageParams(AClient: TControl;
+                                   out AImages: TCustomImageList;
+                                   out AImageIndex: Integer); virtual;
+    procedure DoChange; virtual;
+    function  DoDockOver(Source: TDragDockObject; AZone: TLMDDockZone;
+                         AAlign: TAlign): Boolean; reintroduce; virtual;
+    procedure DoDockDrop(Source: TDragDockObject; AZone: TLMDDockZone;
+                         AAlign: TAlign); virtual;
+    function  DoCustomInsertQuery(AClient: TControl; AZone: TLMDDockZone;
+                                  AAlign: TAlign): Boolean; virtual;
+    procedure DoCustomInsert(AClient: TControl; AZone: TLMDDockZone;
+                             AAlign: TAlign); virtual;
+    procedure DoUpdateHotSpots(AClient: TControl; AZone: TLMDDockZone;
+                               var EnabledAreas: TLMDActiveAreas); virtual;
+    function  GetIsFloatingSite: Boolean; virtual;
+    function  GetIsFloatingDoc: Boolean; virtual;
+    function  GetFloatingForm: TLMDFloatingForm; virtual;
+    procedure NotifyFloatForm; virtual;
+    function  WantsTransparency(const P: TPoint): Boolean; virtual;
+    function  ShowPanelHeader(APanel: TLMDDockPanel): Boolean; virtual;
+    function  GetPanelButtons(APanel: TLMDDockPanel): TLMDPanelBtnKinds; virtual;
+    procedure PanelButtonClick(APanel: TLMDDockPanel; B: TLMDPanelBtnKind); virtual;
+    procedure PopupTabsMenu(AZone: TLMDDockZone);
+    procedure DoDockTask;
+    procedure ResetUndockedClientPnls;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    {$IFDEF LMDCOMP12}
+    procedure GetChildren(Proc: TGetChildProc; Root: TComponent); override;
+    {$ENDIF}
+    procedure DockDrop(Source: TDragDockObject; X, Y: Integer); override;
+    procedure DockControl(AControl: TControl; ADropOnZone: TLMDDockZone = nil;
+                          AZoneSide: TAlign = alClient);
+    procedure UpdateLayout(AFireChangeEvent: Boolean = False; AActivate: TLMDDockPanel = nil);
+    function  FindPanelByClient(AClient: TControl): TLMDDockPanel;
+    function  FindZoneByClient(AClient: TControl): TLMDDockZone;
+    function  GetHitTest(const P: TPoint): TLMDDockSiteHitTest;
+
+    property IsFloatingSite: Boolean read GetIsFloatingSite;
+    property IsFloatingDoc: Boolean read GetIsFloatingDoc;
+    property FloatingForm: TLMDFloatingForm read GetFloatingForm;
+    property PanelCount: Integer read GetPanelCount;
+    property Panels[AIndex: Integer]: TLMDDockPanel read GetPanels;
+    property RootZone: TLMDDockZone read GetRootZone;
+    property SpaceZone: TLMDDockZone read GetSpaceZone;
+  published
+    property About: TLMDAboutVar read FAbout write FAbout stored False;
+    property Manager: TLMDDockManager read FManager write SetManager;
+    property LockMode: TLMDDockSiteLockMode read FLockMode write SetLockMode default [];
+    property LoadDesignLayout: Boolean read FLoadDesignLayout write FLoadDesignLayout default True;
+    property UseSpace: Boolean read FUseSpace write SetUseSpace default True;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnDockOver: TLMDDockSiteOnDockOver read FOnDockOver write FOnDockOver;
+    property OnDockDrop: TLMDDockSiteOnDockDrop read FOnDockDrop write FOnDockDrop;
+    property OnCustomInsertQuery: TLMDDockSiteOnCustomInsertQuery read FOnCustomInsertQuery write FOnCustomInsertQuery;
+    property OnCustomInsert: TLMDDockSiteOnCustomInsert read FOnCustomInsert write FOnCustomInsert;
+    property OnUpdateHotSpots: TLMDDockSiteOnUpdateHotSpots read FOnUpdateHotSpots write FOnUpdateHotSpots;
+    property Align;
+    property Anchors;
+    property Font;
+    property ParentFont;
+    property OnGetSiteInfo;
+    property BiDiMode;
+    property Constraints;
+    property Enabled;
+    property ParentBiDiMode;
+    property ParentShowHint;
+    property PopupMenu;
+    property ShowHint;
+    property TabOrder;
+    property TabStop;
+    property Visible;
+    property OnCanResize;
+    property OnClick;
+    property OnConstrainedResize;
+    property OnContextPopup;
+    property OnDblClick;
+    property OnDragDrop;
+    property OnDragOver;
+    property OnEnter;
+    property OnExit;
+    property OnMouseDown;
+    property OnMouseMove;
+    property OnMouseUp;
+    property OnResize;
+    property OnUnDock;
+  end;
+
+  { ***************************** TLMDDockManager **************************** }
+
+  TLMDDockGetCompId     = procedure(Sender: TObject; AComponent: TComponent;
+                                    var AId: TLMDString) of object;
+  TLMDDockGetComp       = procedure(Sender: TObject; const AId: TLMDString;
+                                    var AComponent: TComponent) of object;
+  TLMDDockSaveSite      = procedure(Sender: TObject; ASite: TLMDDockSite;
+                                    AFloat: Boolean; var ASave: Boolean) of object;
+  TLMDDockStreamAppInfo = procedure(Sender: TObject;
+                                    const Xml: ILMDXmlDocument) of object;
+  TLMDDockSiteEvent     = procedure(Sender: TObject; ASite: TLMDDockSite) of object;
+  TLMDDockAttachSite    = procedure(Sender: TObject; ASite: TLMDDockSite;
+                                    var Attach: Boolean) of object;
+  TLMDDockGetClientKind = procedure(Sender: TObject; AClient: TControl;
+                                    var AKind: TLMDDockClientKind) of object;
+
+  TLMDDockManager = class(TComponent, ILMDComponent)
+  private
+    FNext:                  TLMDDockManager; // Next in global manager list.
+    FStyle:                 TLMDDockStyle;
+    FDockElems:             TLMDDockElems;
+    FPersistFloatSize:      Boolean;
+    FStayFloatFormsOnTop:   Boolean;
+    FFloatFormButtons:      TLMDPanelBtnKinds;
+    FUseTabbedDocs:         Boolean;
+    FOnLayoutChange:        TNotifyEvent;
+    FOnGetComp:             TLMDDockGetComp;
+    FOnGetCompId:           TLMDDockGetCompId;
+    FOnSaveSite:            TLMDDockSaveSite;
+    FOnWriteAppInfo:        TLMDDockStreamAppInfo;
+    FOnReadAppInfo:         TLMDDockStreamAppInfo;
+    FBeforeRead:            TLMDDockStreamAppInfo;
+    FBeforeWrite:           TLMDDockStreamAppInfo;
+    FOnAttachFloatingSite:  TLMDDockAttachSite;
+    FOnDestroyFloatingSite: TLMDDockSiteEvent;
+    FOnCreateFloatingSite:  TLMDDockSiteEvent;
+    FOnGetClientKind:       TLMDDockGetClientKind;
+    FScrollDocTabs:         Boolean;
+
+    function  FindSite(AFloating: Boolean; const AId: TLMDString): TLMDDockSite;
+    procedure IdToCompProc(const AId: TLMDString; out AComp: TComponent);
+    procedure CompToIdProc(AComp: TComponent; out AId: TLMDString);
+    procedure UpdateSites;
+    procedure SetStayFloatFormsOnTop(const Value: Boolean);
+    procedure SetFloatFormButtons(const Value: TLMDPanelBtnKinds);
+    procedure SetUseTabbedDocs(const Value: Boolean);
+    function  GetSiteCount: Integer;
+    function  GetSites(AIndex: Integer): TLMDDockSite;
+    procedure SetStyle(const Value: TLMDDockStyle);
+    function  GetStyleName: TLMDStyleName;
+    procedure SetStyleName(const Value: TLMDStyleName);
+    procedure SetScrollDocTabs(const Value: Boolean);
+  protected
+    { ILMDComponent }
+    function  getLMDPackage: TLMDPackageID;
+  protected
+    procedure Loaded; override;
+    procedure DoLayoutChange; virtual;
+    function  AttachFloatingSite(ASite: TLMDDockSite): Boolean; virtual;
+    procedure FloatingSiteCreated(ASite: TLMDDockSite); virtual;
+    procedure FloatingSiteDestroying(ASite: TLMDDockSite); virtual;
+    function  DoGetCompId(AComp: TComponent): TLMDString; virtual;
+    function  DoGetComp(const AId: TLMDString): TComponent; virtual;
+    function  DoSaveSite(ASite: TLMDDockSite): Boolean; virtual;
+    procedure DoBeforeWrite(const Xml: ILMDXmlDocument); virtual;
+    procedure DoBeforeRead(const Xml: ILMDXmlDocument); virtual;
+    procedure DoWriteAppInfo(const Xml: ILMDXmlDocument); virtual;
+    procedure DoReadAppInfo(const Xml: ILMDXmlDocument); virtual;
+    function  DoGetClientKind(AClient: TControl): TLMDDockClientKind; virtual;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    procedure SaveToStream(AStream: TStream);
+    procedure SaveToFile(const AFileName: TLMDString);
+    procedure LoadFromStream(AStream: TStream);
+    procedure LoadFromFile(const AFileName: TLMDString);
+    procedure ApplyDesignLayout;
+
+    property Style: TLMDDockStyle read FStyle write SetStyle;
+    property DockElems: TLMDDockElems read FDockElems;
+
+    property SiteCount: Integer read GetSiteCount;
+    property Sites[AIndex: Integer]: TLMDDockSite read GetSites;
+  published
+    property StyleName: TLMDStyleName read GetStyleName write SetStyleName;
+    property PersistFloatSize: Boolean read FPersistFloatSize write FPersistFloatSize default False;
+    property FloatFormButtons: TLMDPanelBtnKinds read FFloatFormButtons write SetFloatFormButtons default [pbMaximize, pbClose];
+    property ScrollDocTabs: Boolean read FScrollDocTabs write SetScrollDocTabs default True;
+    property UseTabbedDocs: Boolean read FUseTabbedDocs write SetUseTabbedDocs default True;
+    property StayFloatFormsOnTop: Boolean read FStayFloatFormsOnTop write SetStayFloatFormsOnTop default True;
+    property OnLayoutChange: TNotifyEvent read FOnLayoutChange write FOnLayoutChange;
+    property OnAttachFloatingSite: TLMDDockAttachSite read FOnAttachFloatingSite write FOnAttachFloatingSite;
+    property OnCreateFloatingSite: TLMDDockSiteEvent read FOnCreateFloatingSite write FOnCreateFloatingSite;
+    property OnDestroyFloatingSite: TLMDDockSiteEvent read FOnDestroyFloatingSite write FOnDestroyFloatingSite;
+    property OnGetCompId: TLMDDockGetCompId read FOnGetCompId write FOnGetCompId;
+    property OnGetComp: TLMDDockGetComp read FOnGetComp write FOnGetComp;
+    property OnSaveSite: TLMDDockSaveSite read FOnSaveSite write FOnSaveSite;
+    property BeforeWrite: TLMDDockStreamAppInfo read FBeforeWrite write FBeforeWrite;
+    property BeforeRead: TLMDDockStreamAppInfo read FBeforeRead write FBeforeRead;
+    property OnWriteAppInfo: TLMDDockStreamAppInfo read FOnWriteAppInfo write FOnWriteAppInfo;
+    property OnReadAppInfo: TLMDDockStreamAppInfo read FOnReadAppInfo write FOnReadAppInfo;
+    property OnGetClientKind: TLMDDockGetClientKind read FOnGetClientKind write FOnGetClientKind;
+  end;
+
+function LMDGetClientCaption(AClient: TControl): TLMDString;
+
+{ **************************** Design-time support *************************** }
+
+type
+  TLMDGetDesignerSelection = procedure(AComponent: TComponent;
+                                       ASelection: TList);
+  TLMDSetDesignedSelection = procedure(AComponent: TComponent);
+  TLMDDesignerAction       = (paUnknown, paMove, paSelectChildren, paInsert);
+  TLMDGetDesignerAction    = function(AComponent: TComponent): TLMDDesignerAction;
+
+var
+  LMDGetDesignerSelectionProc: TLMDGetDesignerSelection;
+  LMDSetDesignedSelectionProc: TLMDSetDesignedSelection;
+  LMDGetDesignerActionProc:    TLMDGetDesignerAction;
+
+implementation
+
+end.

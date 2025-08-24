@@ -1,0 +1,170 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Файлы исходного кода">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Заголовочные файлы">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Файлы ресурсов">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Заголовочные файлы\Scheduler">
+      <UniqueIdentifier>{858ff0f5-03fd-42d2-b5b4-8db9aacc8362}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Заголовочные файлы\Scheduler\Platform">
+      <UniqueIdentifier>{24397c15-d2ac-4fbb-891d-eb85a2ee7ab6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Заголовочные файлы\Scheduler\Platform\Common">
+      <UniqueIdentifier>{c3433fb0-41b9-48dc-9d4f-702f67ef3703}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Заголовочные файлы\Scheduler\Platform\Posix">
+      <UniqueIdentifier>{5e4dc9be-b854-4d46-8ed2-8d235f3fed16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Заголовочные файлы\Scheduler\Platform\Windows">
+      <UniqueIdentifier>{374a9166-3a80-47ba-91cd-ce7e76d787b1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Файлы исходного кода\Scheduler">
+      <UniqueIdentifier>{af805117-4423-4f11-82d7-dac9a9884971}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Scheduler\Include\Platform\Common\MTThread.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTAtomic.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTCommon.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTEvent.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTFiber.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTMemory.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTMutex.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTThread.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Posix\MTUtils.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Posix</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTAtomic.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTCommon.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTEvent.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTFiber.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTMemory.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTMutex.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTThread.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\Platform\Windows\MTUtils.h">
+      <Filter>Заголовочные файлы\Scheduler\Platform\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTConcurrentQueueLIFO.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTConcurrentRingBuffer.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTDebug.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTFiberContext.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTGroupedTask.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTMicroWebSrv.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTPlatform.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTScheduler.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTStackArray.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTTaskBase.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTTaskBucket.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTTaskDesc.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTTaskGroup.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTThreadContext.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTTools.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTTypes.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="Scheduler\Include\MTWrapperArray.h">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </ClInclude>
+    <ClInclude Include="PlatformPrivate.h">
+      <Filter>Заголовочные файлы</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Scheduler\Include\MTFiberContext.inl">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </None>
+    <None Include="Scheduler\Include\MTScheduler.inl">
+      <Filter>Заголовочные файлы\Scheduler</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Scheduler\Source\MTFiberContext.cpp">
+      <Filter>Файлы исходного кода\Scheduler</Filter>
+    </ClCompile>
+    <ClCompile Include="Scheduler\Source\MTMicroWebSrv.cpp">
+      <Filter>Файлы исходного кода\Scheduler</Filter>
+    </ClCompile>
+    <ClCompile Include="Scheduler\Source\MTScheduler.cpp">
+      <Filter>Файлы исходного кода\Scheduler</Filter>
+    </ClCompile>
+    <ClCompile Include="Scheduler\Source\MTThreadContext.cpp">
+      <Filter>Файлы исходного кода\Scheduler</Filter>
+    </ClCompile>
+    <ClCompile Include="PlatformCode.cpp">
+      <Filter>Файлы исходного кода</Filter>
+    </ClCompile>
+    <ClCompile Include="PlatformPrivate.cpp">
+      <Filter>Файлы исходного кода</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

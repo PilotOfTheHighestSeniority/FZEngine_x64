@@ -1,0 +1,103 @@
+unit pLMDPeX;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMD-Tools Shared Property Editors (RM)
+--------------------------------------
+Centralized unit for all LMD 2007 shared property editors.
+
+Changes
+-------
+Release 8.0 (August 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  DesignIntf, DesignEditors, VCLEditors,
+  Windows, Classes, Sysutils, Dialogs, Graphics, TypInfo, Forms
+  {$IFDEF LMDComp12}
+  , LMDPNGImage, PNGImage
+  {$endif}
+  ;
+
+type
+
+  {small property editors or public ones}
+  {****************************************************************************}
+  {---------------- Property-Editor for HelpFile ------------------------------}
+  TLMDHelpFileNameProperty = class (TStringProperty)
+    function GetAttributes: TPropertyAttributes; override;
+    procedure Edit; override;
+  end;
+
+  {LMD-Tools related objects}
+  {****************************************************************************}
+  {----------------------------------------------------------------------------}
+  TLMDCustomImageListProperty = class(TComponentProperty)
+  public
+    function GetValue: string;override;
+    procedure GetValues(Proc: TGetStrProc); override;
+    procedure SetValue(const Value :string); override;
+  end;
+
+  {----------------------------------------------------------------------------}
+  TLMDImageListProperty = class(TComponentProperty)
+  public
+    function GetValue: string;override;
+    procedure GetValues(Proc: TGetStrProc); override;
+    procedure SetValue(const Value :string); override;
+  end;
+
+  {----------------------------------------------------------------------------}
+  TLMDWaveProperty = class(TPropertyEditor)
+  public
+    procedure Edit; override;
+    function GetAttributes: TPropertyAttributes; override;
+    function GetValue: string; override;
+  end;
+
+  {----------------------------------------------------------------------------}
+  {$IFDEF LMDCOMP12}
+  TLMDPNGImageProperty = class(TPropertyEditor)
+  public
+    procedure Edit; override;
+    function GetAttributes: TPropertyAttributes; override;
+    function GetValue: string; override;
+    procedure SetValue(const Value :string); override;
+  end;
+  {$ENDIF}
+
+implementation
+
+end.

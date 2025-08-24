@@ -1,0 +1,107 @@
+unit LMDWndProcComponent;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDWndProcComponent unit (RM)
+-----------------------------
+
+Special component used as ancestor component for components which need to hook
+the forms wndproc
+
+Changes
+-------
+Release 8.0 (October 2006)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Classes,  Windows, Forms, Messages, Controls,
+  LMDCustomComponent;
+
+type
+  {--------- Base Classes used for Window-Hook Procedures ---------------------}
+  {for (MDI-)forms}
+  {new from V2.11: Application Window access}
+  TLMDWndProcComponent=class(TLMDCustomComponent)
+  private
+    FEnabled,
+    FDesignEnabled,
+    FHooked,
+    FSilent:Boolean;
+    FMDIForm:Byte;
+    FWndProcOld: TWndMethod;
+    FClientWndProcOld,
+    FClientInstance: TFarProc;
+    function NewWndProc:Boolean;
+    procedure SetDesignEnabled(aValue:Boolean);
+    procedure SetHandleApp(aValue:Boolean);
+  protected
+    FDestroying,
+    FHandleApp,
+    FHandleMDI:Boolean;
+    function GetOwnerForm: TForm;
+    function GetOwnerHandle: HWND;
+    procedure SetEnabled(aValue:Boolean); virtual;
+    procedure Notification(AComponent: TComponent;
+                    Operation: TOperation); override;
+    function RestoreWndProc:Boolean;
+    procedure CallPrevWndProc(var Message: TMessage);
+    function AppWndProc(var Message: TMessage):Boolean;virtual;
+    //7.01
+    function ExistWndProcOld:Boolean;
+    // ---
+    procedure Init;virtual;
+    procedure RestoreState;virtual;
+    procedure Loaded;override;
+    procedure WndProc(var Message: TMessage); virtual;
+    procedure DesignEnabledChanged; virtual;
+    procedure EnabledChanged; virtual;
+
+    property DesignEnabled: Boolean read FDesignEnabled write SetDesignEnabled default false;
+    property Enabled: Boolean read FEnabled write SetEnabled default True;
+    property HandleApp: Boolean read FHandleApp write SetHandleApp default false; {designtime only!}
+    property MDIForm: Byte read FMDIForm;
+    property PrevWndProc: TWndMethod read FWndProcOld;
+  public
+    constructor Create(aOwner:TComponent);override;
+    destructor Destroy;override;
+    function ValidOwner:Boolean;
+    procedure SilentRemove;
+    property WndHandle: HWND read GetOwnerHandle;
+    property WndOwner: TForm read GetOwnerForm;
+  end;
+
+implementation
+
+end.

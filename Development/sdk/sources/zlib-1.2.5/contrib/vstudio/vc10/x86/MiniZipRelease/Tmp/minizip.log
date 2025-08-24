@@ -1,0 +1,2 @@
+﻿C:\Program Files (x86)\MSBuild\12.0\bin\Microsoft.Common.CurrentVersion.targets(1492,5): warning : The referenced project 'zlibvc.vcxproj' does not exist.
+  minizip.vcxproj -> N:\projects\callofpripyat\Development\sdk\sources\zlib-1.2.5\contrib\vstudio\vc10\x86\MiniZipRelease\minizip.lib

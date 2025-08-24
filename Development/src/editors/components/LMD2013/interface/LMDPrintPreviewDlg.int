@@ -1,0 +1,87 @@
+unit LMDPrintPreviewDlg;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+LMDPrintPreviewDlg unit (RM)
+----------------------------
+Predefined Preview Dialog
+
+Changes
+-------
+Release 8.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Math, Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
+  LMDPrintToolBar, LMDControl, LMDCustomComponent, LMDCustomControl, LMDCustomPanel, LMDCustomBevelPanel,
+  LMDCustomStatusBar, LMDPrintStatusBar, LMDPrintPreviewPanel, LMDPrinter,
+  LMDCustomPrintTask, LMDPrintConst, LMDPrintPageDialog, ExtCtrls;
+
+type
+  TLMDPrintPreviewForm = class(TForm)
+    LMDPrintStatusBar1: TLMDPrintStatusBar;
+    pp: TLMDPrintPreviewPanel;
+    LMDPrintToolBar1: TLMDPrintToolBar;
+    procedure FormKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+  private
+  protected
+  public
+  end;
+
+  TLMDPrintPreviewDialog = class(TLMDPrintBaseDialog)
+  private
+    FPreviewDlg: TForm;
+    function GetLMDPrinter: TLMDPrinter;
+    procedure SetLMDPrinter(APrinter: TLMDPrinter);
+  protected
+    function DoExecute(ParentWnd: HWND): Boolean; override;
+    procedure DoClose; override;
+    procedure DoShow; override;
+  public
+    constructor Create (AOwner: TComponent); override;
+
+    procedure ShowModal;
+
+    function  GetDialogForm: TForm;
+  published
+    property Printer: TLMDPrinter read GetLMDPrinter write SetLMDPrinter;
+  end;
+
+  procedure LMDPrintExecPreviewDlg(APrintHelper: TLMDPrinterHelper);
+
+implementation
+
+end.

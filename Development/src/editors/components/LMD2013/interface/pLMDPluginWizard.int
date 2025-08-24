@@ -1,0 +1,157 @@
+unit pLMDPluginWizard;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDPluginWizardReg unit (AIH)
+----------------------------
+Description
+Registration Wizard of Expert for LMD Plugin Framework.
+Visual projecting LMD Plugin as TDataModule descendant
+
+ToDo
+----
+
+Changes
+-------
+
+Release 0.1 (July 2008)
+* Initial Release
+
+###############################################################################}
+
+interface
+
+ uses
+  ToolsApi, DesignIntf, DesignEditors, VCLEditors, DesignMenus,
+  Classes, Windows, SysUtils, Controls;
+
+type
+  TLMDPluginCustomModule = class(TCustomModule)
+    class function DesignClass: TComponentClass; override;
+  end;
+
+  TLMDCustomPluginWizard = class(TNotifierObject,
+   IOTAWizard, IOTARepositoryWizard, IOTAProjectWizard, IOTARepositoryWizard60
+   {$IFDEF LMDCOMP9}, IOTARepositoryWizard80{$ENDIF})
+  protected
+    function GetFormName: String; virtual;
+    function GetFormClass: TComponentClass; virtual; abstract;
+  public
+    // IOTAWizard
+    function GetIDString: string; virtual;
+    function GetName: string;
+    function GetState: TWizardState;
+    procedure Execute;
+    // IOTARepositoryWizard
+    function GetAuthor: string;
+    function GetComment: string; virtual; abstract;
+    function GetPage: string; virtual;
+    function GetGlyph: Cardinal;
+    // IOTARepositoryWizard60
+    function GetDesigner: string; overload;
+    {$IFDEF LMDCOMP9}
+    // IOTARepositoryWizard80
+    function GetGalleryCategory: IOTAGalleryCategory; virtual; abstract;
+    function GetPersonality: string; virtual; abstract;
+    {$ENDIF}
+  end;
+  TLMDFormGenerator = class(TInterfacedObject, IOTACreator, IOTAModuleCreator)
+  private
+    FAncestorName: String;
+  public
+    // IOTACreator
+    function GetCreatorType: String;
+    function GetExisting: Boolean;
+    function GetFileSystem: String;
+    function GetOwner: IOTAModule;
+    function GetCurrentProject: IOTAProject;
+    function GetUnnamed: Boolean;
+    // IOTAModuleCreator
+    function GetAncestorName: String;
+    function GetImplFileName: String;
+    function GetIntfFileName: String;
+    function GetFormName: String;
+    function GetMainForm: Boolean;
+    function GetShowForm: Boolean;
+    function GetShowSource: Boolean;
+    function NewFormFile(const FormIdent, AncestorIdent: String): IOTAFile;
+    function NewImplSource(const ModuleIdent, FormIdent, AncestorIdent: String): IOTAFile;
+    function NewIntfSource(const ModuleIdent, FormIdent, AncestorIdent: String): IOTAFile;
+    procedure FormCreated(const FormEditor: IOTAFormEditor);
+  public
+    constructor Create(const FormName, AncestorName: String);
+  end;
+
+  TLMDOTAFile = class(TInterfacedObject, IOTAFile)
+  private
+    FSource: String;
+  public
+    function GetSource: String;
+    function GetAge: TDateTime;
+    constructor Create(const ASource: String);
+  end;
+
+  TLMDPluginWizard = class(TLMDCustomPluginWizard,
+   IOTAWizard, IOTARepositoryWizard, IOTAProjectWizard, IOTARepositoryWizard60
+   {$IFDEF LMDCOMP9}, IOTARepositoryWizard80{$ENDIF})
+  protected
+    function GetFormClass: TComponentClass; override;
+  public
+    function GetComment: string; override;
+  end;
+
+  TLMDDelphiPluginModuleWizard = class(TLMDPluginWizard,
+   IOTAWizard, IOTARepositoryWizard, IOTAProjectWizard, IOTARepositoryWizard60
+   {$IFDEF LMDCOMP9}, IOTARepositoryWizard80{$ENDIF})
+  public
+    function GetPage: String; override;
+    function GetIDString: string; override;
+    {$ifdef LMDCOMP9}
+    function GetGalleryCategory: IOTAGalleryCategory; override;
+    function GetPersonality: string; override;
+    {$endif}
+  end;
+
+  TLMDBuilderPluginModuleWizard = class(TLMDPluginWizard,
+   IOTAWizard, IOTARepositoryWizard, IOTAProjectWizard, IOTARepositoryWizard60
+   {$IFDEF LMDCOMP9}, IOTARepositoryWizard80{$ENDIF})
+  public
+    function GetPage: String; override;
+    function GetIDString: string; override;
+    {$ifdef LMDCOMP9}
+    function GetGalleryCategory: IOTAGalleryCategory; override;
+    function GetPersonality: string; override;
+    {$endif}
+  end;
+
+implementation
+
+end.

@@ -1,0 +1,258 @@
+unit pLMDElStyleManProp;
+{$I lmdcmps.inc}
+{$J+}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+pLMDElStyleManProp unit
+-----------------------
+
+
+Changes
+-------
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+
+  Windows,
+  Messages,
+  SysUtils,
+  Classes,
+  Graphics,
+  Controls,
+  Forms,
+  Dialogs,
+  DesignEditors, DesignWindows, DsnConst, DesignIntf,
+  Typinfo,
+  ExtCtrls,
+  StdCtrls,
+  ComCtrls,
+  ImgList,
+  LMDTypes,
+  pLMDCst,
+  ElIni,
+  LMDStrings,
+  ElFrmPers,
+  ElXPThemedControl,
+  ElEdits,
+{$IFDEF LMD_UNICODE}
+  LMDUnicodeStrings,
+  LMDUnicode,
+{$ENDIF}
+  pLMDElStyleImageSelect,
+  ElTreeInplaceEditors,
+  LMDProcs,
+  ElHeader,
+  ElInputDlg,
+  ElClrCmb,
+  ElTreeStdEditors,
+  ElPromptDlg,
+  ElStyleMan,
+  Buttons,
+  ElVCLUtils,
+  ElTree,
+  ElTreeGrids,
+  ElPopBtn,
+  ElToolBar,
+  ElPanel,
+  ElCombos,
+  ElBtnCtl,
+  ElCLabel,
+  ElLabel,
+  ElSplit,
+  ElTreeComboBox,
+  ElTreeDTPickEdit,
+  ElTreeMemoEdit,
+  ElTreeSpinEdit,
+  ElTreeBtnEdit,
+  ElTreeColorCombo,
+  ElTreeTreeComboEdit,
+  ElComponent, ElCGControl;
+
+type
+
+  TElPropListItem = class;
+
+  TfrmLMDElStyleManProp = class(TForm)
+    Panel1: TElPanel;
+    OpenDialog: TOpenDialog;
+    SaveDialog: TSaveDialog;
+    ElToolBar1: TElToolBar;
+    btnLoadFromFile: TElToolButton;
+    OkButton: TElPopupButton;
+    CancelButton: TElPopupButton;
+    btnSaveToFile: TElToolButton;
+    ElToolButton3: TElToolButton;
+    btnAddStyle: TElToolButton;
+    btnAddProp: TElToolButton;
+    btnDelete: TElToolButton;
+    ElToolButton7: TElToolButton;
+    LeftPanel: TElPanel;
+    ElSplitter1: TElSplitter;
+    gridProps: TElTreeStringGrid;
+    ElPanel2: TElPanel;
+    gridStyles: TElTreeStringGrid;
+    ElLabel1: TElLabel;
+    ElLabel2: TElLabel;
+    inpComboEnum: TElTreeInplaceComboBox;
+    inpComboBoolean: TElTreeInplaceComboBox;
+    inpEditText: TElTreeInplaceEdit;
+    inpEditInt: TElTreeInplaceSpinEdit;
+    inpEditFloat: TElTreeInplaceFloatSpinEdit;
+    inpComboColor: TElTreeInplaceColorCombo;
+    inpComboSet: TElTreeInplaceTreeComboEdit;
+    ElFormPersist1: TElFormPersist;
+    ElIniFile1: TElIniFile;
+    inpEditImage: TElTreeInplaceButtonEdit;
+    inpDTPick: TElTreeInplaceDateTimePicker;
+    ElPopupButton1: TElPopupButton;
+    Panel2: TPanel;
+    ElEdit1: TElEdit;
+    procedure LoadClick(Sender: TObject);
+    procedure SaveClick(Sender: TObject);
+    procedure gridPropsItemFocused(Sender: TObject);
+    procedure gridStylesItemFocused(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure gridPropsDblClick(Sender: TObject);
+    procedure btnAddPropClick(Sender: TObject);
+    procedure btnDeleteClick(Sender: TObject);
+    procedure inpComboBooleanBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpComboBooleanAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpComboColorAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpComboColorBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpDTPickAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpDTPickBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpEditFloatBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpEditFloatAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpEditIntBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpEditIntAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpEditTextBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpEditTextAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpComboEnumAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure inpComboEnumBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpComboSetBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpComboSetAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure btnAddStyleClick(Sender: TObject);
+    procedure inpEditImageBeforeOperation(Sender: TObject;
+      var DefaultConversion: Boolean);
+    procedure inpEditImageAfterOperation(Sender: TObject; var Accepted,
+      DefaultConversion: Boolean);
+    procedure ImageButtonClick(Sender: TObject);
+    procedure gridStylesCompareItems(Sender: TObject; Item1,
+      Item2: TElTreeItem; var res: Integer);
+    procedure gridStylesInplaceEditorNeeded(Sender: TObject;
+      Item: TElTreeItem; SectionIndex: Integer;
+      SupposedFieldType: TElFieldType; var Editor: TElTreeInplaceEditor);
+    procedure ElPopupButton1Click(Sender: TObject);
+    procedure ElEdit1KeyPress(Sender: TObject; var Key: Char);
+  private
+    FStyleManager: TElStyleManager;
+    FSM: TElStyleManager;
+    SL: TStringList;
+    RootStyleItem: TElTreeItem;
+    ImageStream: TMemoryStream;
+  protected
+
+    procedure AddProperty;
+    function GetDisplayValue(StyleName: string; Item: TElPropListItem): string;
+    procedure inpComboSetItemChecked(Sender: TObject; Item: TElTreeItem);
+    procedure UpdateButtons;
+  public
+    procedure SetData(StyleManager: TElStyleManager);
+    procedure GetData(StyleManager: TElStyleManager);
+    procedure SetDataFromStyles;
+  end;
+
+  TElStyleManEditor = class(TComponentEditor)
+  public
+    procedure ExecuteVerb(Index: Integer); override;
+    function GetVerb(Index: Integer): string; override;
+    function GetVerbCount: Integer; override;
+  end;
+
+  TElPropListItem = class(TCollectionItem)
+  protected
+    FPropertyName: string;
+    FTypeKind: TTypeKind;
+    FTypeName: string;
+    FAClassName: string;
+  public
+    property PropertyName: string read FPropertyName write FPropertyName;
+    property TypeKind: TTypeKind read FTypeKind write FTypeKind;
+    property TypeName: string read FTypeName write FTypeName;
+    property AClassName: string read FAClassName write FAClassName;
+  end;
+
+  TElPropListCollection = class(TCollection)
+  private
+    FExclusions: TStringList;
+  protected
+    function GetItems(Index: Integer): TElPropListItem;
+    procedure SetItems(Index: Integer; Value: TElPropListItem);
+    function PropertyExcluded(PropName: string): Boolean;
+  public
+    function Add: TElPropListItem;
+    constructor Create;
+    function FindItemByName(const Name: string): TElPropListItem;
+    destructor Destroy; override;
+    procedure ExcludeProperty(PropName: string);
+    property Items[Index: Integer]: TElPropListItem read GetItems write SetItems; default;
+  end;
+
+var
+  PropList: TElPropListCollection;
+
+procedure RegisterStyleMgrClass(AnObject: TPersistentClass; Prefix: string);
+
+implementation
+
+end.

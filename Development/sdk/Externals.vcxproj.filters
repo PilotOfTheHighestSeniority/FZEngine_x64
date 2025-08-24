@@ -1,0 +1,380 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="libogg">
+      <UniqueIdentifier>{e0860bac-3c2f-4eb9-a056-0487ace8c161}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libvorbis">
+      <UniqueIdentifier>{8057411b-76ad-435d-b2eb-0aba2745ebc7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libtheora">
+      <UniqueIdentifier>{943f1c7f-3b17-4ab0-99ec-0c803029cd2f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="libogg\src\bitwise.c">
+      <Filter>libogg</Filter>
+    </ClCompile>
+    <ClCompile Include="libogg\src\framing.c">
+      <Filter>libogg</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\analysis.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\barkmel.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\bitrate.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\block.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\codebook.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\envelope.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\floor0.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\floor1.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\lookup.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\lpc.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\lsp.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\mapping0.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\mdct.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\psy.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\registry.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\res0.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\sharedbook.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\smallft.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\synthesis.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\vorbisenc.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\vorbisfile.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\window.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\analyze.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\apiwrapper.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\bitpack.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\cpu.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\decapiwrapper.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\decinfo.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\decode.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\dequant.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\encfrag.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\encinfo.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\encode.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\enquant.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\fdct.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\fragment.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\huffdec.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\huffenc.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\idct.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\internal.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\mathops.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\mcenc.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\quant.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\rate.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\state.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\tokenize.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\psytune.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libvorbis\lib\vorbisinfo.c">
+      <Filter>libvorbis</Filter>
+    </ClCompile>
+    <ClCompile Include="libtheora\lib\theorainfo.c">
+      <Filter>libtheora</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="libogg\include\ogg\ogg.h">
+      <Filter>libogg</Filter>
+    </ClInclude>
+    <ClInclude Include="libogg\include\ogg\os_types.h">
+      <Filter>libogg</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\include\vorbis\codec.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\include\vorbis\vorbisenc.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\include\vorbis\vorbisfile.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\backends.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\bitrate.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\codebook.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\codec_internal.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\envelope.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\highlevel.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\lookup.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\lookup_data.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\lpc.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\lsp.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\masking.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\mdct.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\misc.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\os.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\psy.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\registry.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\scales.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\smallft.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\window.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\books\coupled\res_books_51.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\books\coupled\res_books_stereo.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\books\floor\floor_books.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\books\uncoupled\res_books_uncoupled.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\floor_all.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\psych_8.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\psych_11.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\psych_16.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\psych_44.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\residue_8.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\residue_16.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\residue_44.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\residue_44p51.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\residue_44u.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_8.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_11.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_16.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_22.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_32.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_44.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_44p51.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_44u.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libvorbis\lib\modes\setup_X.h">
+      <Filter>libvorbis</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\apiwrapper.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\bitpack.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\cpu.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\dct.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\decint.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\dequant.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\encint.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\enquant.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\huffdec.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\huffenc.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\huffman.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\internal.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\mathops.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\modedec.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\ocintrin.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+    <ClInclude Include="libtheora\lib\quant.h">
+      <Filter>libtheora</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="libvorbis\lib\lookups.pl">
+      <Filter>libvorbis</Filter>
+    </None>
+    <None Include="libtheora\lib\Makefile.am">
+      <Filter>libtheora</Filter>
+    </None>
+    <None Include="libtheora\lib\Makefile.in">
+      <Filter>libtheora</Filter>
+    </None>
+    <None Include="libtheora\lib\theora.exp">
+      <Filter>libtheora</Filter>
+    </None>
+    <None Include="libtheora\lib\theoradec.exp">
+      <Filter>libtheora</Filter>
+    </None>
+    <None Include="libtheora\lib\theoraenc.exp">
+      <Filter>libtheora</Filter>
+    </None>
+  </ItemGroup>
+</Project>

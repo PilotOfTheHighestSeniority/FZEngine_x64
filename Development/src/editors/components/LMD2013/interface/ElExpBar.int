@@ -1,0 +1,255 @@
+unit ElExpBar;
+{$I lmdcmps.inc}
+
+{###############################################################################
+
+LMD VCL Series 2013
+© by LMD Innovative
+-------------------
+
+For support or information contact us at:
+
+email              : mail@lmdsupport.com
+WWW                : http://www.lmdtools.com
+SupportSite        : http://www.lmdsupport.com
+Wiki               : http://wiki.lmd.de
+BugTracking        : http://bts.lmd.de
+Fax                : ++49 6131 4984372
+
+This code is for reference purposes only and may not be copied
+or distributed in any format electronic or otherwise except one
+copy for backup purposes.
+
+No Component Kit or Component individually or in a collection,
+subclassed or otherwise from the code in this unit, or associated
+.pas, .dfm, .dcu, .ocx, .dll or ActiveX files may be sold or
+distributed without express permission from LMD Innovative.
+
+For further license information please refer to the associated
+HelpFile.
+
+################################################################################
+
+ElExpBar unit
+-------------
+
+
+Changes
+-------
+Release 6.07
+  [+] TElExplorerBarGroup: property IsSpecial is added. If this property on,
+      SPECIAL parts are used instead of NORMAL
+      ( ex: EBP_SPECIALGROUPBACKGROUND/EBP_NORMALGROUPBACKGROUND).
+
+Release 6.0 (February 2007)
+ - Initial Release
+
+###############################################################################}
+
+interface
+
+uses
+  Windows,
+  Classes,
+  SysUtils,
+  Graphics,
+  Messages,
+  StdCtrls,
+  Controls,
+  Math,
+  Types,
+  Themes,
+
+  LMDThemes,
+  LMDObjectList,
+  LMDGlyphs,
+  LMDGraph,
+  LMDGraphUtils,
+  LMDProcs,
+  LMDClass,
+
+  ElScrollBox,
+  ElStrToken,
+  ElPanel,
+  ElIni,
+  ElAdvPanel,
+  ElVCLUtils;
+
+type
+
+    EExplorerBarError = class(Exception);
+
+    TElExplorerBar = class;
+
+    TElExplorerBarGroupButton = class(TElAdvCaptionButton)
+    protected
+      procedure DrawThemedBackground(Canvas : TCanvas); override;
+      function GetDetails: TThemedElementDetails; override;
+    end;
+
+    TElExplorerBarGroup = class(TCustomElAdvancedPanel)
+    private
+      FDrawParent: Boolean;
+    protected
+      FAlign: TAlign;
+      FIsSpecial: Boolean;
+      procedure SetIsSpecial(const Value: boolean);
+      function GetBorderAdjustment: Integer; override;
+      procedure TriggerMinimizeEvent; override;
+      procedure TriggerRestoreEvent; override;
+      procedure Resize; override;
+      procedure CMVisibleChanged(var Message: TMessage); message CM_VISIBLECHANGED;
+      procedure WMMove(var Message: TWMMove); message WM_MOVE;
+      procedure DrawThemedBackground(ARect: TRect); override;
+      function CreateButton: TElAdvCaptionButton; override;
+      function CreatePanel: TElAdvCaptionPanel; override;
+      procedure WMEraseBkGnd(var Msg : TWMEraseBkGnd); message WM_EraseBkgnd;
+      procedure DoThemeChanged; override;
+      procedure CreateWnd; override;
+      procedure ELThemeChanged(var Message: TMessage); message WM_THEMECHANGED;
+      procedure DefineProperties(Filer : TFiler); override;
+//      function GetDetail: TThemedExplorerBar; reintroduce;
+      function GetThemedElement: TThemedElement; override;
+    public
+      constructor Create(AOwner : TComponent); override;
+      function GetButtonWidth: Integer; override;
+      function GetCaptionHeight: Integer; override;
+      property UseXPThemes;
+      property Canvas;
+    published
+      property IsSpecial: boolean read FIsSpecial write SetIsSpecial default false;
+      property Align: TAlign read FAlign write FAlign stored False default alNone;
+      property ThemeMode;
+      property ThemeGlobalMode;
+      property OnImageNeeded;
+      property OnLinkClick;
+      property Cursor;
+      property LinkColor;
+      property LinkPopupMenu;
+      property LinkStyle;
+
+      property Background;
+      property BackgroundType;
+      property GradientEndColor;
+      property GradientStartColor;
+      property GradientSteps;
+      property Alignment;
+      property Layout;
+      property ImageForm;
+      property OnMove;
+
+      property BevelInner nodefault;
+      property BevelOuter nodefault;
+      property BevelSpaceColor nodefault;
+      property BevelWidth;
+      property BorderStyle;
+      property BorderWidth;
+      property Color;
+      property DragCursor;
+      property DragMode;
+      property Enabled;
+      property Font;
+      property Locked;
+      property MouseCapture;
+      property ParentColor;
+      property ParentFont;
+      property ParentShowHint;
+      property PopupMenu;
+      property ShowHint;
+      property TabStop;
+      property Transparent;
+      property TransparentXPThemes;
+      property Visible;
+
+      property Caption;
+      property OnClick;
+      property OnDblClick;
+      property OnDragDrop;
+      property OnDragOver;
+      property OnEndDrag;
+      property OnEnter;
+      property OnExit;
+      property OnKeyDown;
+      property OnKeyPress;
+      property OnKeyUp;
+      property OnMouseDown;
+      property OnMouseMove;
+      property OnMouseUp;
+      property OnMouseEnter;
+      property OnMouseLeave;
+      property OnResize;
+      property DockOrientation;
+      property DockSite;
+      property Floating;
+      property BevelKind;
+      property Minimized;
+      property CaptionSettings;
+      property OnMinimize;
+      property OnRestore;
+      property OnClose;
+      property OnCheckBoxClick;
+      property OnCloseQuery;
+    end;
+
+    TElExplorerBar = class(TElScrollBox)
+    private
+      procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+    protected
+      FInRealign : integer;
+      FUpdated   : boolean;
+      FMargin: Integer;
+      FSpacing: Integer;
+      FGroupWidth: Integer;
+      FStorage: TElIniFile;
+      FStoragePath: string;
+      FUseCaptionsFont: Boolean;
+      procedure SetUseCaptionsFont(Value: Boolean);
+      procedure RealignGroups; virtual;
+
+      procedure CMControlChange(var Msg : TCMControlChange); message CM_CONTROLCHANGE;
+      procedure CMControlListChange(var Msg : TMessage); message CM_CONTROLLISTCHANGE;
+
+      procedure Resize; override;
+      procedure SetMargin(Value: Integer);
+      procedure SetSpacing(Value: Integer);
+      procedure CreateWnd; override;
+      procedure SetGroupWidth(Value: Integer);
+//      function GetThemedElement: TThemedElement; override;
+      procedure WMVScroll(var Message: TWMVScroll); message WM_VSCROLL;
+      procedure WMHScroll(var Message: TWMHScroll); message WM_HSCROLL;
+      procedure Loaded; override;
+      procedure DrawThemedBackground(DC : HDC); override;
+      procedure SetUseXPThemes(const Value: Boolean); override;
+      procedure SetThemeGlobalMode(const Value: Boolean);override;
+      procedure SetThemeMode(const Value: TLMDThemeMode);override;
+    public
+      constructor Create(AOwner : TComponent); override;
+      function AddPanel: TElExplorerBarGroup;
+      procedure BeginUpdate;
+      procedure EndUpdate;
+      procedure Restore;
+      procedure Save;
+      property UseCaptionsFont: Boolean read FUseCaptionsFont write SetUseCaptionsFont;
+    published
+      property Margin: Integer read FMargin write SetMargin default 4;
+      property Spacing: Integer read FSpacing write SetSpacing default 8;
+      property GroupWidth: Integer read FGroupWidth write SetGroupWidth default 0;
+      property Storage: TElIniFile read FStorage write FStorage;
+      property StoragePath: string read FStoragePath write FStoragePath;
+
+      property TransparentXPThemes default false;
+    end;
+
+  TElExplorerBarGroupCaption = class(TElAdvCaptionPanel)
+  protected
+    procedure TriggerPaintEvent; override;
+    procedure DrawThemedBackground(ARect: TRect); override;
+    procedure WMEraseBkGnd(var Msg : TWMEraseBkGnd); message WM_EraseBkgnd;
+    function GetThemedElement: TThemedElement; override;
+  public
+    constructor Create(AOwner : TComponent); override;
+  end;
+
+implementation
+
+end.
